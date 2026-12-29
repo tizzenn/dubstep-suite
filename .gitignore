@@ -1,0 +1,33 @@
+# Build outputs
+/build/
+/out/
+/dist/
+/cmake-build-*/
+/**/build/
+
+# Tooling and local environments
+.venv/
+__pycache__/
+*.py[cod]
+.cache/
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Audio and generated assets (keep source assets explicitly tracked)
+*.wav
+*.aiff
+*.flac
+*.mp3
+*.ogg
+*.so
+*.dll
+*.dylib
+*.o
+*.a
+*.exe
