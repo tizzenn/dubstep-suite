@@ -155,6 +155,7 @@ public:
         }
         allocator_.reset();
         lfo_.resetPhase();
+        lfoControlCounter_ = 0;
         cachedBendRange_ = get(kBendRange);
         allocator_.setBendRange(cachedBendRange_);
         cachedWaveA_ = cachedWaveB_ = cachedSubWave_ = -1;
@@ -175,8 +176,9 @@ public:
 
     void process(mpc::ProcessContext& ctx) override
     {
-        // Snapshot all host parameters once per block. Coefficients are set
-        // outside the per-sample loop; the audio callback never allocates.
+        // Snapshot host parameters once per block. Static filter coefficients
+        // are cached; LFO-driven cutoff updates run at 1/16 sample control rate.
+        // The audio callback never allocates.
         const int waveA = getInt(kOscAWave);
         const int waveB = getInt(kOscBWave);
         const int subWave = getInt(kSubWave);
