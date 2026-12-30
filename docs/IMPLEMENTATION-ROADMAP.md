@@ -54,12 +54,13 @@ Exit criteria: pitch accuracy, DC, phase continuity, table interpolation, high-n
 
 ## Stage 2 — FM and modulation
 
-**Progress:** one global wavetable LFO is implemented with sine/triangle/saw/square shapes, 0.05–20 Hz free rate or host-tempo/PPQ sync, nine rhythmic divisions and five destinations: Off, Filter A, Filter B, A Morph and B Morph. A first phase-modulation path is integrated: a dedicated sine modulator, 0.25–8.0x ratio, smoothed amount, capped index and modulation-aware mip selection. CI includes helper tests and an FM-off/FM-on host-render comparison. Full spectral qualification, operator feedback, tempo sync and a second LFO remain future work.
+**Progress:** one global wavetable LFO is implemented with sine/triangle/saw/square shapes, 0.05–20 Hz free rate or host-tempo/PPQ sync, nine rhythmic divisions and five destinations: Off, Filter A, Filter B, A Morph and B Morph. A first phase-modulation path is integrated: a dedicated sine modulator, 0.25–8.0x ratio, smoothed amount, capped index and modulation-aware mip selection. CI includes helper tests and an FM-off/FM-on host-render comparison. Full spectral qualification, operator feedback, a second LFO and robust PPQ behaviour across transport stop/seek/loop transitions remain future work.
 
 - Add a defined FM topology (operator roles, ratio convention, feedback limits and modulation index).
 - Prefer phase modulation or a carefully band-limited frequency-modulation implementation with documented behaviour.
 - Add oversampling/mip strategy where required; prove it with spectral tests instead of assuming it is alias-free.
-- Implement two LFOs with free rate first, then tempo sync using MPC transport.
+- Add a second LFO after the first LFO's host-tempo/PPQ path is qualified.
+- Test PPQ alignment across transport start/stop, seeks, loop wrap, tempo changes and variable host block sizes.
 - Smooth modulation depth and destinations; reset/retrigger behaviour must be deterministic.
 - Bound feedback and all legal parameter combinations.
 
