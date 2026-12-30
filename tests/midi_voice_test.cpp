@@ -43,20 +43,20 @@ int main()
     if (allocator.noteOff(60, 1) != channelOne) return 10;
 
     // Slot reuse must not break oldest-note pairing while sustain defers note-offs.
-    allocator.reset();
+    mpc::dsp::VoiceAllocator<3> reuseAllocator;
     bool deferred[3] = {};
-    const int reusedLowSlot = allocator.noteOn(60, 100, nullptr, 0);
-    const int middleSlot = allocator.noteOn(64, 100, nullptr, 0);
-    const int olderHighSlot = allocator.noteOn(60, 90, nullptr, 0);
+    const int reusedLowSlot = reuseAllocator.noteOn(60, 100, nullptr, 0);
+    const int middleSlot = reuseAllocator.noteOn(64, 100, nullptr, 0);
+    const int olderHighSlot = reuseAllocator.noteOn(60, 90, nullptr, 0);
     if (reusedLowSlot != 0 || middleSlot != 1 || olderHighSlot != 2) return 14;
-    if (allocator.noteOff(60, 0) != reusedLowSlot) return 15;
-    const int newerLowSlot = allocator.noteOn(60, 80, nullptr, 0);
+    if (reuseAllocator.noteOff(60, 0) != reusedLowSlot) return 15;
+    const int newerLowSlot = reuseAllocator.noteOn(60, 80, nullptr, 0);
     if (newerLowSlot != reusedLowSlot) return 16;
-    const int oldestMatching = dubstep::oldestHeldVoiceForNote(allocator, 60, 0, deferred);
+    const int oldestMatching = dubstep::oldestHeldVoiceForNote(reuseAllocator, 60, 0, deferred);
     if (oldestMatching != olderHighSlot) return 17;
     deferred[olderHighSlot] = true;
-    if (dubstep::oldestHeldVoiceForNote(allocator, 60, 0, deferred) != newerLowSlot) return 18;
-    if (dubstep::oldestHeldVoiceForNote(allocator, 60, 1, deferred) != -1) return 19;
+    if (dubstep::oldestHeldVoiceForNote(reuseAllocator, 60, 0, deferred) != newerLowSlot) return 18;
+    if (dubstep::oldestHeldVoiceForNote(reuseAllocator, 60, 1, deferred) != -1) return 19;
 
     // Channel bend conversion is independent: bending channel 2 must not alter
     // the stored bend value for channel 1 in the adapter.
