@@ -22,7 +22,15 @@ namespace {
 enum ParamIndex
 {
     kMaster = 0,       // Keep first: MPC briefly nudges parameter 0 during prepare.
-    kWaveform,
+    kOscAWave,
+    kOscAOct,
+    kOscALevel,
+    kOscBWave,
+    kOscBOct,
+    kOscBLevel,
+    kSubWave,
+    kSubOct,
+    kSubLevel,
     kAttack,
     kDecay,
     kSustain,
@@ -38,7 +46,9 @@ constexpr int kNumVoices = 4;
 
 struct Voice
 {
-    dubstep::WavetableOsc osc;
+    dubstep::WavetableOsc oscA;
+    dubstep::WavetableOsc oscB;
+    dubstep::WavetableOsc subOsc;
     mpc::dsp::ADSR amp;
     mpc::dsp::SVF filter;
     float velocity = 0.0f;
@@ -54,7 +64,15 @@ public:
         // Parameter order and IDs are saved into MPC projects. Do not reorder
         // or rename them after the first public release.
         addParam(mpc::floatParam("master", "Master", -36.0f, 6.0f, -6.0f, "dB", 1));
-        addParam(mpc::choiceParam("wave", "Waveform", {"Sine", "Triangle", "Saw", "Square"}, 2));
+        addParam(mpc::choiceParam("osc_a_wave", "A Wave", {"Sine", "Triangle", "Saw", "Square"}, 2));
+        addParam(mpc::intParam("osc_a_oct", "A Oct", -2, 2, 0, "st"));
+        addParam(mpc::floatParam("osc_a_level", "A Level", 0.0f, 100.0f, 100.0f, "%", 0));
+        addParam(mpc::choiceParam("osc_b_wave", "B Wave", {"Sine", "Triangle", "Saw", "Square"}, 1));
+        addParam(mpc::intParam("osc_b_oct", "B Oct", -2, 2, 0, "st"));
+        addParam(mpc::floatParam("osc_b_level", "B Level", 0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::choiceParam("sub_wave", "Sub Wave", {"Sine", "Triangle"}, 0));
+        addParam(mpc::intParam("sub_oct", "Sub Oct", -2, 0, -1, "st"));
+        addParam(mpc::floatParam("sub_level", "Sub Level", 0.0f, 100.0f, 35.0f, "%", 0));
         addParam(mpc::logParam("attack", "Attack", 1.0f, 5000.0f, 5.0f, "ms", 0));
         addParam(mpc::logParam("decay", "Decay", 1.0f, 5000.0f, 200.0f, "ms", 0));
         addParam(mpc::floatParam("sustain", "Sustain", 0.0f, 100.0f, 70.0f, "%", 0));
@@ -69,9 +87,9 @@ public:
 
         // Factory programs are used for this prototype. Do not also add the
         // SDK's external presets/presets.json until one source is selected.
-        addProgram("Init", {-6, 2, 5, 200, 70, 300, 4000, 20, 0, 2});
-        addProgram("Soft", {-8, 0, 10, 500, 80, 600, 1800, 15, 0, 2});
-        addProgram("Bite", {-8, 3, 1, 120, 0, 150, 6500, 35, 1, 2});
+        addProgram("Init", {-6, 2, 0, 100, 1, 0, 0, 0, -1, 35, 5, 200, 70, 300, 4000, 20, 0, 2});
+        addProgram("Soft", {-8, 0, 0, 80, 1, 0, 0, 0, -1, 30, 10, 500, 80, 600, 1800, 15, 0, 2});
+        addProgram("Bite", {-8, 3, 0, 100, 2, -1, 45, 0, -1, 25, 1, 120, 0, 150, 6500, 35, 1, 2});
     }
 
     void prepare(double sampleRate, int /*maxBlockSize*/) override
@@ -81,8 +99,12 @@ public:
         wavetableBank_.build();
         for (Voice& v : voices_)
         {
-            v.osc.attach(&wavetableBank_, static_cast<float>(sampleRate_));
-            v.osc.snapTablePosition(waveToTable(getInt(kWaveform)));
+            v.oscA.attach(&wavetableBank_, static_cast<float>(sampleRate_));
+            v.oscB.attach(&wavetableBank_, static_cast<float>(sampleRate_));
+            v.subOsc.attach(&wavetableBank_, static_cast<float>(sampleRate_));
+            v.oscA.snapTablePosition(waveToTable(getInt(kOscAWave)));
+            v.oscB.snapTablePosition(waveToTable(getInt(kOscBWave)));
+            v.subOsc.snapTablePosition(subWaveToTable(getInt(kSubWave)));
             v.amp.setSampleRate(sampleRate_);
             v.filter.setSampleRate(sampleRate_);
         }
@@ -96,8 +118,12 @@ public:
         {
             v.amp.reset();
             v.filter.reset();
-            v.osc.resetPhase();
-            v.osc.snapTablePosition(waveToTable(getInt(kWaveform)));
+            v.oscA.resetPhase();
+            v.oscB.resetPhase();
+            v.subOsc.resetPhase();
+            v.oscA.snapTablePosition(waveToTable(getInt(kOscAWave)));
+            v.oscB.snapTablePosition(waveToTable(getInt(kOscBWave)));
+            v.subOsc.snapTablePosition(subWaveToTable(getInt(kSubWave)));
             v.velocity = 0.0f;
         }
         allocator_.reset();
@@ -113,7 +139,15 @@ public:
     {
         // Snapshot all host parameters once per block. Coefficients are set
         // outside the per-sample loop; the audio callback never allocates.
-        const int wave = getInt(kWaveform);
+        const int waveA = getInt(kOscAWave);
+        const int waveB = getInt(kOscBWave);
+        const int subWave = getInt(kSubWave);
+        const int octaveA = getInt(kOscAOct);
+        const int octaveB = getInt(kOscBOct);
+        const int octaveSub = getInt(kSubOct);
+        const float levelA = get(kOscALevel) * 0.01f;
+        const float levelB = get(kOscBLevel) * 0.01f;
+        const float levelSub = get(kSubLevel) * 0.01f;
         const float attack = get(kAttack);
         const float decay = get(kDecay);
         const float sustain = get(kSustain) * 0.01f;
@@ -129,18 +163,32 @@ public:
         {
             allocator_.setBendRange(bendRange);
             cachedBendRange_ = bendRange;
-            // Bend range is automatable: update already-held voices as well.
-            for (int i = 0; i < kNumVoices; ++i)
-                if (allocator_.isActive(i))
-                    voices_[i].osc.setFrequency(
-                        allocator_.noteToHz(static_cast<float>(allocator_.slot(i).note)));
         }
 
-        if (wave != cachedWave_)
+        if (waveA != cachedWaveA_)
         {
-            for (Voice& v : voices_)
-                v.osc.setTablePosition(waveToTable(wave));
-            cachedWave_ = wave;
+            for (Voice& v : voices_) v.oscA.setTablePosition(waveToTable(waveA));
+            cachedWaveA_ = waveA;
+        }
+        if (waveB != cachedWaveB_)
+        {
+            for (Voice& v : voices_) v.oscB.setTablePosition(waveToTable(waveB));
+            cachedWaveB_ = waveB;
+        }
+        if (subWave != cachedSubWave_)
+        {
+            for (Voice& v : voices_) v.subOsc.setTablePosition(subWaveToTable(subWave));
+            cachedSubWave_ = subWave;
+        }
+
+        if (octaveA != cachedOctaveA_ || octaveB != cachedOctaveB_ ||
+            octaveSub != cachedOctaveSub_ || bendRange != previousPitchBendRange_)
+        {
+            updateVoiceFrequencies();
+            cachedOctaveA_ = octaveA;
+            cachedOctaveB_ = octaveB;
+            cachedOctaveSub_ = octaveSub;
+            previousPitchBendRange_ = bendRange;
         }
 
         if (attack != cachedAttack_ || decay != cachedDecay_ ||
@@ -171,12 +219,12 @@ public:
             const mpc::MidiEvent& event = ctx.midi[e];
             const int offset = mpc::clamp(event.sampleOffset, pos, ctx.numFrames);
             if (offset > pos)
-                render(ctx, pos, offset, filterMode);
+                render(ctx, pos, offset, filterMode, levelA, levelB, levelSub);
             handleMidi(event);
             pos = offset;
         }
         if (pos < ctx.numFrames)
-            render(ctx, pos, ctx.numFrames, filterMode);
+            render(ctx, pos, ctx.numFrames, filterMode, levelA, levelB, levelSub);
     }
 
 private:
@@ -194,6 +242,29 @@ private:
         }
     }
 
+    static float subWaveToTable(int choice)
+    {
+        return choice == 1
+            ? static_cast<float>(dubstep::WavetableBank::Triangle)
+            : static_cast<float>(dubstep::WavetableBank::Sine);
+    }
+
+    void updateVoiceFrequency(int index)
+    {
+        if (index < 0 || index >= kNumVoices || !allocator_.isActive(index))
+            return;
+        const float note = static_cast<float>(allocator_.slot(index).note);
+        voices_[index].oscA.setFrequency(allocator_.noteToHz(note + 12.0f * getInt(kOscAOct)));
+        voices_[index].oscB.setFrequency(allocator_.noteToHz(note + 12.0f * getInt(kOscBOct)));
+        voices_[index].subOsc.setFrequency(allocator_.noteToHz(note + 12.0f * getInt(kSubOct)));
+    }
+
+    void updateVoiceFrequencies()
+    {
+        for (int i = 0; i < kNumVoices; ++i)
+            updateVoiceFrequency(i);
+    }
+
     static mpc::PluginInfo makeInfo()
     {
         mpc::PluginInfo info;
@@ -208,7 +279,8 @@ private:
         return info;
     }
 
-    void render(mpc::ProcessContext& ctx, int start, int end, int filterMode)
+    void render(mpc::ProcessContext& ctx, int start, int end, int filterMode,
+                float levelA, float levelB, float levelSub)
     {
         float* outL = ctx.outputs[0];
         float* outR = ctx.numOutputs > 1 ? ctx.outputs[1] : nullptr;
@@ -221,7 +293,11 @@ private:
                     continue;
 
                 Voice& voice = voices_[v];
-                const float sample = voice.filter.process(voice.osc.process(), filterMode);
+                const float oscillatorMix =
+                    voice.oscA.process() * levelA +
+                    voice.oscB.process() * levelB +
+                    voice.subOsc.process() * levelSub;
+                const float sample = voice.filter.process(oscillatorMix, filterMode);
                 sum += sample * voice.amp.process() * voice.velocity;
 
                 if (!voice.amp.isActive())
@@ -242,8 +318,10 @@ private:
         {
             const int index = allocator_.noteOn(event.note(), event.velocity());
             Voice& voice = voices_[index];
-            voice.osc.resetPhase();
-            voice.osc.setFrequency(allocator_.noteToHz(static_cast<float>(event.note())));
+            voice.oscA.resetPhase();
+            voice.oscB.resetPhase();
+            voice.subOsc.resetPhase();
+            updateVoiceFrequency(index);
             voice.amp.noteOn();
             voice.velocity = static_cast<float>(event.velocity()) / 127.0f;
         }
@@ -265,17 +343,16 @@ private:
         else if (event.isPitchBend())
         {
             allocator_.setPitchBend(event.pitchBend());
-            for (int i = 0; i < kNumVoices; ++i)
-                if (allocator_.isActive(i))
-                    voices_[i].osc.setFrequency(
-                        allocator_.noteToHz(static_cast<float>(allocator_.slot(i).note)));
+            updateVoiceFrequencies();
         }
         // Mod-wheel routing will be added with the first modulation engine.
     }
 
     double sampleRate_ = 44100.0;
     dubstep::WavetableBank wavetableBank_;
-    int cachedWave_ = -1;
+    int cachedWaveA_ = -1, cachedWaveB_ = -1, cachedSubWave_ = -1;
+    int cachedOctaveA_ = 999, cachedOctaveB_ = 999, cachedOctaveSub_ = 999;
+    float previousPitchBendRange_ = -1.0f;
     float cachedAttack_ = -1.0f, cachedDecay_ = -1.0f;
     float cachedSustain_ = -1.0f, cachedRelease_ = -1.0f;
     float cachedCutoff_ = -1.0f, cachedResonance_ = -1.0f;
