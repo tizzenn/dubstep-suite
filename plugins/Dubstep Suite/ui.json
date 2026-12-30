@@ -7,11 +7,7 @@
         { "param": "Master", "widget": "fader" },
         { "param": "A Level", "widget": "fader" },
         { "param": "B Level", "widget": "fader" },
-        { "param": "Sub Level", "widget": "fader" },
-        { "param": "A Cutoff", "widget": "knob" },
-        { "param": "A Res", "widget": "knob" },
-        { "param": "B Cutoff", "widget": "knob" },
-        { "param": "B Res", "widget": "knob" }
+        { "param": "Sub Level", "widget": "fader" }
       ]
     },
     {
