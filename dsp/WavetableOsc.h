@@ -99,12 +99,18 @@ public:
 
     float sample(int table, int mip, float phase01) const
     {
+        const float phase = phase01 - std::floor(phase01);
+        return sampleWrapped(table, mip, phase);
+    }
+
+    // Fast path for callers that have already wrapped phase to [0, 1).
+    float sampleWrapped(int table, int mip, float phase01) const
+    {
         if (!ready_)
             return 0.0f;
         table = std::max(0, std::min(kTableCount - 1, table));
         mip = std::max(0, std::min(kMipLevels - 1, mip));
-        float phase = phase01 - std::floor(phase01);
-        const float position = phase * static_cast<float>(kTableSize);
+        const float position = phase01 * static_cast<float>(kTableSize);
         const int index = static_cast<int>(position);
         const float fraction = position - static_cast<float>(index);
         const float* data = samples_[table][mip];
@@ -167,14 +173,31 @@ public:
         tablePosition_ += positionSmoothing_ * (targetTablePosition_ - tablePosition_);
         updateTableSelection();
 
-        const float lookupPhase = phase_ + phaseModCycles;
-        const float a0 = bank_->sample(tableA_, mip_, lookupPhase);
-        const float a1 = bank_->sample(tableA_, std::min(mip_ + 1, WavetableBank::kMipLevels - 1), lookupPhase);
-        const float b0 = bank_->sample(tableB_, mip_, lookupPhase);
-        const float b1 = bank_->sample(tableB_, std::min(mip_ + 1, WavetableBank::kMipLevels - 1), lookupPhase);
-        const float a = a0 + mipBlend_ * (a1 - a0);
-        const float b = b0 + mipBlend_ * (b1 - b0);
-        const float outputA = a + tableBlend_ * (b - a);
+        float lookupPhase = phase_ + phaseModCycles;
+        lookupPhase -= std::floor(lookupPhase); // wrap once for all table lookups
+
+        const float a0 = bank_->sampleWrapped(tableA_, mip_, lookupPhase);
+        float a = a0;
+        if (mipBlend_ > 0.0f)
+        {
+            const float a1 = bank_->sampleWrapped(
+                tableA_, std::min(mip_ + 1, WavetableBank::kMipLevels - 1), lookupPhase);
+            a += mipBlend_ * (a1 - a0);
+        }
+
+        float outputA = a;
+        if (tableBlend_ > 0.0f)
+        {
+            const float b0 = bank_->sampleWrapped(tableB_, mip_, lookupPhase);
+            float b = b0;
+            if (mipBlend_ > 0.0f)
+            {
+                const float b1 = bank_->sampleWrapped(
+                    tableB_, std::min(mip_ + 1, WavetableBank::kMipLevels - 1), lookupPhase);
+                b += mipBlend_ * (b1 - b0);
+            }
+            outputA += tableBlend_ * (b - a);
+        }
 
         phase_ += increment_;
         if (phase_ >= 1.0f)
