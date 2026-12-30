@@ -16,7 +16,7 @@ EXPECTED_PARAMS = [
     "attack", "decay", "sustain", "release",
     "filter_a_mode", "filter_a_cutoff", "filter_a_res",
     "filter_b_mode", "filter_b_cutoff", "filter_b_res",
-    "bend_range", "drive",
+    "bend_range", "drive", "drive_character",
 ]
 EXPECTED_PROGRAMS = [
     "Init", "Deep Sub", "Classic Saw", "Brostep Bite",
@@ -57,6 +57,7 @@ expected_choices = {
     "lfo2_division": ["1/1", "1/2", "1/4", "1/8", "1/16", "1/8T", "1/16T", "1/4D", "1/8D"],
     "filter_a_mode": ["LP", "BP", "HP", "Notch"],
     "filter_b_mode": ["Off", "LP", "BP", "HP", "Notch"],
+    "drive_character": ["Smooth", "Tube", "Round", "Hard"],
 }
 for param_id, choices in expected_choices.items():
     if by_id[param_id].get("choices") != choices:
