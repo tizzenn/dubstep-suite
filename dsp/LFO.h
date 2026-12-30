@@ -65,6 +65,21 @@ public:
         phase_ = phase - std::floor(phase);
     }
 
+    // Transport helpers are shared by both plugin LFOs and host-independent tests.
+    static bool shouldAdvanceWithTransport(bool syncEnabled, bool transportValid, bool playing)
+    {
+        return !(syncEnabled && transportValid && !playing);
+    }
+
+    bool syncToTransport(bool syncEnabled, bool transportValid, bool tempoValid,
+                         bool playing, bool ppqValid, double ppqPosition, int division)
+    {
+        if (!syncEnabled || !transportValid || !tempoValid || !playing || !ppqValid)
+            return false;
+        syncPhase(ppqPosition, cyclesPerQuarterForDivision(division));
+        return true;
+    }
+
     // Align the oscillator to the host song position, expressed in quarter notes.
     // cyclesPerQuarter is derived from the selected musical division.
     void syncPhase(double ppqPosition, double cyclesPerQuarter)
