@@ -109,6 +109,9 @@ public:
             v.filter.setSampleRate(sampleRate_);
         }
         master_.setTime(10.0f, sampleRate_);
+        oscALevel_.setTime(5.0f, sampleRate_);
+        oscBLevel_.setTime(5.0f, sampleRate_);
+        subLevel_.setTime(5.0f, sampleRate_);
         reset();
     }
 
@@ -135,6 +138,9 @@ public:
         cachedAttack_ = cachedDecay_ = cachedSustain_ = cachedRelease_ = -1.0f;
         cachedCutoff_ = cachedResonance_ = -1.0f;
         master_.snap(mpc::dsp::dbToGain(get(kMaster)));
+        oscALevel_.snap(get(kOscALevel) * 0.01f);
+        oscBLevel_.snap(get(kOscBLevel) * 0.01f);
+        subLevel_.snap(get(kSubLevel) * 0.01f);
     }
 
     void process(mpc::ProcessContext& ctx) override
@@ -212,6 +218,9 @@ public:
             cachedResonance_ = resonance;
         }
         master_.setTarget(mpc::dsp::dbToGain(get(kMaster)));
+        oscALevel_.setTarget(levelA);
+        oscBLevel_.setTarget(levelB);
+        subLevel_.setTarget(levelSub);
 
         // Split rendering at MIDI event offsets for sample-accurate note and
         // expression changes. Events are supplied sorted by the MPC host.
@@ -221,12 +230,12 @@ public:
             const mpc::MidiEvent& event = ctx.midi[e];
             const int offset = mpc::clamp(event.sampleOffset, pos, ctx.numFrames);
             if (offset > pos)
-                render(ctx, pos, offset, filterMode, levelA, levelB, levelSub);
+                render(ctx, pos, offset, filterMode);
             handleMidi(event);
             pos = offset;
         }
         if (pos < ctx.numFrames)
-            render(ctx, pos, ctx.numFrames, filterMode, levelA, levelB, levelSub);
+            render(ctx, pos, ctx.numFrames, filterMode);
     }
 
 private:
@@ -281,13 +290,15 @@ private:
         return info;
     }
 
-    void render(mpc::ProcessContext& ctx, int start, int end, int filterMode,
-                float levelA, float levelB, float levelSub)
+    void render(mpc::ProcessContext& ctx, int start, int end, int filterMode)
     {
         float* outL = ctx.outputs[0];
         float* outR = ctx.numOutputs > 1 ? ctx.outputs[1] : nullptr;
         for (int i = start; i < end; ++i)
         {
+            const float levelA = oscALevel_.process();
+            const float levelB = oscBLevel_.process();
+            const float levelSub = subLevel_.process();
             float sum = 0.0f;
             for (int v = 0; v < kNumVoices; ++v)
             {
@@ -362,6 +373,7 @@ private:
     Voice voices_[kNumVoices];
     mpc::dsp::VoiceAllocator<kNumVoices> allocator_;
     mpc::dsp::Smoother master_;
+    mpc::dsp::Smoother oscALevel_, oscBLevel_, subLevel_;
 };
 
 MPC_PLUGIN_ENTRY(DubstepSuite)
