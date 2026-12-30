@@ -31,16 +31,17 @@ public:
     // progressively denser harmonics with a matched full-scale output trim.
     float process(float input, float drive) 
     {
+        const float cleanInput = dcBlock(input);
         const float amount = std::max(0.0f, std::min(1.0f, drive));
         if (amount <= 1.0e-5f)
         {
-            previousInput_ = input;
+            previousInput_ = cleanInput;
             primed_ = false;
-            return dcBlock(input);
+            return cleanInput;
         }
 
         const float gain = 1.0f + amount * 11.0f;
-        const float x = std::max(-8.0f, std::min(8.0f, input)) * gain;
+        const float x = std::max(-8.0f, std::min(8.0f, cleanInput)) * gain;
         float shaped = std::tanh(x);
         if (primed_)
         {
@@ -53,7 +54,7 @@ public:
         previousInput_ = x;
         primed_ = true;
         shaped /= std::max(1.0e-4f, std::tanh(gain));
-        return dcBlock(shaped);
+        return shaped;
     }
 
 private:
