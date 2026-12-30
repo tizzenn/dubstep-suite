@@ -35,9 +35,12 @@ enum ParamIndex
     kDecay,
     kSustain,
     kRelease,
-    kCutoff,
-    kResonance,
-    kFilterMode,
+    kFilterAMode,
+    kFilterACutoff,
+    kFilterAResonance,
+    kFilterBMode,
+    kFilterBCutoff,
+    kFilterBResonance,
     kBendRange,
     kNumParams
 };
@@ -50,7 +53,8 @@ struct Voice
     dubstep::WavetableOsc oscB;
     dubstep::WavetableOsc subOsc;
     mpc::dsp::ADSR amp;
-    mpc::dsp::SVF filter;
+    mpc::dsp::SVF filterA;
+    mpc::dsp::SVF filterB;
     float velocity = 0.0f;
 };
 
@@ -77,9 +81,12 @@ public:
         addParam(mpc::logParam("decay", "Decay", 1.0f, 5000.0f, 200.0f, "ms", 0));
         addParam(mpc::floatParam("sustain", "Sustain", 0.0f, 100.0f, 70.0f, "%", 0));
         addParam(mpc::logParam("release", "Release", 1.0f, 5000.0f, 300.0f, "ms", 0));
-        addParam(mpc::logParam("cutoff", "Cutoff", 40.0f, 18000.0f, 4000.0f, "Hz", 0));
-        addParam(mpc::floatParam("resonance", "Resonance", 0.0f, 100.0f, 20.0f, "%", 0));
-        addParam(mpc::choiceParam("filter_mode", "Filter Mode", {"LP", "BP", "HP", "Notch"}, 0));
+        addParam(mpc::choiceParam("filter_a_mode", "A Mode", {"LP", "BP", "HP", "Notch"}, 0));
+        addParam(mpc::logParam("filter_a_cutoff", "A Cutoff", 20.0f, 18000.0f, 4000.0f, "Hz", 0));
+        addParam(mpc::floatParam("filter_a_res", "A Res", 0.0f, 100.0f, 20.0f, "%", 0));
+        addParam(mpc::choiceParam("filter_b_mode", "B Mode", {"Off", "LP", "BP", "HP", "Notch"}, 0));
+        addParam(mpc::logParam("filter_b_cutoff", "B Cutoff", 20.0f, 18000.0f, 8000.0f, "Hz", 0));
+        addParam(mpc::floatParam("filter_b_res", "B Res", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(mpc::intParam("bend_range", "Bend Range", 0, 12, 2, "st"));
 
         if (numParams() != kNumParams)
@@ -87,13 +94,13 @@ public:
 
         // Factory programs are used for this prototype. Do not also add the
         // SDK's external presets/presets.json until one source is selected.
-        addProgram("Init", {-6, 2, 0, 100, 1, 0, 0, 0, -1, 35, 5, 200, 70, 300, 4000, 20, 0, 2});
-        addProgram("Deep Sub", {-6, 0, 0, 65, 1, 0, 10, 0, -1, 90, 8, 350, 85, 500, 180, 25, 0, 2});
-        addProgram("Classic Saw", {-6, 2, 0, 100, 2, 0, 22, 0, -1, 40, 4, 180, 65, 240, 2200, 25, 0, 2});
-        addProgram("Brostep Bite", {-8, 2, 0, 100, 3, 1, 55, 0, -1, 35, 1, 130, 0, 180, 7200, 42, 1, 2});
-        addProgram("Riddim Core", {-8, 3, 0, 100, 2, 0, 42, 0, -1, 45, 1, 95, 0, 140, 1100, 48, 1, 2});
-        addProgram("Melodic Lead", {-8, 1, 0, 80, 0, 1, 35, 0, -1, 20, 18, 450, 60, 650, 5200, 12, 0, 2});
-        addProgram("Soft Pad", {-10, 1, 0, 65, 0, 1, 35, 0, -1, 20, 35, 800, 75, 1200, 3500, 8, 0, 2});
+        addProgram("Init", {-6, 2, 0, 100, 1, 0, 0, 0, -1, 35, 5, 200, 70, 300, 0, 4000, 20, 0, 8000, 0, 2});
+        addProgram("Deep Sub", {-6, 0, 0, 65, 1, 0, 10, 0, -1, 90, 8, 350, 85, 500, 0, 180, 25, 0, 8000, 0, 2});
+        addProgram("Classic Saw", {-6, 2, 0, 100, 2, 0, 22, 0, -1, 40, 4, 180, 65, 240, 0, 2200, 25, 0, 8000, 0, 2});
+        addProgram("Brostep Bite", {-8, 2, 0, 100, 3, 1, 55, 0, -1, 35, 1, 130, 0, 180, 1, 7200, 42, 1, 4800, 18, 2});
+        addProgram("Riddim Core", {-8, 3, 0, 100, 2, 0, 42, 0, -1, 45, 1, 95, 0, 140, 1, 1100, 48, 1, 4200, 22, 2});
+        addProgram("Melodic Lead", {-8, 1, 0, 80, 0, 1, 35, 0, -1, 20, 18, 450, 60, 650, 0, 5200, 12, 0, 8000, 0, 2});
+        addProgram("Soft Pad", {-10, 1, 0, 65, 0, 1, 35, 0, -1, 20, 35, 800, 75, 1200, 0, 3500, 8, 1, 8000, 0, 2});
     }
 
     void prepare(double sampleRate, int /*maxBlockSize*/) override
@@ -110,7 +117,8 @@ public:
             v.oscB.snapTablePosition(waveToTable(getInt(kOscBWave)));
             v.subOsc.snapTablePosition(subWaveToTable(getInt(kSubWave)));
             v.amp.setSampleRate(sampleRate_);
-            v.filter.setSampleRate(sampleRate_);
+            v.filterA.setSampleRate(sampleRate_);
+            v.filterB.setSampleRate(sampleRate_);
         }
         master_.setTime(10.0f, sampleRate_);
         oscALevel_.setTime(5.0f, sampleRate_);
@@ -124,7 +132,8 @@ public:
         for (Voice& v : voices_)
         {
             v.amp.reset();
-            v.filter.reset();
+            v.filterA.reset();
+            v.filterB.reset();
             v.oscA.resetPhase();
             v.oscB.resetPhase();
             v.subOsc.resetPhase();
@@ -140,7 +149,9 @@ public:
         cachedOctaveA_ = cachedOctaveB_ = cachedOctaveSub_ = 999;
         previousPitchBendRange_ = -1.0f;
         cachedAttack_ = cachedDecay_ = cachedSustain_ = cachedRelease_ = -1.0f;
-        cachedCutoff_ = cachedResonance_ = -1.0f;
+        cachedFilterACutoff_ = cachedFilterAResonance_ = -1.0f;
+        cachedFilterBCutoff_ = cachedFilterBResonance_ = -1.0f;
+        cachedFilterBMode_ = -1;
         master_.snap(mpc::dsp::dbToGain(get(kMaster)));
         oscALevel_.snap(get(kOscALevel) * 0.01f);
         oscBLevel_.snap(get(kOscBLevel) * 0.01f);
@@ -164,9 +175,12 @@ public:
         const float decay = get(kDecay);
         const float sustain = get(kSustain) * 0.01f;
         const float release = get(kRelease);
-        const float cutoff = get(kCutoff);
-        const float resonance = get(kResonance) * 0.01f;
-        const int filterMode = getInt(kFilterMode);
+        const int filterAMode = getInt(kFilterAMode);
+        const float filterACutoff = get(kFilterACutoff);
+        const float filterAResonance = get(kFilterAResonance) * 0.01f;
+        const int filterBMode = getInt(kFilterBMode);
+        const float filterBCutoff = get(kFilterBCutoff);
+        const float filterBResonance = get(kFilterBResonance) * 0.01f;
         const float bendRange = get(kBendRange);
 
         // Recompute expensive coefficients only when their parameters change.
@@ -214,12 +228,25 @@ public:
             cachedRelease_ = release;
         }
 
-        if (cutoff != cachedCutoff_ || resonance != cachedResonance_)
+        if (filterACutoff != cachedFilterACutoff_ ||
+            filterAResonance != cachedFilterAResonance_)
         {
-            for (Voice& v : voices_)
-                v.filter.set(cutoff, resonance);
-            cachedCutoff_ = cutoff;
-            cachedResonance_ = resonance;
+            for (Voice& v : voices_) v.filterA.set(filterACutoff, filterAResonance);
+            cachedFilterACutoff_ = filterACutoff;
+            cachedFilterAResonance_ = filterAResonance;
+        }
+        if (filterBCutoff != cachedFilterBCutoff_ ||
+            filterBResonance != cachedFilterBResonance_)
+        {
+            for (Voice& v : voices_) v.filterB.set(filterBCutoff, filterBResonance);
+            cachedFilterBCutoff_ = filterBCutoff;
+            cachedFilterBResonance_ = filterBResonance;
+        }
+        if (filterBMode != cachedFilterBMode_)
+        {
+            if (filterBMode == 0)
+                for (Voice& v : voices_) v.filterB.reset();
+            cachedFilterBMode_ = filterBMode;
         }
         master_.setTarget(mpc::dsp::dbToGain(get(kMaster)));
         oscALevel_.setTarget(levelA);
@@ -234,12 +261,12 @@ public:
             const mpc::MidiEvent& event = ctx.midi[e];
             const int offset = mpc::clamp(event.sampleOffset, pos, ctx.numFrames);
             if (offset > pos)
-                render(ctx, pos, offset, filterMode);
+                render(ctx, pos, offset, filterAMode, filterBMode);
             handleMidi(event);
             pos = offset;
         }
         if (pos < ctx.numFrames)
-            render(ctx, pos, ctx.numFrames, filterMode);
+            render(ctx, pos, ctx.numFrames, filterAMode, filterBMode);
     }
 
 private:
@@ -294,7 +321,7 @@ private:
         return info;
     }
 
-    void render(mpc::ProcessContext& ctx, int start, int end, int filterMode)
+    void render(mpc::ProcessContext& ctx, int start, int end, int filterAMode, int filterBMode)
     {
         float* outL = ctx.outputs[0];
         float* outR = ctx.numOutputs > 1 ? ctx.outputs[1] : nullptr;
@@ -316,7 +343,9 @@ private:
                     voice.oscA.process() * levelA +
                     voice.oscB.process() * levelB +
                     voice.subOsc.process() * levelSub;
-                const float sample = voice.filter.process(oscillatorMix, filterMode);
+                float sample = voice.filterA.process(oscillatorMix, filterAMode);
+                if (filterBMode > 0)
+                    sample = voice.filterB.process(sample, filterBMode - 1);
                 sum += sample * voice.amp.process() * voice.velocity;
 
                 if (!voice.amp.isActive())
@@ -375,7 +404,9 @@ private:
     float previousPitchBendRange_ = -1.0f;
     float cachedAttack_ = -1.0f, cachedDecay_ = -1.0f;
     float cachedSustain_ = -1.0f, cachedRelease_ = -1.0f;
-    float cachedCutoff_ = -1.0f, cachedResonance_ = -1.0f;
+    float cachedFilterACutoff_ = -1.0f, cachedFilterAResonance_ = -1.0f;
+    float cachedFilterBCutoff_ = -1.0f, cachedFilterBResonance_ = -1.0f;
+    int cachedFilterBMode_ = -1;
     float cachedBendRange_ = -1.0f;
     Voice voices_[kNumVoices];
     mpc::dsp::VoiceAllocator<kNumVoices> allocator_;
