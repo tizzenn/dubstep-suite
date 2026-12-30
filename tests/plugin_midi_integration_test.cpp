@@ -482,6 +482,96 @@ int main()
         }
     }
 
+    // Malformed host contexts must not dereference absent output or MIDI buffers.
+    plugin.reset();
+    mpc::ProcessContext missingOutputs;
+    missingOutputs.outputs = nullptr;
+    missingOutputs.numOutputs = 2;
+    missingOutputs.numFrames = 128;
+    missingOutputs.sampleRate = 44100.0;
+    plugin.process(missingOutputs);
+
+    float guardedLeft[128] = {};
+    float guardedRight[128] = {};
+    float* guardedOutputs[2] = {guardedLeft, guardedRight};
+    mpc::ProcessContext missingMidi;
+    missingMidi.outputs = guardedOutputs;
+    missingMidi.numOutputs = 2;
+    missingMidi.numFrames = 128;
+    missingMidi.midi = nullptr;
+    missingMidi.numMidiEvents = 1;
+    missingMidi.sampleRate = 44100.0;
+    plugin.process(missingMidi);
+    if (rms(guardedLeft, 128) > 1.0e-8 || rms(guardedRight, 128) > 1.0e-8) return 30;
+
+    // A null secondary output is tolerated; the primary channel must still render.
+    plugin.reset();
+    float monoLeft[128] = {};
+    float* monoOutputs[2] = {monoLeft, nullptr};
+    const mpc::MidiEvent monoNote = mpc::MidiEvent::noteOn(7, 60, 110);
+    mpc::ProcessContext monoContext;
+    monoContext.outputs = monoOutputs;
+    monoContext.numOutputs = 2;
+    monoContext.numFrames = 128;
+    monoContext.midi = &monoNote;
+    monoContext.numMidiEvents = 1;
+    monoContext.sampleRate = 44100.0;
+    plugin.process(monoContext);
+    if (rms(monoLeft, 128) < 1.0e-3) return 31;
+
+    // A missing primary output must not write through the valid secondary pointer.
+    plugin.reset();
+    float unusedRight[128] = {};
+    float* invalidOutputs[2] = {nullptr, unusedRight};
+    mpc::ProcessContext invalidOutputContext;
+    invalidOutputContext.outputs = invalidOutputs;
+    invalidOutputContext.numOutputs = 2;
+    invalidOutputContext.numFrames = 128;
+    invalidOutputContext.sampleRate = 44100.0;
+    plugin.process(invalidOutputContext);
+    if (rms(unusedRight, 128) > 1.0e-8) return 32;
+
+    // Zero-frame MIDI-only callbacks still dispatch events for the next audio block.
+    plugin.reset();
+    mpc::ProcessContext midiOnlyContext;
+    midiOnlyContext.outputs = nullptr;
+    midiOnlyContext.numOutputs = 0;
+    midiOnlyContext.numFrames = 0;
+    midiOnlyContext.midi = &monoNote;
+    midiOnlyContext.numMidiEvents = 1;
+    midiOnlyContext.sampleRate = 44100.0;
+    plugin.process(midiOnlyContext);
+    if (renderBlock(plugin, nullptr, 0) < 1.0e-3) return 33;
+
+    // Negative frame counts must not dispatch MIDI or write output.
+    plugin.reset();
+    float negativeFrameLeft[1] = {0.25f};
+    float* negativeFrameOutputs[2] = {negativeFrameLeft, nullptr};
+    mpc::ProcessContext negativeFrameContext;
+    negativeFrameContext.outputs = negativeFrameOutputs;
+    negativeFrameContext.numOutputs = 2;
+    negativeFrameContext.numFrames = -1;
+    negativeFrameContext.midi = &monoNote;
+    negativeFrameContext.numMidiEvents = 1;
+    negativeFrameContext.sampleRate = 44100.0;
+    plugin.process(negativeFrameContext);
+    if (negativeFrameLeft[0] != 0.25f) return 34;
+    if (renderBlock(plugin, nullptr, 0) > 1.0e-8) return 35;
+
+    // A negative MIDI event count is treated as an empty event list.
+    plugin.reset();
+    float negativeEventLeft[128] = {};
+    float* negativeEventOutputs[2] = {negativeEventLeft, nullptr};
+    mpc::ProcessContext negativeEventContext;
+    negativeEventContext.outputs = negativeEventOutputs;
+    negativeEventContext.numOutputs = 2;
+    negativeEventContext.numFrames = 128;
+    negativeEventContext.midi = &monoNote;
+    negativeEventContext.numMidiEvents = -1;
+    negativeEventContext.sampleRate = 44100.0;
+    plugin.process(negativeEventContext);
+    if (rms(negativeEventLeft, 128) > 1.0e-8) return 36;
+
     // The steady-state audio callback must not allocate from the C++ heap.
     // Preparation and parameter setup happen before tracking is enabled.
     plugin.reset();
