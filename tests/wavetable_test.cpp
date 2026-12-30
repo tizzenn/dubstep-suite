@@ -46,6 +46,17 @@ int main()
             if (std::fabs(mean / dubstep::WavetableBank::kTableSize) > 1.0e-5) return 13;
         }
 
+    // A conservative phase-modulation excursion must select a more
+    // band-limited mip than the unmodulated carrier.
+    dubstep::WavetableOsc deviationOsc;
+    deviationOsc.attach(&bank, 44100.0f);
+    deviationOsc.setFrequency(1000.0f);
+    const int unmodulatedMip = deviationOsc.mipLevel();
+    deviationOsc.setFrequency(1000.0f, 10000.0f);
+    if (deviationOsc.mipLevel() < unmodulatedMip) return 15;
+    deviationOsc.setFrequency(1000.0f);
+    if (deviationOsc.mipLevel() != unmodulatedMip) return 16;
+
     // Changing pitch must preserve the phase accumulator.
     dubstep::WavetableOsc phaseOsc;
     phaseOsc.attach(&bank, 44100.0f);
