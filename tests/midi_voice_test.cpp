@@ -1,6 +1,7 @@
 #include "mpc_plugin.h"
 #include "dsp/voice.h"
 #include "../dsp/ChannelBend.h"
+#include "../dsp/VoiceSelection.h"
 #include <cstdio>
 
 int main()
@@ -41,6 +42,22 @@ int main()
     if (allocator.noteOff(60, 2) != channelTwo) return 9;
     if (allocator.noteOff(60, 1) != channelOne) return 10;
 
+    // Slot reuse must not break oldest-note pairing while sustain defers note-offs.
+    allocator.reset();
+    bool deferred[3] = {};
+    const int reusedLowSlot = allocator.noteOn(60, 100, nullptr, 0);
+    const int middleSlot = allocator.noteOn(64, 100, nullptr, 0);
+    const int olderHighSlot = allocator.noteOn(60, 90, nullptr, 0);
+    if (reusedLowSlot != 0 || middleSlot != 1 || olderHighSlot != 2) return 14;
+    if (allocator.noteOff(60, 0) != reusedLowSlot) return 15;
+    const int newerLowSlot = allocator.noteOn(60, 80, nullptr, 0);
+    if (newerLowSlot != reusedLowSlot) return 16;
+    const int oldestMatching = dubstep::oldestHeldVoiceForNote(allocator, 60, 0, deferred);
+    if (oldestMatching != olderHighSlot) return 17;
+    deferred[olderHighSlot] = true;
+    if (dubstep::oldestHeldVoiceForNote(allocator, 60, 0, deferred) != newerLowSlot) return 18;
+    if (dubstep::oldestHeldVoiceForNote(allocator, 60, 1, deferred) != -1) return 19;
+
     // Channel bend conversion is independent: bending channel 2 must not alter
     // the stored bend value for channel 1 in the adapter.
     const float channelOneBend = dubstep::ChannelBend::semitoneOffset(4096, 12.0f);
@@ -53,6 +70,6 @@ int main()
     allocator.setPitchBend(8191);
     if (allocator.bendRatio() <= 1.99f || allocator.bendRatio() > 2.0f) return 8;
 
-    std::puts("MIDI voice tests: velocity-zero note-off, repeated notes, sustain, stealing and channel bend PASS");
+    std::puts("MIDI voice tests: velocity-zero note-off, repeated notes, sustained oldest-note pairing across slot reuse, channel matching, stealing and channel bend PASS");
     return 0;
 }
