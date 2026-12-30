@@ -51,6 +51,10 @@ jobs:
           test -n "$native_plugin"
           .sdk-tools/host_sim "$native_plugin" test --wav "../plugins/Dubstep Suite/build/test.wav"
 
+      - name: Check rendered audio for silence, clipping and DC
+        working-directory: mpc-plugin-builder-sdk
+        run: python ../tests/analyze_host_render.py "../plugins/Dubstep Suite/build/test.wav"
+
       - name: Validate complete plugin package
         working-directory: mpc-plugin-builder-sdk
         run: python tools/validate.py "../plugins/Dubstep Suite"
