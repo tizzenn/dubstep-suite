@@ -98,7 +98,8 @@ int main()
     const mpc::MidiEvent noteOff = mpc::MidiEvent::noteOff(2, 55);
     renderBlock(plugin, &noteOff, 1);
     const mpc::MidiEvent resetControllers = mpc::MidiEvent::cc(2, 121, 0);
-    if (renderBlock(plugin, &resetControllers, 1) > 1.0e-5) return 5;
+    renderBlock(plugin, &resetControllers, 1); // allow the short release transient to finish
+    if (renderBlock(plugin, nullptr, 0) > 1.0e-5) return 5;
 
     // Velocity-zero Note On is decoded as Note Off by the actual plugin path.
     plugin.reset();
@@ -106,14 +107,16 @@ int main()
     renderBlock(plugin, &zeroVelocityStart, 1);
     mpc::MidiEvent zeroVelocityOff = mpc::MidiEvent::noteOn(3, 60, 0);
     if (!zeroVelocityOff.isNoteOff()) return 6;
-    if (renderBlock(plugin, &zeroVelocityOff, 1) > 1.0e-5) return 7;
+    renderBlock(plugin, &zeroVelocityOff, 1);
+    if (renderBlock(plugin, nullptr, 0) > 1.0e-5) return 7;
 
     // All Notes Off must release the channel through the ADSR, not hard-kill it.
     plugin.reset();
     const mpc::MidiEvent allNotesStart = mpc::MidiEvent::noteOn(4, 60, 110);
     renderBlock(plugin, &allNotesStart, 1);
     const mpc::MidiEvent allNotesOff = mpc::MidiEvent::cc(4, 123, 0);
-    if (renderBlock(plugin, &allNotesOff, 1) > 1.0e-5) return 8;
+    renderBlock(plugin, &allNotesOff, 1);
+    if (renderBlock(plugin, nullptr, 0) > 1.0e-5) return 8;
 
     std::puts("Plugin MIDI integration: sample offsets, channel-scoped CC120, CC121 ADSR release, velocity-zero Note On and CC123 ADSR release PASS");
     return 0;
