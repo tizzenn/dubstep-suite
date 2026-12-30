@@ -616,7 +616,7 @@ private:
             {
                 const auto& slot = allocator_.slot(i);
                 if (slot.active && slot.held && slot.channel == channel &&
-                    slot.order < oldest)
+                    !deferredNoteOff_[i] && slot.order < oldest)
                 {
                     oldest = slot.order;
                     candidate = i;
