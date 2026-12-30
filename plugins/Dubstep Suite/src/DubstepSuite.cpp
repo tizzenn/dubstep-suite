@@ -2,8 +2,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 //
 // First host-integration prototype for Akai MPC Live II.
-// Uses the pinned MPC Plugin Builder SDK's PolyBLEP oscillator, ADSR,
-// state-variable filter, voice allocator and parameter smoother.
+// Uses the project's band-limited wavetable oscillator plus the pinned
+// MPC Plugin Builder SDK's ADSR, state-variable filter, voice allocator
+// and parameter smoother.
 // This is deliberately a smoke-test instrument, not the finished Bass Engine.
 // No MPE API, MPE parameters, MPE badge or MPE processing are enabled.
 
