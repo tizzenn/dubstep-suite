@@ -66,4 +66,28 @@ int oldestHeldVoiceForChannel(const Allocator& allocator, int channel,
     return candidate;
 }
 
+template <typename Allocator, int VoiceCount>
+int oldestReleasableDeferredVoiceForChannel(const Allocator& allocator, int channel,
+                                            const bool (&deferredNoteOff)[VoiceCount])
+{
+    int candidate = -1;
+    uint32_t oldestOrder = 0xffffffffu;
+    for (int i = 0; i < VoiceCount; ++i)
+    {
+        const auto& slot = allocator.slot(i);
+        if (!deferredNoteOff[i] || !slot.active || !slot.held || slot.channel != channel)
+            continue;
+        // VoiceAllocator::noteOff() releases the oldest still-held instance
+        // of a pitch. Only call it when that is exactly this deferred voice.
+        if (oldestHeldVoiceForNote(allocator, slot.note, channel, deferredNoteOff) != i)
+            continue;
+        if (slot.order < oldestOrder)
+        {
+            oldestOrder = slot.order;
+            candidate = i;
+        }
+    }
+    return candidate;
+}
+
 } // namespace dubstep
