@@ -598,21 +598,10 @@ private:
         // the allocator's oldest-note pairing semantics.
         for (int released = 0; released < kNumVoices; ++released)
         {
-            int candidate = -1;
-            uint32_t oldest = 0xffffffffu;
-            for (int i = 0; i < kNumVoices; ++i)
-            {
-                const auto& slot = allocator_.slot(i);
-                if (deferredNoteOff_[i] && slot.active &&
-                    slot.channel == channel && slot.order < oldest)
-                {
-                    oldest = slot.order;
-                    candidate = i;
-                }
-            }
+            const int candidate = dubstep::oldestDeferredVoiceForChannel(
+                allocator_, channel, deferredNoteOff_);
             if (candidate < 0) break;
-            const auto& slot = allocator_.slot(candidate);
-            const int note = slot.note;
+            const int note = allocator_.slot(candidate).note;
             const int index = allocator_.noteOff(note, channel);
             deferredNoteOff_[candidate] = false;
             if (index >= 0) voices_[index].amp.noteOff();
@@ -623,25 +612,15 @@ private:
     {
         for (int released = 0; released < kNumVoices; ++released)
         {
-            int candidate = -1;
-            uint32_t oldest = 0xffffffffu;
-            for (int i = 0; i < kNumVoices; ++i)
-            {
-                const auto& slot = allocator_.slot(i);
-                if (slot.active && slot.held && slot.channel == channel &&
-                    !deferredNoteOff_[i] && slot.order < oldest)
-                {
-                    oldest = slot.order;
-                    candidate = i;
-                }
-            }
+            const int candidate = dubstep::oldestHeldVoiceForChannel(
+                allocator_, channel, deferredNoteOff_);
             if (candidate < 0) break;
-            const auto& slot = allocator_.slot(candidate);
+            const int note = allocator_.slot(candidate).note;
             if (sustainDown_[channel])
                 deferredNoteOff_[candidate] = true;
             else
             {
-                const int index = allocator_.noteOff(slot.note, channel);
+                const int index = allocator_.noteOff(note, channel);
                 if (index >= 0) voices_[index].amp.noteOff();
             }
         }
