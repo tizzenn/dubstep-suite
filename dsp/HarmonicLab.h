@@ -60,7 +60,9 @@ public:
         }
         previousInput_ = x;
         primed_ = true;
-        shaped /= std::max(1.0e-4f, std::fabs(transfer(gain, mode)));
+        const float normaliser = std::max(std::fabs(transfer(gain, mode)),
+                                               std::fabs(transfer(-gain, mode)));
+        shaped /= std::max(1.0e-4f, normaliser);
         // A small drive-linked trim prevents the saturation compensation from
         // turning the stage into an uncontrolled level boost.
         shaped *= (1.0f - 0.15f * amount);
