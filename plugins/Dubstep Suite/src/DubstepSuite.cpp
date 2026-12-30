@@ -19,6 +19,7 @@
 #include "../../../dsp/LFO.h"
 #include "../../../dsp/PhaseMod.h"
 #include "../../../dsp/VoiceMix.h"
+#include "../../../dsp/HarmonicLab.h"
 
 namespace {
 
@@ -59,6 +60,7 @@ enum ParamIndex
     kFilterBCutoff,
     kFilterBResonance,
     kBendRange,
+    kDrive,
     kNumParams
 };
 
@@ -75,6 +77,7 @@ struct Voice
     mpc::dsp::SVF filterA;
     mpc::dsp::SVF filterB;
     float velocity = 0.0f;
+    dubstep::HarmonicLab harmonics;
 };
 
 } // namespace
@@ -121,6 +124,7 @@ public:
         addParam(mpc::logParam("filter_b_cutoff", "B Cutoff", 20.0f, 18000.0f, 8000.0f, "Hz", 0));
         addParam(mpc::floatParam("filter_b_res", "B Res", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(mpc::intParam("bend_range", "Bend Range", 0, 12, 2, "st"));
+        addParam(mpc::floatParam("drive", "Drive", 0.0f, 100.0f, 0.0f, "%", 0));
 
         if (numParams() != kNumParams)
             mpc::log("Dubstep Suite: parameter count mismatch (%d vs %d)", numParams(), kNumParams);
@@ -156,6 +160,7 @@ public:
             v.amp.setSampleRate(sampleRate_);
             v.filterA.setSampleRate(sampleRate_);
             v.filterB.setSampleRate(sampleRate_);
+            v.harmonics.prepare(static_cast<float>(sampleRate_));
         }
         master_.setTime(10.0f, sampleRate_);
         oscALevel_.setTime(5.0f, sampleRate_);
@@ -164,6 +169,7 @@ public:
         lfoDepth_.setTime(5.0f, sampleRate_);
         lfo2Depth_.setTime(5.0f, sampleRate_);
         fmAmount_.setTime(5.0f, sampleRate_);
+        drive_.setTime(10.0f, sampleRate_);
         polyGain_.setTime(10.0f, sampleRate_);
         reset();
     }
@@ -175,6 +181,7 @@ public:
             v.amp.reset();
             v.filterA.reset();
             v.filterB.reset();
+            v.harmonics.reset();
             v.oscA.resetPhase();
             v.oscB.resetPhase();
             v.subOsc.resetPhase();
@@ -211,6 +218,7 @@ public:
         lfoDepth_.snap(get(kLfoDepth) * 0.01f);
         lfo2Depth_.snap(get(kLfo2Depth) * 0.01f);
         fmAmount_.snap(get(kFmAmount) * 0.01f);
+        drive_.snap(get(kDrive) * 0.01f);
         polyGain_.snap(dubstep::VoiceMix::polyphonyGain(1));
         fmAmountCurrent_ = fmSafetyAmount_ = get(kFmAmount) * 0.01f;
     }
@@ -394,6 +402,7 @@ public:
         lfoDepth_.setTarget(lfoDepth);
         lfo2Depth_.setTarget(lfo2Depth);
         fmAmount_.setTarget(fmAmountTarget);
+        drive_.setTarget(get(kDrive) * 0.01f);
 
         // Split rendering at MIDI event offsets for sample-accurate note and
         // expression changes. Events are supplied sorted by the MPC host.
@@ -492,6 +501,7 @@ private:
             const float lfo2Value = lfo2_.process();
             const float lfo2Depth = lfo2Depth_.process();
             const float fmAmount = fmAmount_.process();
+            const float drive = drive_.process();
             fmAmountCurrent_ = fmAmount;
             if ((lfoControlCounter_++ & 15u) == 0u)
             {
@@ -537,9 +547,12 @@ private:
                 const float modulator = voice.fmOsc.process();
                 const float phaseModCycles = dubstep::PhaseMod::phaseCycles(
                     modulator, voice.fmIndexMaxRad * fmAmount);
-                const float oscillatorMix =
+                const float oscillatorAB =
                     voice.oscA.process(phaseModCycles) * levelA +
-                    voice.oscB.process() * levelB +
+                    voice.oscB.process() * levelB;
+                // Harmonic Lab shapes only the mid/high oscillator layer.
+                // The dedicated sub is added afterwards and stays undistorted.
+                const float oscillatorMix = voice.harmonics.process(oscillatorAB, drive) +
                     voice.subOsc.process() * levelSub;
                 float sample = voice.filterA.process(oscillatorMix, filterAMode);
                 if (filterBMode > 0)
@@ -617,7 +630,7 @@ private:
     Voice voices_[kNumVoices];
     mpc::dsp::VoiceAllocator<kNumVoices> allocator_;
     mpc::dsp::Smoother master_;
-    mpc::dsp::Smoother oscALevel_, oscBLevel_, subLevel_, lfoDepth_, lfo2Depth_, fmAmount_, polyGain_;
+    mpc::dsp::Smoother oscALevel_, oscBLevel_, subLevel_, lfoDepth_, lfo2Depth_, fmAmount_, drive_, polyGain_;
     dubstep::LFO lfo_;
     dubstep::LFO lfo2_;
     float pitchLfoOffset_ = 0.0f;
