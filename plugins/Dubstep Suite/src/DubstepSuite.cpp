@@ -1,98 +1,45 @@
 // Dubstep Suite - an MPC instrument plugin by Dubstep Suite
 // SPDX-License-Identifier: GPL-3.0-only
 //
-// Adapted from the MPC Plugin Builder SDK v1.2 templates/instrument source.
-// The upstream template is MIT-licensed; see THIRD_PARTY_NOTICES.md.
-// This is a minimal 4-voice host-integration prototype, not the finished instrument.
-// This is a smoke-test foundation, not the finished bass engine.
-//
-// Rules of the road (the framework enforces most of these for you):
-//   * process() runs on the audio thread. Never allocate memory, take locks,
-//     print, read files or call anything slow in there.
-//   * Parameters are read with get(index) / getBool(index) / getInt(index) and
-//     are safe to read from the audio thread at any time.
-//   * Parameter 0 is toggled 0 -> 1 -> 0 by the MPC every time it prepares the
-//     plugin. Nothing bad may happen when that occurs (no side effects).
-//   * The block size told to prepare() is a MAXIMUM. Real blocks are often
-//     smaller (32..512 frames at 44100 Hz).
-//   * Only instruments (plugin.json "kind": "instrument") receive MIDI.
+// First host-integration prototype for Akai MPC Live II.
+// Uses the pinned MPC Plugin Builder SDK's PolyBLEP oscillator, ADSR,
+// state-variable filter, voice allocator and parameter smoother.
+// This is deliberately a smoke-test instrument, not the finished Bass Engine.
+// No MPE API, MPE parameters, MPE badge or MPE processing are enabled.
 
 #include "mpc_plugin.h"
 #include "dsp/oscillator.h"
-
-#include <cmath>
+#include "dsp/adsr.h"
+#include "dsp/svf.h"
+#include "dsp/smoother.h"
+#include "dsp/voice.h"
+#include "dsp/math.h"
 
 namespace {
 
-// ---------------------------------------------------------------------------
-// HOW TO: parameters are referred to by index. Keeping the indices in an enum
-// makes get() calls readable and keeps the order in one place.
-// The order here must match the addParam() calls in the constructor.
-// ---------------------------------------------------------------------------
 enum ParamIndex
 {
-    kVolume = 0,     // Must remain first: the MPC nudges parameter 0 on prepare.
+    kMaster = 0,       // Keep first: MPC briefly nudges parameter 0 during prepare.
     kWaveform,
     kAttack,
     kDecay,
     kSustain,
     kRelease,
     kCutoff,
+    kResonance,
+    kFilterMode,
+    kBendRange,
     kNumParams
 };
 
-constexpr int   kNumVoices = 4;
-constexpr float kPi        = 3.14159265358979f;
+constexpr int kNumVoices = 4;
 
-// A tiny attack / decay / sustain / release envelope with exponential-ish
-// segments. Replace with anything you like.
-struct Envelope
-{
-    enum Stage { Idle, Attack, Decay, Sustain, Release };
-
-    Stage stage = Idle;
-    float level = 0.0f;
-    float attackRate = 0.0f, decayRate = 0.0f, releaseRate = 0.0f, sustainLevel = 1.0f;
-
-    // Rates are "per sample" increments derived from times in milliseconds.
-    void setTimes(float attackMs, float decayMs, float sustainPercent, float releaseMs, float sampleRate)
-    {
-        attackRate   = 1.0f / std::fmax(1.0f, attackMs  * 0.001f * sampleRate);
-        decayRate    = 1.0f / std::fmax(1.0f, decayMs   * 0.001f * sampleRate);
-        releaseRate  = 1.0f / std::fmax(1.0f, releaseMs * 0.001f * sampleRate);
-        sustainLevel = mpc::clamp(sustainPercent * 0.01f, 0.0f, 1.0f);
-    }
-
-    void noteOn()  { stage = Attack; }
-    void noteOff() { if (stage != Idle) stage = Release; }
-    bool isActive() const { return stage != Idle; }
-
-    float next()
-    {
-        switch (stage)
-        {
-            case Attack:  level += attackRate;  if (level >= 1.0f) { level = 1.0f; stage = Decay; } break;
-            case Decay:   level -= decayRate * (level - sustainLevel + 0.02f); if (level <= sustainLevel + 0.001f) { level = sustainLevel; stage = Sustain; } break;
-            case Sustain: level = sustainLevel; break;
-            case Release: level -= releaseRate * (level + 0.02f); if (level <= 0.0005f) { level = 0.0f; stage = Idle; } break;
-            case Idle:    level = 0.0f; break;
-        }
-        return level;
-    }
-};
-
-// One voice = one oscillator + one envelope + one lowpass filter.
 struct Voice
 {
-    int      note = -1;
-    float    velocity = 0.0f;
-    int      channel = 0;          // retained for future per-note expression; MPE is not enabled
-    float    filterState = 0.0f;   // one-pole lowpass memory
     mpc::dsp::PolyBlepOsc osc;
-    Envelope env;
-    uint32_t startOrder = 0;       // for voice stealing (oldest first)
-
-    bool isActive() const { return env.isActive(); }
+    mpc::dsp::ADSR amp;
+    mpc::dsp::SVF filter;
+    float velocity = 0.0f;
 };
 
 } // namespace
@@ -102,188 +49,179 @@ class DubstepSuite : public mpc::Plugin
 public:
     DubstepSuite() : mpc::Plugin(makeInfo())
     {
-        // -------------------------------------------------------------------
-        // HOW TO: declare parameters here, in the same order as ParamIndex.
-        //   floatParam(id, name, min, max, default, unit, decimals, skew)
-        //   logParam  (id, name, min, max, default, unit, decimals)   <- frequencies, times
-        //   intParam  (id, name, min, max, default, unit)
-        //   boolParam (id, name, default)
-        //   choiceParam(id, name, {"A","B","C"}, defaultIndex)
-        // "id" is saved in presets/projects: never rename it once released.
-        // "name" is what the MPC shows: keep it short (about 12 characters).
-        // -------------------------------------------------------------------
-        addParam(mpc::floatParam("volume",  "Volume",   -40.0f, 6.0f, -6.0f, "dB", 1));
-        addParam(mpc::choiceParam("wave",   "Waveform", {"Sine", "Triangle", "Saw", "Square"}, 2));
-        addParam(mpc::logParam  ("attack",  "Attack",   1.0f, 5000.0f, 5.0f, "ms", 0));
-        addParam(mpc::logParam  ("decay",   "Decay",    1.0f, 5000.0f, 200.0f, "ms", 0));
-        addParam(mpc::floatParam("sustain", "Sustain",  0.0f, 100.0f, 70.0f, "%", 0));
-        addParam(mpc::logParam  ("release", "Release",  1.0f, 5000.0f, 300.0f, "ms", 0));
-        addParam(mpc::logParam  ("cutoff",  "Cutoff",   40.0f, 18000.0f, 4000.0f, "Hz", 0));
+        // Parameter order and IDs are saved into MPC projects. Do not reorder
+        // or rename them after the first public release.
+        addParam(mpc::floatParam("master", "Master", -36.0f, 6.0f, -6.0f, "dB", 1));
+        addParam(mpc::choiceParam("wave", "Waveform", {"Sine", "Triangle", "Saw", "Square"}, 2));
+        addParam(mpc::logParam("attack", "Attack", 1.0f, 5000.0f, 5.0f, "ms", 0));
+        addParam(mpc::logParam("decay", "Decay", 1.0f, 5000.0f, 200.0f, "ms", 0));
+        addParam(mpc::floatParam("sustain", "Sustain", 0.0f, 100.0f, 70.0f, "%", 0));
+        addParam(mpc::logParam("release", "Release", 1.0f, 5000.0f, 300.0f, "ms", 0));
+        addParam(mpc::logParam("cutoff", "Cutoff", 40.0f, 18000.0f, 4000.0f, "Hz", 0));
+        addParam(mpc::floatParam("resonance", "Resonance", 0.0f, 100.0f, 20.0f, "%", 0));
+        addParam(mpc::choiceParam("filter_mode", "Filter Mode", {"LP", "BP", "HP", "Notch"}, 0));
+        addParam(mpc::intParam("bend_range", "Bend Range", 0, 12, 2, "st"));
 
-        // Optional built-in presets (plain values, in parameter order).
-        // HOW TO: add more addProgram() lines to ship presets with the plugin.
-        addProgram("Init",  {-6, 2, 5, 200, 70, 300, 4000});
-        addProgram("Pad",   {-8, 0, 400, 1000, 80, 900, 1200});
-        addProgram("Pluck", {-6, 2, 1, 120, 0, 150, 6000});
+        if (numParams() != kNumParams)
+            mpc::log("Dubstep Suite: parameter count mismatch (%d vs %d)", numParams(), kNumParams);
+
+        // Factory programs are used for this prototype. Do not also add the
+        // SDK's external presets/presets.json until one source is selected.
+        addProgram("Init", {-6, 2, 5, 200, 70, 300, 4000, 20, 0, 2});
+        addProgram("Soft", {-8, 0, 10, 500, 80, 600, 1800, 15, 0, 2});
+        addProgram("Bite", {-8, 3, 1, 120, 0, 150, 6500, 35, 1, 2});
     }
 
-    // Called once before audio starts and whenever the sample rate changes.
-    // HOW TO: allocate buffers / tables HERE (never in process()).
-    void prepare(double sampleRate, int maxBlockSize) override
+    void prepare(double sampleRate, int /*maxBlockSize*/) override
     {
-        (void)maxBlockSize;   // we do not need per-block buffers in this synth
-        sampleRate_ = (float)sampleRate;
-        for (Voice& v : voices_) v.osc.setSampleRate(sampleRate_);
+        sampleRate_ = sampleRate;
+        for (Voice& v : voices_)
+        {
+            v.osc.setSampleRate(sampleRate_);
+            v.amp.setSampleRate(sampleRate_);
+            v.filter.setSampleRate(sampleRate_);
+        }
+        master_.setTime(10.0f, sampleRate_);
         reset();
     }
 
-    // Called on resume and after a preset/state load: silence everything.
     void reset() override
     {
         for (Voice& v : voices_)
         {
-            v = Voice();
-            v.osc.setSampleRate(sampleRate_);
+            v.amp.reset();
+            v.filter.reset();
+            v.osc.resetPhase();
+            v.velocity = 0.0f;
         }
-        noteCounter_ = 0;
-        smoothedGain_ = dbToGain(get(kVolume));
+        allocator_.reset();
+        allocator_.setBendRange(get(kBendRange));
+        master_.snap(mpc::dsp::dbToGain(get(kMaster)));
     }
 
-    // The audio callback. ctx.outputs[channel][frame] is already zeroed.
     void process(mpc::ProcessContext& ctx) override
     {
-        const int numFrames = ctx.numFrames;
-        float* outL = ctx.outputs[0];
-        float* outR = ctx.numOutputs > 1 ? ctx.outputs[1] : nullptr;
+        // Snapshot all host parameters once per block. Coefficients are set
+        // outside the per-sample loop; the audio callback never allocates.
+        const int wave = getInt(kWaveform);
+        const float attack = get(kAttack);
+        const float decay = get(kDecay);
+        const float sustain = get(kSustain) * 0.01f;
+        const float release = get(kRelease);
+        const float cutoff = get(kCutoff);
+        const float resonance = get(kResonance) * 0.01f;
+        const int filterMode = getInt(kFilterMode);
+        const float bendRange = get(kBendRange);
 
-        // Read parameters once per block (cheap atomics; values are "plain", e.g. Hz, ms, dB).
-        const int   wave      = getInt(kWaveform);
-        const float attackMs  = get(kAttack);
-        const float decayMs   = get(kDecay);
-        const float sustain   = get(kSustain);
-        const float releaseMs = get(kRelease);
-        const float cutoffHz  = get(kCutoff);
-        const float targetGain = dbToGain(get(kVolume));
-
-        // One-pole lowpass coefficient: y += a * (x - y)
-        const float filterCoef = 1.0f - std::exp(-2.0f * kPi * mpc::clamp(cutoffHz, 10.0f, 0.45f * sampleRate_) / sampleRate_);
-
+        allocator_.setBendRange(bendRange);
         for (Voice& v : voices_)
         {
-            v.env.setTimes(attackMs, decayMs, sustain, releaseMs, sampleRate_);
             v.osc.setWave(wave);
+            v.amp.set(attack, decay, sustain, release);
+            v.filter.set(cutoff, resonance);
         }
+        master_.setTarget(mpc::dsp::dbToGain(get(kMaster)));
 
-        // Walk through the block, handling MIDI events at their exact sample offsets.
-        int frame = 0;
-        int midiIndex = 0;
-        while (frame < numFrames)
+        // Split rendering at MIDI event offsets for sample-accurate note and
+        // expression changes. Events are supplied sorted by the MPC host.
+        int pos = 0;
+        for (int e = 0; e < ctx.numMidiEvents; ++e)
         {
-            // Apply every MIDI event that falls on this frame.
-            while (midiIndex < ctx.numMidiEvents && ctx.midi[midiIndex].sampleOffset <= frame)
-            {
-                handleMidi(ctx.midi[midiIndex]);
-                ++midiIndex;
-            }
-            // Render up to the next event (or the end of the block).
-            int segmentEnd = numFrames;
-            if (midiIndex < ctx.numMidiEvents)
-                segmentEnd = mpc::clamp(ctx.midi[midiIndex].sampleOffset, frame + 1, numFrames);
-
-            for (int i = frame; i < segmentEnd; ++i)
-            {
-                // Smooth the volume so knob moves do not click.
-                smoothedGain_ += 0.002f * (targetGain - smoothedGain_);
-
-                float mix = 0.0f;
-                for (Voice& v : voices_)
-                {
-                    if (!v.isActive()) continue;
-                    const float osc = v.osc.process();
-                    v.filterState += filterCoef * (osc - v.filterState);   // lowpass
-                    mix += v.filterState * v.env.next() * v.velocity;
-                }
-                mix *= smoothedGain_ * 0.35f;   // headroom for 4 voices
-
-                outL[i] = mix;
-                if (outR) outR[i] = mix;        // HOW TO: make it stereo here (pan, width, chorus...)
-            }
-            frame = segmentEnd;
+            const mpc::MidiEvent& event = ctx.midi[e];
+            const int offset = mpc::clamp(event.sampleOffset, pos, ctx.numFrames);
+            if (offset > pos)
+                render(ctx, pos, offset, filterMode);
+            handleMidi(event);
+            pos = offset;
         }
+        if (pos < ctx.numFrames)
+            render(ctx, pos, ctx.numFrames, filterMode);
     }
-
-    // HOW TO: react instantly to a parameter change (e.g. recompute a table).
-    // Keep it trivial and side-effect free for parameter 0 (see header comment).
-    void parameterChanged(int index, float plainValue) override
-    {
-        (void)index; (void)plainValue;
-    }
-
-    // HOW TO: save extra state (patterns, sample data...) beyond the parameters.
-    // void saveExtraState(std::vector<uint8_t>& out) override { ... }
-    // void loadExtraState(const uint8_t* data, size_t size) override { ... }
 
 private:
     static mpc::PluginInfo makeInfo()
     {
         mpc::PluginInfo info;
-        info.name         = "Dubstep Suite";
-        info.vendor       = "Dubstep Suite";   // must match plugin.json "manufacturer"
-        info.uniqueId     = MPC_FOURCC(kUid[0], kUid[1], kUid[2], kUid[3]);   // must match plugin.json "uid"
-        info.version      = 100;            // 0.1.0.0
+        info.name = "Dubstep Suite";
+        info.vendor = "Dubstep Suite"; // Must match plugin.json manufacturer.
+        info.uniqueId = MPC_FOURCC('D', 'b', 'S', 't'); // Must match plugin.json uid.
+        info.version = 1000;
         info.isInstrument = true;
-        info.numInputs    = 0;
-        info.numOutputs   = 2;
-        info.tailSamples  = 0;
+        info.numInputs = 0;
+        info.numOutputs = 2;
+        info.tailSamples = 0;
         return info;
     }
 
-    static constexpr char kUid[5] = "DbSt";
-
-    static float dbToGain(float dB) { return std::pow(10.0f, dB / 20.0f); }
-
-    void handleMidi(const mpc::MidiEvent& e)
+    void render(mpc::ProcessContext& ctx, int start, int end, int filterMode)
     {
-        if (e.isNoteOn())
+        float* outL = ctx.outputs[0];
+        float* outR = ctx.numOutputs > 1 ? ctx.outputs[1] : nullptr;
+        for (int i = start; i < end; ++i)
         {
-            Voice& v = findFreeVoice();
-            v.note = e.note();
-            v.channel = e.channel();
-            v.velocity = e.velocity() / 127.0f;
-            v.osc.resetPhase();
-            v.osc.setFrequency(mpc::noteToHz((float)e.note()));
-            v.filterState = 0.0f;
-            v.startOrder = ++noteCounter_;
-            v.env.noteOn();
+            float sum = 0.0f;
+            for (int v = 0; v < kNumVoices; ++v)
+            {
+                if (!allocator_.isActive(v))
+                    continue;
+
+                Voice& voice = voices_[v];
+                const float sample = voice.filter.process(voice.osc.process(), filterMode);
+                sum += sample * voice.amp.process() * voice.velocity;
+
+                if (!voice.amp.isActive())
+                    allocator_.voiceFinished(v);
+            }
+
+            // Conservative headroom for four simultaneous voices.
+            const float output = sum * 0.35f * master_.process();
+            outL[i] = output;
+            if (outR)
+                outR[i] = output;
         }
-        else if (e.isNoteOff())
-        {
-            for (Voice& v : voices_)
-                if (v.note == e.note() && v.channel == e.channel() && v.isActive()) v.env.noteOff();
-        }
-        else if (e.isAllNotesOff())
-        {
-            for (Voice& v : voices_) v.env.noteOff();
-        }
-        // HOW TO: handle e.isPitchBend(), e.isController() (mod wheel = CC 1) here.
     }
 
-    Voice& findFreeVoice()
+    void handleMidi(const mpc::MidiEvent& event)
     {
-        Voice* best = &voices_[0];
-        for (Voice& v : voices_)
+        if (event.isNoteOn())
         {
-            if (!v.isActive()) return v;
-            if (v.startOrder < best->startOrder) best = &v;   // steal the oldest
+            const int index = allocator_.noteOn(event.note(), event.velocity());
+            Voice& voice = voices_[index];
+            voice.osc.resetPhase();
+            voice.osc.setFrequency(allocator_.noteToHz(static_cast<float>(event.note())));
+            voice.amp.noteOn();
+            voice.velocity = static_cast<float>(event.velocity()) / 127.0f;
         }
-        return *best;
+        else if (event.isNoteOff())
+        {
+            const int index = allocator_.noteOff(event.note());
+            if (index >= 0)
+                voices_[index].amp.noteOff();
+        }
+        else if (event.isAllNotesOff())
+        {
+            allocator_.allNotesOff([this](int index) { voices_[index].amp.noteOff(); });
+        }
+        else if (event.isController() && event.controller() == 64)
+        {
+            allocator_.setSustain(event.controllerValue() >= 64,
+                [this](int index) { voices_[index].amp.noteOff(); });
+        }
+        else if (event.isPitchBend())
+        {
+            allocator_.setPitchBend(event.pitchBend());
+            for (int i = 0; i < kNumVoices; ++i)
+                if (allocator_.isActive(i))
+                    voices_[i].osc.setFrequency(
+                        allocator_.noteToHz(static_cast<float>(allocator_.slot(i).note)));
+        }
+        // Mod-wheel routing will be added with the first modulation engine.
     }
 
-    Voice    voices_[kNumVoices];
-    float    sampleRate_ = 44100.0f;
-    float    smoothedGain_ = 0.5f;
-    uint32_t noteCounter_ = 0;
+    double sampleRate_ = 44100.0;
+    Voice voices_[kNumVoices];
+    mpc::dsp::VoiceAllocator<kNumVoices> allocator_;
+    mpc::dsp::Smoother master_;
 };
 
-// This macro creates the exported VSTPluginMain entry point. Keep it last.
 MPC_PLUGIN_ENTRY(DubstepSuite)
