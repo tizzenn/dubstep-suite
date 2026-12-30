@@ -83,6 +83,34 @@ int main()
     lfo.process(true);
     if (!(lfo.phase() > stoppedPhase)) return 17;
 
+    // Host transport policy: synced LFOs stop with the transport, while
+    // free-running LFOs and hosts without valid transport keep advancing.
+    if (dubstep::LFO::shouldAdvanceWithTransport(true, true, false)) return 20;
+    if (!dubstep::LFO::shouldAdvanceWithTransport(false, true, false)) return 21;
+    if (!dubstep::LFO::shouldAdvanceWithTransport(true, false, false)) return 22;
+    if (!dubstep::LFO::shouldAdvanceWithTransport(true, true, true)) return 23;
+
+    // Seek and loop-wrap positions re-align to PPQ; invalid/stopped transport
+    // must not overwrite the held phase. Restart realigns to the new song point.
+    lfo.resetPhase(0.37f);
+    if (lfo.syncToTransport(true, true, true, false, true, 8.5, 2)) return 24;
+    if (std::fabs(lfo.phase() - 0.37f) > 1.0e-6f) return 25;
+    if (lfo.syncToTransport(true, false, true, true, true, 8.5, 2)) return 26;
+    if (lfo.syncToTransport(true, true, false, true, true, 8.5, 2)) return 27;
+    if (lfo.syncToTransport(true, true, true, true, false, 8.5, 2)) return 28;
+    if (!lfo.syncToTransport(true, true, true, true, true, 8.5, 2)) return 29;
+    if (std::fabs(lfo.phase() - 0.5f) > 1.0e-6f) return 30;
+    // Simulate a seek backwards and a loop wrap: PPQ is authoritative.
+    if (!lfo.syncToTransport(true, true, true, true, true, 3.25, 2)) return 31;
+    if (std::fabs(lfo.phase() - 0.5f) > 1.0e-6f) return 32;
+    if (!lfo.syncToTransport(true, true, true, true, true, 12.125, 2)) return 33;
+    if (std::fabs(lfo.phase() - 0.25f) > 1.0e-6f) return 34;
+    // A tempo change updates rate without introducing a phase discontinuity.
+    const float phaseAtTempoChange = lfo.phase();
+    lfo.setRate(dubstep::LFO::tempoSyncedRate(90.0f, 2));
+    if (std::fabs(lfo.phase() - phaseAtTempoChange) > 1.0e-7f) return 35;
+    if (std::fabs(lfo.rate() - 1.5f) > 1.0e-6f) return 36;
+
     for (int shape = 0; shape < 4; ++shape)
     {
         lfo.setShape(shape);
@@ -97,6 +125,6 @@ int main()
         if (shapePeak < 0.95f) return 7;
     }
 
-    std::puts("LFO tests: free-rate phase advance, PPQ sync, musical divisions, tempo rate, phase continuity, four shapes, stopped-transport phase hold and finite bounds PASS");
+    std::puts("LFO tests: free-rate phase advance, PPQ sync, musical divisions, tempo rate, phase continuity, four shapes, stopped-transport phase hold, transport validity, seek/loop re-alignment, restart, tempo-change continuity and finite bounds PASS");
     return 0;
 }
