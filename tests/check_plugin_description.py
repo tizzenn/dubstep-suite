@@ -11,6 +11,7 @@ EXPECTED_PARAMS = [
     "sub_wave", "sub_oct", "sub_level",
     "lfo_rate", "lfo_depth", "lfo_shape", "lfo_target",
     "lfo_sync", "lfo_division",
+    "lfo2_rate", "lfo2_depth", "lfo2_shape", "lfo2_target", "lfo2_sync", "lfo2_division",
     "fm_amount", "fm_ratio",
     "attack", "decay", "sustain", "release",
     "filter_a_mode", "filter_a_cutoff", "filter_a_res",
@@ -51,6 +52,9 @@ expected_choices = {
     "lfo_shape": ["Sine", "Triangle", "Saw", "Square"],
     "lfo_target": ["Off", "Filter A", "Filter B", "A Morph", "B Morph"],
     "lfo_division": ["1/1", "1/2", "1/4", "1/8", "1/16", "1/8T", "1/16T", "1/4D", "1/8D"],
+    "lfo2_shape": ["Sine", "Triangle", "Saw", "Square"],
+    "lfo2_target": ["Off", "Pitch", "Filter B", "B Morph"],
+    "lfo2_division": ["1/1", "1/2", "1/4", "1/8", "1/16", "1/8T", "1/16T", "1/4D", "1/8D"],
     "filter_a_mode": ["LP", "BP", "HP", "Notch"],
     "filter_b_mode": ["Off", "LP", "BP", "HP", "Notch"],
 }
@@ -61,6 +65,10 @@ for param_id, choices in expected_choices.items():
         )
 if abs(by_id["lfo_rate"].get("min", 0) - 0.05) > 1e-6 or abs(by_id["lfo_rate"].get("max", 0) - 20.0) > 1e-6:
     raise SystemExit("FAIL: LFO Rate range must be 0.05–20 Hz")
+if abs(by_id["lfo2_rate"].get("min", 0) - 0.05) > 1e-6 or abs(by_id["lfo2_rate"].get("max", 0) - 20.0) > 1e-6:
+    raise SystemExit("FAIL: LFO 2 Rate range must be 0.05–20 Hz")
+if by_id["lfo2_depth"].get("min") != 0 or by_id["lfo2_depth"].get("max") != 100:
+    raise SystemExit("FAIL: LFO 2 Depth range must be 0–100%")
 if by_id["lfo_depth"].get("min") != 0 or by_id["lfo_depth"].get("max") != 100:
     raise SystemExit("FAIL: LFO Depth range must be 0–100%")
 if by_id["fm_amount"].get("min") != 0 or by_id["fm_amount"].get("max") != 100:
