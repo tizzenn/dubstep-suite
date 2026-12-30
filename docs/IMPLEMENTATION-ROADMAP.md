@@ -1,0 +1,113 @@
+# DSP implementation roadmap
+
+This roadmap turns the approved Dubstep Suite design into small, testable milestones. It deliberately separates a successful SDK build from proof of sound quality or device performance.
+
+## Current baseline — evolving MPC instrument prototype
+
+**Verified core:** dual wavetable oscillators, dedicated sub, dual filters, one tempo-synchronised LFO, first phase-modulation/FM path, seven factory programs and the 29-parameter/UI contract passed run 137 (commit `ea9f01e21779959535ba55506f0a0e7a7a22fea7`). A second independent LFO with pitch/Filter B/B Morph destinations and a 35-parameter UI passed run 159, commit `f7be73fdb5e83f94f7365cb0edf5c97acbe1af59`. The high-note spectral regression and full ARM/package validation also passed in run 117, commit `a2f98dd6812545ff625f6d5d1f8b09a22e362d70`.
+
+The current plugin contains:
+- Four MIDI voices; two independent band-limited wavetable oscillators plus a sine/triangle sub per voice.
+- Four waveform families and ten mip levels per table; shared bank built in `prepare()`.
+- Per-voice ADSR and two independently configurable SDK SVF stages (filter B bypass).
+- Two independent wavetable LFOs with four shapes and independent free-rate or host-tempo/PPQ sync; LFO1 targets Filter A/Filter B/A Morph/B Morph, while LFO2 targets Pitch/Filter B/B Morph.
+- Smoothed source levels, master gain, table morph and polyphony gain; constant-power voice-count compensation with a 10 ms transition and a soft safety stage.
+- Sample-offset MIDI note events, sustain, all-notes-off and pitch bend.
+- Seven factory programs and 35 working parameters across PLAY/OSC/MOTION/LFO 2/FILTER/AMP pages.
+- CI checks for wavetable/LFO/phase-mod DSP, parameter/program/UI mapping, MPE disabled, audio WAV sanity, isolated A/B/sub, filter B, LFO destinations, FM on/off comparison, host simulator and package validation. The second LFO's pitch/filter/morph routing, tempo sync and 35-parameter contract passed run 159; host renders include a measured audible difference for pitch modulation.
+
+Earlier verified baseline: GitHub Actions run 88, commit `a9f3e4de42ea5849ada73e6ff01a27ae328cbace`. The FM integration, high-note spectral regression and 27-parameter contract passed run 117, commit `a2f98dd6812545ff625f6d5d1f8b09a22e362d70`. Host-tempo/PPQ LFO sync and the expanded 29-parameter contract passed run 137, commit `ea9f01e21779959535ba55506f0a0e7a7a22fea7`. Do not treat queued or in-progress Actions runs as fully passing.
+
+Recent hardening on `foundation/project-specification`: channel-aware note pairing; independent 16-channel sustain tracking with deferred note-offs; channel-scoped CC120/CC123; and tempo-synced LFO phase hold while the host transport is stopped. Regression coverage was added for repeated same-pitch notes across channels and stopped-transport LFO phase. The associated Actions runs are still queued/in progress at the time of this update; do not mark these latest changes as validated until they finish. Pitch bend remains global in this prototype.
+
+This remains a prototype, not the finished Bass Engine MVP. It has not been installed or tested on a physical MPC Live II, and desktop simulator timing is not an ARM32 performance measurement.
+
+## Stage 0 — harden the host shell
+
+Before adding more synthesis features:
+1. Compare lifecycle, event handling, output clearing, state/preset handling and voice stealing against the pinned SDK SimpleSynth example.
+2. Add plugin-specific tests for repeated note-on of the same key, overlapping same-note voices, voice stealing while held/releasing, sustain pedal transitions, pitch-bend extremes and bend-range automation.
+3. Exercise event offsets at 0, block end, multiple events on one sample, and variable block sizes.
+4. Test sample rates and frame counts supported by the actual pinned SDK contract; do not assume the desktop simulator's one test configuration covers hardware.
+5. Check every output sample for finite values and bounded peaks under extreme legal parameter values.
+6. Keep audio-thread work bounded: no allocations, locks, logging, file I/O or table construction in process().
+7. Make plugin-specific DSP tests part of CI, rather than relying only on the generic host simulator.
+
+Exit criteria: deterministic tests for MIDI/voice lifecycle and state, no sanitizer findings on native builds, simulator green, package validator green.
+
+## Stage 1 — oscillator and sub foundation
+
+**Progress:** the first fixed-memory wavetable bank/oscillator in `dsp/WavetableOsc.h` is now connected to the prototype's active audio path. The current plugin uses four MIDI voices, a shared table bank built in `prepare()`, two independent wavetable oscillators plus a dedicated sine/triangle sub oscillator per voice, four waveform families, ten band-limited mip levels, 5 ms table-position smoothing, an ADSR, two SDK SVF stages with independent modes/cutoff/resonance (filter B bypass), smoothed source levels and a polyphony-normalised output safety stage. The CI host renders now exercise A, B and sub independently and verify the resulting WAV files are audible, unclipped and DC-safe. CI runs the standalone DSP test before building native/ARM32/ARM64 packages and running the host simulator. The first oscillator integration passed run 31. The saw-polarity correction passed runs 33–34, the lookup-cost optimisation passed run 35, and the expanded DC/phase-continuity gates passed run 39. The dual-oscillator/sub build, isolated A/B/sub audio renders and package validation passed run 51 (commit `3327b1a8beb3d05519c50810fbdd43a184b3c6f2`). Four-note polyphony and SDK description/parameter contract checks are now included in the newest workflow revision.
+
+Remaining work: broaden spectral and transition tests, measure table-build cost and memory on physical ARM32, qualify source-level headroom and the polyphony compensation by multivoice renders, review modulation limits, qualify FM with frequency/ratio/index sweeps, and add measured alias-energy limits. The current FM route is an initial implementation, not an alias-free or production-qualified engine.
+
+Implement the first custom Dubstep Suite DSP module outside the SDK adapter:
+- Fixed-size, read-only wavetable bank with multiple band-limited mip levels per waveform/table.
+- Phase accumulator with stable interpolation and phase reset/sync.
+- Frequency limits and mip selection that prevent table aliasing as pitch rises.
+- Oscillator A and B with independent table, position, octave, level and phase.
+- Dedicated sine/triangle sub path, selectable octave and level.
+- Parameter smoothing for pitch, table position and oscillator mix.
+- Sub path is mono and phase-coherent; stereo processing must not widen the fundamental.
+
+Do not expose a wavetable-position control until it actually scans a bank and passes interpolation/aliasing tests. Do not use a naive single-cycle saw table for the final instrument.
+
+Exit criteria: pitch accuracy, DC, phase continuity, table interpolation, high-note aliasing and sub fundamental tests; reference renders retained for regression.
+
+## Stage 2 — FM and modulation
+
+**Progress:** two independent wavetable LFOs are implemented with sine/triangle/saw/square shapes, 0.05–20 Hz free rate or host-tempo/PPQ sync and nine rhythmic divisions. LFO1 targets Off/Filter A/Filter B/A Morph/B Morph; LFO2 targets Off/Pitch/Filter B/B Morph. A first phase-modulation path is integrated: a dedicated sine modulator, 0.25–8.0x ratio, smoothed amount, capped index and modulation-aware mip selection. CI includes helper tests and an FM-off/FM-on host-render comparison. Full spectral qualification, operator feedback, a second LFO and robust PPQ behaviour across transport stop/seek/loop transitions remain future work.
+
+- Add a defined FM topology (operator roles, ratio convention, feedback limits and modulation index).
+- Prefer phase modulation or a carefully band-limited frequency-modulation implementation with documented behaviour.
+- Add oversampling/mip strategy where required; prove it with spectral tests instead of assuming it is alias-free.
+- Add a second LFO after the first LFO's host-tempo/PPQ path is qualified.
+- Test PPQ alignment across transport start/stop, seeks, loop wrap, tempo changes and variable host block sizes.
+- Smooth modulation depth and destinations; reset/retrigger behaviour must be deterministic.
+- Bound feedback and all legal parameter combinations.
+
+Exit criteria: stable output across the complete parameter range, repeatable ratios, no runaway feedback, aliasing measurements and worst-case CPU profiling.
+
+## Stage 3 — filters and harmonics
+
+**Progress:** the prototype now has two per-voice SDK SVF stages in series, with independent A/B mode, cutoff and resonance controls; filter B can be bypassed. The parameter IDs, factory programs and MPC page mapping are covered by CI. The current prototype also has a first ADAA Drive stage on A/B oscillator layers; the sub is added after that stage. This is not yet the planned multistage/multiband harmonic processor. This is a working foundation, not yet a full harmonic lab or a final filter design.\n\n**Harmonic Lab first pass:** a per-voice ADAA tanh shaper with a 0–100% Drive control is now integrated on the A/B oscillator layer before the filter chain. The dedicated sub oscillator is added after this nonlinear stage, so Drive does not create harmonics from or clamp the sub signal. The shaper uses fixed per-voice state and a DC blocker; native regression tests cover bypass level, driven response, bounded peaks and DC settling. This is an initial character stage, not a finished multistage/multiband distortion suite. Oversampling and ARM32 CPU/alias measurements remain open qualification work.
+
+- Retain the SDK SVF as the initial reference filter, then benchmark alternatives only where audible quality warrants it.
+- Add two filter stages with independent modes and series/parallel routing.
+- Add a custom nonlinear stage with oversampling and DC management.
+- Keep the sub path clean and mono by default; allow controlled harmonic contribution without destroying its fundamental.
+- Add resonance and drive stress tests.
+
+Exit criteria: measured response curves, stability under modulation, aliasing and DC tests, and ARM32 profiling.
+
+## Stage 4 — macros, presets and MPC performance UI
+
+**Progress:** seven starter factory programs are present (Init, Deep Sub, Classic Saw, Brostep Bite, Riddim Core, Melodic Lead, Soft Pad). They use only the currently implemented oscillator, sub, envelope, filter and LFO controls; they are starter sounds, not the planned 30-preset library.
+
+- Implement eight deterministic macro mappings (Weight, Bite, Motion, Growl, Space, Grit, Sub, Shape).
+- Keep core parameters individually accessible on secondary pages.
+- Build the PLAY/OSC/FILTER/AMP/MOTION/MORE page structure with the SDK UI generator.
+- Ensure every displayed control has a working audible effect and stable parameter ID.
+- Create original presets only from features that have passed their tests.
+
+Exit criteria: parameter-handle validation, state/preset round-trip, Q-Link mapping review and hands-on touch workflow review.
+
+## Stage 5 — learning and creative assistant
+
+- Teacher mode: short progressive lessons, explain controls in context, exercises and guided sound-building.
+- Laboratory mode: safe randomisation, A/B snapshots, mutation, undo/history and save-as-preset.
+- Offline content and deterministic behaviour; no cloud dependency.
+- Lessons reference the actual current parameter implementation, not future controls.
+
+Exit criteria: all instructions map to real controls; exercises are reproducible and usable without network access.
+
+## Device acceptance gate
+
+Only after all relevant CI and DSP tests pass:
+1. Produce a clearly versioned test package.
+2. Ask the user before any installation or change on their MPC Live II.
+3. Measure ARM32 CPU and memory on hardware with representative patches, polyphony and automation.
+4. Test project reopen, preset recall, transport, MIDI, Q-Links, long sessions, suspend/resume and crash recovery.
+5. Do not call a build release-ready until hardware stability and audio quality have been evaluated.
+
+No merge to `main`, public release or MPC installation is authorised by this roadmap.
