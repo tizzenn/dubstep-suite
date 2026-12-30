@@ -4,7 +4,7 @@ This roadmap turns the approved Dubstep Suite design into small, testable milest
 
 ## Current baseline — evolving MPC instrument prototype
 
-**Verified core:** dual wavetable oscillators, dedicated sub, dual filters, seven factory programs and the 25-parameter contract have passed CI, including isolated A/B/sub renders and filter-B processing. The newly integrated LFO destinations are undergoing the expanded CI workflow.
+**Verified core:** dual wavetable oscillators, dedicated sub, dual filters, one global LFO, seven factory programs and the 25-parameter/UI contract have passed CI, including isolated A/B/sub, filter-B and LFO filter/morph renders.
 
 The current plugin contains:
 - Four MIDI voices; two independent band-limited wavetable oscillators plus a sine/triangle sub per voice.
@@ -16,7 +16,7 @@ The current plugin contains:
 - Seven factory programs and 25 working parameters across PLAY/OSC/MOTION/FILTER/AMP pages.
 - CI checks for DSP, parameter/program/UI mapping, MPE disabled, audio WAV sanity, isolated A/B/sub, filter B, host simulator and package validation.
 
-Latest fully verified dual-filter run: GitHub Actions run 72, commit `88a4e0f9abaafc0bbecc2bc8a5217dea6fbfae3d`. Native, ARM32 and ARM64 builds, host simulator, parameter/program/UI checks, A/B/sub renders, filter-B render and package validator all passed.
+Latest fully verified integrated run: GitHub Actions run 88, commit `a9f3e4de42ea5849ada73e6ff01a27ae328cbace`. Native, ARM32 and ARM64 builds, wavetable/LFO DSP tests, host simulator, parameter/program/UI checks, A/B/sub renders, filter-B and LFO destination renders, and package validator all passed.
 
 This remains a prototype, not the finished Bass Engine MVP. It has not been installed or tested on a physical MPC Live II, and desktop simulator timing is not an ARM32 performance measurement.
 
