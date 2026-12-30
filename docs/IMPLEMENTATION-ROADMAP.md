@@ -1,0 +1,98 @@
+# DSP implementation roadmap
+
+This roadmap turns the approved Dubstep Suite design into small, testable milestones. It deliberately separates a successful SDK build from proof of sound quality or device performance.
+
+## Current baseline — host integration smoke test
+
+**Status: CI green on 2026-12-30.**
+
+The current plugin is a four-voice integration shell using SDK 1.2 primitives:
+- PolyBLEP oscillator with Sine/Triangle/Saw/Square.
+- Per-voice ADSR and SVF.
+- Voice allocation, note on/off, sustain, all-notes-off and pitch bend.
+- Smoothed master gain.
+- Three factory programs.
+- Native host simulator, ARM32 and ARM64 package builds.
+
+Latest verified run: GitHub Actions run 15, commit `d00105d4e15b8f6610684e3cfb7e2c9b02c392f7`. Native build, both architecture builds, host simulator (19/19 checks) and package validator (0 errors, 0 warnings) passed.
+
+This baseline is **not** the bass engine MVP. It has not been installed or tested on a physical MPC Live II, and the desktop simulator timing number is not an ARM32 performance measurement.
+
+## Stage 0 — harden the host shell
+
+Before adding more synthesis features:
+1. Compare lifecycle, event handling, output clearing, state/preset handling and voice stealing against the pinned SDK SimpleSynth example.
+2. Add plugin-specific tests for repeated note-on of the same key, overlapping same-note voices, voice stealing while held/releasing, sustain pedal transitions, pitch-bend extremes and bend-range automation.
+3. Exercise event offsets at 0, block end, multiple events on one sample, and variable block sizes.
+4. Test sample rates and frame counts supported by the actual pinned SDK contract; do not assume the desktop simulator's one test configuration covers hardware.
+5. Check every output sample for finite values and bounded peaks under extreme legal parameter values.
+6. Keep audio-thread work bounded: no allocations, locks, logging, file I/O or table construction in process().
+7. Make plugin-specific DSP tests part of CI, rather than relying only on the generic host simulator.
+
+Exit criteria: deterministic tests for MIDI/voice lifecycle and state, no sanitizer findings on native builds, simulator green, package validator green.
+
+## Stage 1 — oscillator and sub foundation
+
+Implement the first custom Dubstep Suite DSP module outside the SDK adapter:
+- Fixed-size, read-only wavetable bank with multiple band-limited mip levels per waveform/table.
+- Phase accumulator with stable interpolation and phase reset/sync.
+- Frequency limits and mip selection that prevent table aliasing as pitch rises.
+- Oscillator A and B with independent table, position, octave, level and phase.
+- Dedicated sine/triangle sub path, selectable octave and level.
+- Parameter smoothing for pitch, table position and oscillator mix.
+- Sub path is mono and phase-coherent; stereo processing must not widen the fundamental.
+
+Do not expose a wavetable-position control until it actually scans a bank and passes interpolation/aliasing tests. Do not use a naive single-cycle saw table for the final instrument.
+
+Exit criteria: pitch accuracy, DC, phase continuity, table interpolation, high-note aliasing and sub fundamental tests; reference renders retained for regression.
+
+## Stage 2 — FM and modulation
+
+- Add a defined FM topology (operator roles, ratio convention, feedback limits and modulation index).
+- Prefer phase modulation or a carefully band-limited frequency-modulation implementation with documented behaviour.
+- Add oversampling/mip strategy where required; prove it with spectral tests instead of assuming it is alias-free.
+- Implement two LFOs with free rate first, then tempo sync using MPC transport.
+- Smooth modulation depth and destinations; reset/retrigger behaviour must be deterministic.
+- Bound feedback and all legal parameter combinations.
+
+Exit criteria: stable output across the complete parameter range, repeatable ratios, no runaway feedback, aliasing measurements and worst-case CPU profiling.
+
+## Stage 3 — filters and harmonics
+
+- Retain the SDK SVF as the initial reference filter, then benchmark alternatives only where audible quality warrants it.
+- Add two filter stages with independent modes and series/parallel routing.
+- Add a custom nonlinear stage with oversampling and DC management.
+- Keep the sub path clean and mono by default; allow controlled harmonic contribution without destroying its fundamental.
+- Add resonance and drive stress tests.
+
+Exit criteria: measured response curves, stability under modulation, aliasing and DC tests, and ARM32 profiling.
+
+## Stage 4 — macros, presets and MPC performance UI
+
+- Implement eight deterministic macro mappings (Weight, Bite, Motion, Growl, Space, Grit, Sub, Shape).
+- Keep core parameters individually accessible on secondary pages.
+- Build the PLAY/OSC/FILTER/AMP/MOTION/MORE page structure with the SDK UI generator.
+- Ensure every displayed control has a working audible effect and stable parameter ID.
+- Create original presets only from features that have passed their tests.
+
+Exit criteria: parameter-handle validation, state/preset round-trip, Q-Link mapping review and hands-on touch workflow review.
+
+## Stage 5 — learning and creative assistant
+
+- Teacher mode: short progressive lessons, explain controls in context, exercises and guided sound-building.
+- Laboratory mode: safe randomisation, A/B snapshots, mutation, undo/history and save-as-preset.
+- Offline content and deterministic behaviour; no cloud dependency.
+- Lessons reference the actual current parameter implementation, not future controls.
+
+Exit criteria: all instructions map to real controls; exercises are reproducible and usable without network access.
+
+## Device acceptance gate
+
+Only after all relevant CI and DSP tests pass:
+1. Produce a clearly versioned test package.
+2. Ask the user before any installation or change on their MPC Live II.
+3. Measure ARM32 CPU and memory on hardware with representative patches, polyphony and automation.
+4. Test project reopen, preset recall, transport, MIDI, Q-Links, long sessions, suspend/resume and crash recovery.
+5. Do not call a build release-ready until hardware stability and audio quality have been evaluated.
+
+No merge to `main`, public release or MPC installation is authorised by this roadmap.
