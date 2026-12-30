@@ -79,13 +79,7 @@ int main()
     if (allocator.isActive(killedDeferred) || midi.deferred(killedDeferred) ||
         !midi.sustainDown(8) || !allocator.isActive(unaffected) || killCount != 1) return 13;
     midi.controller(allocator, 8, 64, 0, release, kill);
-    if (releaseCount != 0 || !allocator.isActive(unaffected))
-    {
-        std::fprintf(stderr, "CC120 sustain cleanup: releases=%d unaffected=%d active=%d sustain=%d deferred=%d\\n",
-                     releaseCount, unaffected, allocator.isActive(unaffected) ? 1 : 0,
-                     midi.sustainDown(8) ? 1 : 0, midi.deferred(killedDeferred) ? 1 : 0);
-        return 14;
-    }
+    if (releaseCount != 0 || !allocator.isActive(unaffected)) return 14;
 
     // A same-pitch deferred note cannot steal the Note Off belonging to an
     // older physical key; after that key-up, the deferred one becomes releasable.
@@ -130,6 +124,6 @@ int main()
     midi.reset();
     if (midi.deferred(resetVoice) || midi.sustainDown(9)) return 16;
 
-    std::puts("MIDI lifecycle tests: channel sustain isolation, CC64 release, CC123 with/without sustain, channel-scoped CC120, overlapping same-pitch notes PASS");
+    std::puts("MIDI lifecycle tests: channel sustain isolation, CC64/CC121 release, CC120 with sustain, CC123 with/without sustain, channel-scoped sound-off, overlapping same-pitch notes and reset PASS");
     return 0;
 }
