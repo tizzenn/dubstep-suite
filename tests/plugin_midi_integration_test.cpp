@@ -32,6 +32,58 @@ double renderBlock(DubstepSuite& plugin, const mpc::MidiEvent* events,
     return rms(left, frames);
 }
 
+
+double renderFrequency(DubstepSuite& plugin, const mpc::MidiEvent* event,
+                       double sampleRate = 44100.0)
+{
+    float captured[4096] = {};
+    for (int block = 0; block < 8; ++block)
+    {
+        float left[512] = {};
+        float right[512] = {};
+        float* outputs[2] = {left, right};
+        mpc::ProcessContext context;
+        context.outputs = outputs;
+        context.numOutputs = 2;
+        context.numFrames = 512;
+        context.midi = block == 0 ? event : nullptr;
+        context.numMidiEvents = block == 0 && event ? 1 : 0;
+        context.sampleRate = sampleRate;
+        plugin.process(context);
+        for (int i = 0; i < 512; ++i)
+            captured[block * 512 + i] = left[i];
+    }
+
+    double first = -1.0;
+    double last = -1.0;
+    int crossings = 0;
+    for (int i = 1; i < 4096; ++i)
+    {
+        if (captured[i - 1] <= 0.0f && captured[i] > 0.0f)
+        {
+            const double a = captured[i - 1];
+            const double b = captured[i];
+            const double crossing = static_cast<double>(i - 1) - a / (b - a);
+            if (crossings == 0) first = crossing;
+            last = crossing;
+            ++crossings;
+        }
+    }
+    if (crossings < 2 || last <= first) return 0.0;
+    return static_cast<double>(crossings - 1) * sampleRate / (last - first);
+}
+
+mpc::MidiEvent makePitchBend(int channel, int raw)
+{
+    const int value = std::max(-8192, std::min(8191, raw)) + 8192;
+    mpc::MidiEvent event;
+    event.size = 3;
+    event.data[0] = static_cast<uint8_t>(0xE0 | (channel & 15));
+    event.data[1] = static_cast<uint8_t>(value & 0x7F);
+    event.data[2] = static_cast<uint8_t>((value >> 7) & 0x7F);
+    return event;
+}
+
 void configure(DubstepSuite& plugin)
 {
     plugin.set(kMaster, 0.0f);
@@ -117,6 +169,45 @@ int main()
     renderBlock(plugin, &allNotesOff, 1);
     if (renderBlock(plugin, nullptr, 0) > 1.0e-5) return 8;
 
-    std::puts("Plugin MIDI integration: sample offsets, channel-scoped CC120, CC121 ADSR release, velocity-zero Note On and CC123 ADSR release PASS");
+
+    // Exercise pitch bend through the actual plugin MIDI decoder and audio path.
+    // Maximum positive bend with the default 2-semitone range should raise pitch
+    // by approximately 2^(2/12), and CC121 should return it to centre.
+    plugin.reset();
+    const mpc::MidiEvent bendNote = mpc::MidiEvent::noteOn(0, 60, 110);
+    const double bendBaseHz = renderFrequency(plugin, &bendNote);
+    const mpc::MidiEvent bendUp = makePitchBend(0, 8191);
+    const double bendUpHz = renderFrequency(plugin, &bendUp);
+    const double expectedBendRatio = std::pow(2.0, 2.0 / 12.0);
+    if (bendBaseHz < 250.0 || bendUpHz / bendBaseHz < expectedBendRatio * 0.985 ||
+        bendUpHz / bendBaseHz > expectedBendRatio * 1.015)
+    {
+        std::fprintf(stderr, "plugin pitch bend range failed: base=%g bent=%g ratio=%g\\n",
+                     bendBaseHz, bendUpHz, bendUpHz / bendBaseHz);
+        return 9;
+    }
+    const mpc::MidiEvent bendReset = mpc::MidiEvent::cc(0, 121, 0);
+    const double recenteredHz = renderFrequency(plugin, &bendReset);
+    if (std::abs(recenteredHz / bendBaseHz - 1.0) > 0.005)
+    {
+        std::fprintf(stderr, "plugin CC121 did not centre pitch bend: base=%g reset=%g\\n",
+                     bendBaseHz, recenteredHz);
+        return 10;
+    }
+
+    // A bend on channel 0 must not retune a voice sounding on channel 1.
+    plugin.reset();
+    const mpc::MidiEvent otherChannelNote = mpc::MidiEvent::noteOn(1, 60, 110);
+    const double otherChannelBaseHz = renderFrequency(plugin, &otherChannelNote);
+    const mpc::MidiEvent unrelatedBend = makePitchBend(0, 8191);
+    const double otherChannelAfterBendHz = renderFrequency(plugin, &unrelatedBend);
+    if (std::abs(otherChannelAfterBendHz / otherChannelBaseHz - 1.0) > 0.005)
+    {
+        std::fprintf(stderr, "pitch bend leaked across MIDI channels: before=%g after=%g\\n",
+                     otherChannelBaseHz, otherChannelAfterBendHz);
+        return 11;
+    }
+
+    std::puts("Plugin MIDI integration: sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend PASS");
     return 0;
 }
