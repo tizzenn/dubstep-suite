@@ -6,11 +6,17 @@ Dubstep Suite is an original, local-first instrument project focused on helping 
 
 > **Project status:** foundation / pre-alpha. No plugin binary has been built or tested on hardware yet.
 
+## Identity
+
+- Product / plugin name: **Dubstep Suite**.
+- Manufacturer shown in MPC plugin metadata and output folder: **Dubstep Suite**.
+- GitHub repository: `tizzenn/dubstep-suite`.
+
 ## Target platform
 
 - Akai MPC Live II (32-bit ARM / ARMv7-A).
 - MPC OS 3.10.1 or later with **Enable Enhancements** and **External Plugin Support** enabled.
-- Built with the official [inMusic MPC Plugin Builder SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk).
+- Built with the official [inMusic MPC Plugin Builder SDK](https://github.com/inmusic-software/mpc-plugin-builder-sdk), pinned to version 1.2; see [SDK-VERSION](docs/SDK-VERSION.md) and [SDK implementation notes](docs/SDK-IMPLEMENTATION.md).
 - The MPC SDK hosts third-party plugins through its VST 2.4-compatible plugin interface. The MPC-facing UI is supplied through SDK data/skin files, not a custom native plugin window.
 
 The project is intentionally scoped to MPC standalone. Linux VST3 and desktop standalone builds are not project deliverables.
@@ -74,7 +80,7 @@ The documentation under `docs/` defines the architecture and constraints before 
 
 ## Build and test
 
-Build instructions will be added after the project pins and validates an exact upstream MPC Plugin Builder SDK revision. Do not copy unverified build commands or SDK interfaces into this project.
+The SDK pin, actual host contract, implementation patterns and simulator workflow are documented in [SDK-IMPLEMENTATION.md](docs/SDK-IMPLEMENTATION.md). No Dubstep Suite build or simulator test has been run yet.
 
 ## Licence
 
