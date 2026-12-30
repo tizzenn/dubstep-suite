@@ -25,6 +25,11 @@ jobs:
           g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/wavetable_test.cpp -o /tmp/dubstep-wavetable-test
           /tmp/dubstep-wavetable-test
 
+      - name: Test Dubstep Suite LFO
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/lfo_test.cpp -o /tmp/dubstep-lfo-test
+          /tmp/dubstep-lfo-test
+
       - name: Check out pinned MPC Plugin Builder SDK
         uses: actions/checkout@v4
         with:
