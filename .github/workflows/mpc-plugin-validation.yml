@@ -68,6 +68,11 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Werror -Impc-plugin-builder-sdk/framework tests/midi_voice_test.cpp -o /tmp/dubstep-midi-voice-test
           /tmp/dubstep-midi-voice-test
 
+      - name: Test channel-local MIDI sustain state
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/channel_sustain_test.cpp -o /tmp/dubstep-channel-sustain-test
+          /tmp/dubstep-channel-sustain-test
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
