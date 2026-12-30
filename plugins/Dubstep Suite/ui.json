@@ -3,7 +3,7 @@
   "qlinkGroups": "rows",
   "pages": [
     {
-      "name": "PLAY",
+      "name": "MIX",
       "controls": [
         { "param": "Master", "widget": "fader" },
         { "param": "A Level", "widget": "fader" },
@@ -38,7 +38,7 @@
       ]
     },
     {
-      "name": "AMP",
+      "name": "ENV",
       "controls": [
         { "param": "Attack", "widget": "fader" },
         { "param": "Decay", "widget": "fader" },
