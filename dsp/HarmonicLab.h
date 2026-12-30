@@ -25,6 +25,7 @@ public:
         previousDcInput_ = 0.0f;
         previousDcOutput_ = 0.0f;
         primed_ = false;
+        previousCharacter_ = -1;
     }
 
     // drive is 0..1. character: 0=Smooth (tanh), 1=Tube (biased tanh),
@@ -42,6 +43,7 @@ public:
             previousDcInput_ = 0.0f;
             previousDcOutput_ = 0.0f;
             primed_ = false;
+            previousCharacter_ = -1;
             return input;
         }
 
@@ -49,6 +51,13 @@ public:
         const float gain = 1.0f + amount * 11.0f;
         const float x = std::max(-8.0f, std::min(8.0f, cleanInput)) * gain;
         const int mode = std::max(0, std::min(3, character));
+        // ADAA history belongs to a transfer curve. Do not average across
+        // two different antiderivatives when the user changes character.
+        if (mode != previousCharacter_)
+        {
+            primed_ = false;
+            previousCharacter_ = mode;
+        }
         float shaped = transfer(x, mode);
         if (primed_)
         {
@@ -133,6 +142,7 @@ private:
     float previousDcOutput_ = 0.0f;
     float dcPole_ = 0.0f;
     bool primed_ = false;
+    int previousCharacter_ = -1;
 };
 
 } // namespace dubstep
