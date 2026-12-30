@@ -663,6 +663,6 @@ int main()
         }
     }
 
-    std::puts("Plugin MIDI integration: C++ and C heap allocation guard, sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing, CC123-under-sustain, variable block sizes, block-end events, SDK adapter offset clamping and same-sample ordering PASS");
+    std::puts("Plugin MIDI integration: C++/C allocation guard, MPCP state round-trip, sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing, CC123-under-sustain, variable block sizes, block-end events, SDK adapter offset clamping and same-sample ordering PASS");
     return 0;
 }
