@@ -79,7 +79,13 @@ int main()
     if (allocator.isActive(killedDeferred) || midi.deferred(killedDeferred) ||
         !midi.sustainDown(8) || !allocator.isActive(unaffected) || killCount != 1) return 13;
     midi.controller(allocator, 8, 64, 0, release, kill);
-    if (releaseCount != 0 || !allocator.isActive(unaffected)) return 14;
+    if (releaseCount != 0 || !allocator.isActive(unaffected))
+    {
+        std::fprintf(stderr, "CC120 sustain cleanup: releases=%d unaffected=%d active=%d sustain=%d deferred=%d\\n",
+                     releaseCount, unaffected, allocator.isActive(unaffected) ? 1 : 0,
+                     midi.sustainDown(8) ? 1 : 0, midi.deferred(killedDeferred) ? 1 : 0);
+        return 14;
+    }
 
     // A same-pitch deferred note cannot steal the Note Off belonging to an
     // older physical key; after that key-up, the deferred one becomes releasable.
