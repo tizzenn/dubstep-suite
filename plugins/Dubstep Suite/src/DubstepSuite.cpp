@@ -425,12 +425,12 @@ public:
             const mpc::MidiEvent& event = ctx.midi[e];
             const int offset = mpc::clamp(event.sampleOffset, pos, ctx.numFrames);
             if (offset > pos)
-                render(ctx, pos, offset, filterAMode, filterBMode, lfoTarget, lfo2Target, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
+                render(ctx, pos, offset, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
             handleMidi(event);
             pos = offset;
         }
         if (pos < ctx.numFrames)
-            render(ctx, pos, ctx.numFrames, filterAMode, filterBMode, lfoTarget, lfo2Target, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
+            render(ctx, pos, ctx.numFrames, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
     }
 
 private:
@@ -501,7 +501,7 @@ private:
     }
 
     void render(mpc::ProcessContext& ctx, int start, int end, int filterAMode, int filterBMode,
-                int lfoTarget, int lfo2Target, float baseWaveA, float baseWaveB,
+                int driveCharacter, int lfoTarget, int lfo2Target, float baseWaveA, float baseWaveB,
                 float baseCutoffA, float baseResA, float baseCutoffB, float baseResB)
     {
         float* outL = ctx.outputs[0];
