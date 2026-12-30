@@ -74,6 +74,17 @@ int main()
         std::fabs(modeRms[0] - modeRms[2]) < 0.001 ||
         std::fabs(modeRms[0] - modeRms[3]) < 0.001) return 14;
 
+    // Switching nonlinear characters must discard ADAA history from the
+    // previous transfer curve instead of averaging unrelated antiderivatives.
+    shaper.reset();
+    for (int i = 0; i < 4000; ++i)
+    {
+        const int mode = (i / 1000) % 4;
+        const float x = 0.7f * std::sin(6.2831853071795864769f * 220.0f * i / sr);
+        const float y = shaper.process(x, 0.9f, mode);
+        if (!std::isfinite(y) || std::fabs(y) > 1.1f) return 15;
+    }
+
     // Compare folded upper harmonics against a point-sampled tanh reference.
     // 5.625 kHz is exactly bin 960 at 48 kHz / 8192 samples; selected bins
     // contain aliased 5th, 7th, 9th and 11th harmonics, not the first/third.
