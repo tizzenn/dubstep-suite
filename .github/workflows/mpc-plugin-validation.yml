@@ -46,6 +46,11 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/voice_mix_test.cpp -o /tmp/dubstep-voice-mix-test
           /tmp/dubstep-voice-mix-test
 
+      - name: Test Harmonic Lab nonlinear DSP
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/harmonic_lab_test.cpp -o /tmp/dubstep-harmonic-lab-test
+          /tmp/dubstep-harmonic-lab-test
+
       - name: Check out pinned MPC Plugin Builder SDK
         uses: actions/checkout@v4
         with:
