@@ -80,7 +80,7 @@ jobs:
 
       - name: Test real plugin MIDI dispatch and ADSR integration
         run: |
-          c++ -std=c++17 -O2 -Wall -Wextra -Werror -Wno-mismatched-new-delete -Wno-subobject-linkage -DDUBSTEP_SUITE_NO_ENTRY -Impc-plugin-builder-sdk/framework "tests/plugin_midi_integration_test.cpp" -o /tmp/dubstep-plugin-midi-integration-test
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror -Wno-mismatched-new-delete -Wno-subobject-linkage -DDUBSTEP_SUITE_NO_ENTRY -Impc-plugin-builder-sdk/framework "tests/plugin_midi_integration_test.cpp" -Wl,--wrap=malloc -Wl,--wrap=calloc -Wl,--wrap=realloc -o /tmp/dubstep-plugin-midi-integration-test
           /tmp/dubstep-plugin-midi-integration-test
 
       - name: Set up Python
@@ -154,8 +154,8 @@ jobs:
           .sdk-tools/host_sim "$native_plugin" render --seconds 2.0 --bpm 100 --stopped --set "A Level=100" --set "B Level=0" --set "Sub Level=0" --set "LFO Rate=3.0" --set "LFO Sync=On" --set "LFO Depth=60" --set "LFO Shape=Sine" --set "LFO Target=Filter A" --notes "0.1:48:100:1.0" --out "../plugins/Dubstep Suite/build/lfo-stopped-100bpm.wav"
           .sdk-tools/host_sim "$native_plugin" render --seconds 2.0 --bpm 140 --stopped --set "A Level=100" --set "B Level=0" --set "Sub Level=0" --set "LFO Rate=3.0" --set "LFO Sync=On" --set "LFO Depth=60" --set "LFO Shape=Sine" --set "LFO Target=Filter A" --notes "0.1:48:100:1.0" --out "../plugins/Dubstep Suite/build/lfo-stopped-140bpm.wav"
           python ../tests/assert_lfo_stopped.py "../plugins/Dubstep Suite/build/lfo-stopped-100bpm.wav" "../plugins/Dubstep Suite/build/lfo-stopped-140bpm.wav"
-          .sdk-tools/host_sim "$native_plugin" render --seconds 2.0 --bpm 140 --set "A Level=100" --set "B Level=0" --set "Sub Level=0" --set "LFO 2 Rate=0.1" --set "LFO 2 Depth=60" --set "LFO 2 Shape=Triangle" --set "LFO 2 Target=Off" --set "LFO 2 Sync=On" --set "LFO 2 Division=1/16" --notes "0.1:48:100:1.0" --out "../plugins/Dubstep Suite/build/lfo2-pitch-off.wav"
-          .sdk-tools/host_sim "$native_plugin" render --seconds 2.0 --bpm 140 --set "A Level=100" --set "B Level=0" --set "Sub Level=0" --set "LFO 2 Rate=0.1" --set "LFO 2 Depth=60" --set "LFO 2 Shape=Triangle" --set "LFO 2 Target=Pitch" --set "LFO 2 Sync=On" --set "LFO 2 Division=1/16" --notes "0.1:48:100:1.0" --out "../plugins/Dubstep Suite/build/lfo2-pitch.wav"
+          .sdk-tools/host_sim "$native_plugin" render --seconds 2.0 --bpm 140 --set "A Level=100" --set "B Level=0" --set "Sub Level=0" --set "LFO 2 Rate=0.1" --set "LFO 2 Depth=60" --set "LFO 2 Shape=Triangle" --set "LFO 2 Target=Off" --set "LFO 2 Sync=On" --set "LFO2 Div=1/16" --notes "0.1:48:100:1.0" --out "../plugins/Dubstep Suite/build/lfo2-pitch-off.wav"
+          .sdk-tools/host_sim "$native_plugin" render --seconds 2.0 --bpm 140 --set "A Level=100" --set "B Level=0" --set "Sub Level=0" --set "LFO 2 Rate=0.1" --set "LFO 2 Depth=60" --set "LFO 2 Shape=Triangle" --set "LFO 2 Target=Pitch" --set "LFO 2 Sync=On" --set "LFO2 Div=1/16" --notes "0.1:48:100:1.0" --out "../plugins/Dubstep Suite/build/lfo2-pitch.wav"
           .sdk-tools/host_sim "$native_plugin" render --seconds 1.5 --set "A Level=100" --set "B Level=0" --set "Sub Level=0" --set "B Mode=LP" --set "LFO 2 Rate=3.0" --set "LFO 2 Depth=65" --set "LFO 2 Shape=Saw" --set "LFO 2 Target=Filter B" --notes "0.1:48:100:0.8" --out "../plugins/Dubstep Suite/build/lfo2-filterb.wav"
           .sdk-tools/host_sim "$native_plugin" render --seconds 1.5 --set "A Level=0" --set "B Level=70" --set "Sub Level=0" --set "LFO 2 Rate=2.0" --set "LFO 2 Depth=50" --set "LFO 2 Shape=Square" --set "LFO 2 Target=B Morph" --notes "0.1:48:100:0.8" --out "../plugins/Dubstep Suite/build/lfo2-morph.wav"
           python ../tests/analyze_host_render.py "../plugins/Dubstep Suite/build/lfo2-pitch-off.wav"
@@ -194,6 +194,22 @@ jobs:
           .sdk-tools/host_sim "$native_plugin" render --seconds 1.5 --set "A Wave=Sine" --set "A Level=100" --set "B Level=0" --set "Sub Level=0" --set "Drive=100" --notes "0.1:48:100:0.8" --out "../plugins/Dubstep Suite/build/harmonic-on.wav"
           python ../tests/analyze_host_render.py "../plugins/Dubstep Suite/build/harmonic-on.wav"
           python ../tests/compare_host_renders.py "../plugins/Dubstep Suite/build/harmonic-off.wav" "../plugins/Dubstep Suite/build/harmonic-on.wav"
+
+      - name: Render MPC touch UI preview and reject layout warnings
+        working-directory: mpc-plugin-builder-sdk
+        run: |
+          python3 -m pip install Pillow
+          mkdir -p "$RUNNER_TEMP/dubstep-suite-ui-preview"
+          python tools/preview_ui.py "$GITHUB_WORKSPACE/plugins/Dubstep Suite" --out "$RUNNER_TEMP/dubstep-suite-ui-preview" 2>&1 | tee "$RUNNER_TEMP/dubstep-suite-ui-preview.log"
+          grep -Fq '0 problems' "$RUNNER_TEMP/dubstep-suite-ui-preview.log"
+
+      - name: Upload MPC touch UI preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: dubstep-suite-mpc-ui-preview
+          path: ${{ runner.temp }}/dubstep-suite-ui-preview/
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Validate complete plugin package
         working-directory: mpc-plugin-builder-sdk

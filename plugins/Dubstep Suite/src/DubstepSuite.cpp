@@ -113,7 +113,7 @@ public:
         addParam(mpc::choiceParam("lfo2_shape", "LFO 2 Shape", {"Sine", "Triangle", "Saw", "Square"}, 0));
         addParam(mpc::choiceParam("lfo2_target", "LFO 2 Target", {"Off", "Pitch", "Filter B", "B Morph"}, 0));
         addParam(mpc::boolParam("lfo2_sync", "LFO 2 Sync", false));
-        addParam(mpc::choiceParam("lfo2_division", "LFO 2 Division", {"1/1", "1/2", "1/4", "1/8", "1/16", "1/8T", "1/16T", "1/4D", "1/8D"}, 2));
+        addParam(mpc::choiceParam("lfo2_division", "LFO2 Div", {"1/1", "1/2", "1/4", "1/8", "1/16", "1/8T", "1/16T", "1/4D", "1/8D"}, 2));
         addParam(mpc::floatParam("fm_amount", "FM Amount", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(mpc::logParam("fm_ratio", "FM Ratio", 0.25f, 8.0f, 1.0f, "x", 2));
         addParam(mpc::logParam("attack", "Attack", 1.0f, 5000.0f, 5.0f, "ms", 0));
@@ -128,7 +128,7 @@ public:
         addParam(mpc::floatParam("filter_b_res", "B Res", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(mpc::intParam("bend_range", "Bend Range", 0, 12, 2, "st"));
         addParam(mpc::floatParam("drive", "Drive", 0.0f, 100.0f, 0.0f, "%", 0));
-        addParam(mpc::choiceParam("drive_character", "Drive Character",
+        addParam(mpc::choiceParam("drive_character", "Drive Char",
                                   {"Smooth", "Tube", "Round", "Hard"}, 0));
 
         if (numParams() != kNumParams)
@@ -233,6 +233,16 @@ public:
 
     void process(mpc::ProcessContext& ctx) override
     {
+        // Reject malformed host contexts before dereferencing output buffers.
+        // Zero-frame MIDI-only callbacks remain valid for event dispatch.
+        if (ctx.numFrames < 0)
+            return;
+        if (ctx.numFrames > 0 &&
+            (ctx.outputs == nullptr || ctx.numOutputs <= 0 || ctx.outputs[0] == nullptr))
+            return;
+        if (ctx.numMidiEvents < 0 || (ctx.numMidiEvents > 0 && ctx.midi == nullptr))
+            ctx.numMidiEvents = 0;
+
         // Snapshot host parameters once per block. Static filter coefficients
         // are cached; LFO-driven cutoff updates run at 1/16 sample control rate.
         // The audio callback never allocates.

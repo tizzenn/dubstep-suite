@@ -39,6 +39,9 @@ if not isinstance(params, list) or not isinstance(programs, list):
 
 actual_ids = [item.get("id") for item in params]
 actual_names = [item.get("name") for item in params]
+if any(not isinstance(name, str) or len(name) > 12 for name in actual_names):
+    long_names = [name for name in actual_names if not isinstance(name, str) or len(name) > 12]
+    raise SystemExit(f"FAIL: MPC parameter names must be <=12 characters: {long_names!r}")
 if actual_ids != EXPECTED_PARAMS:
     raise SystemExit(f"FAIL: parameter ID/order mismatch: {actual_ids!r}")
 if vst.get("numParams") != len(EXPECTED_PARAMS):
@@ -96,17 +99,111 @@ for program in programs:
 if data.get("mpe") is not False:
     raise SystemExit("FAIL: MPE must remain disabled in the MVP")
 
-ui_names = [
-    control.get("param")
-    for page in ui.get("pages", [])
-    for control in page.get("controls", [])
-]
+if ui.get("qlinkGroups") != "columns":
+    raise SystemExit("FAIL: MPC UI must use the shared column-oriented Q-Link convention")
+
+pages = ui.get("pages", [])
+if not pages or any(len(page.get("name", "")) > 8 for page in pages):
+    raise SystemExit("FAIL: UI pages must have short, visible function-key labels")
+
+def slot_name(control):
+    if control == "empty":
+        return "empty"
+    if not isinstance(control, dict) or "param" not in control:
+        raise SystemExit("FAIL: invalid MPC UI control slot")
+    return control["param"]
+
+def page_columns(page):
+    controls = page.get("controls", [])
+    if len(controls) != 16:
+        raise SystemExit(f"FAIL: {page.get('name')} must define the complete 4x4 grid")
+    return [[slot_name(controls[row * 4 + col]) for row in range(4)] for col in range(4)]
+
+empty_column = ["empty", "empty", "empty", "empty"]
+expected_layout = {
+    "MIX": [
+        ["Master", "A Level", "B Level", "Sub Level"],
+        empty_column, empty_column, empty_column,
+    ],
+    "OSC": [
+        ["A Wave", "A Oct", "B Wave", "B Oct"],
+        ["Sub Wave", "Sub Oct", "empty", "empty"],
+        empty_column, empty_column,
+    ],
+    "FILTER": [
+        ["A Mode", "A Cutoff", "A Res", "empty"],
+        ["B Mode", "B Cutoff", "B Res", "empty"],
+        empty_column, empty_column,
+    ],
+    "ENV": [
+        ["Attack", "Decay", "Sustain", "Release"],
+        ["Bend Range", "empty", "empty", "empty"],
+        empty_column, empty_column,
+    ],
+    "MOTION": [
+        ["LFO Rate", "LFO Depth", "LFO Shape", "LFO Target"],
+        ["LFO Sync", "LFO Division", "empty", "empty"],
+        empty_column, empty_column,
+    ],
+    "LFO 2": [
+        ["LFO 2 Rate", "LFO 2 Depth", "LFO 2 Shape", "LFO 2 Target"],
+        ["LFO 2 Sync", "LFO2 Div", "empty", "empty"],
+        empty_column, empty_column,
+    ],
+    "TONE": [
+        ["FM Amount", "FM Ratio", "empty", "empty"],
+        ["Drive", "Drive Char", "empty", "empty"],
+        empty_column, empty_column,
+    ],
+}
+if [page["name"] for page in pages] != list(expected_layout):
+    raise SystemExit("FAIL: MPC UI page order or names changed unexpectedly")
+
+ui_controls = []
+for page in pages:
+    columns = page_columns(page)
+    if columns != expected_layout[page["name"]]:
+        raise SystemExit(f"FAIL: {page['name']} column Q-Link groups differ: {columns!r}")
+    for control in page["controls"]:
+        if isinstance(control, dict) and "param" in control:
+            ui_controls.append(control)
+
+ui_names = [control["param"] for control in ui_controls]
 if len(ui_names) != len(set(ui_names)):
     raise SystemExit("FAIL: a UI parameter is mapped more than once")
 if set(ui_names) != set(actual_names):
     missing = sorted(set(actual_names) - set(ui_names))
     unknown = sorted(set(ui_names) - set(actual_names))
     raise SystemExit(f"FAIL: UI mapping mismatch; missing={missing}, unknown={unknown}")
+
+widgets = {control["param"]: control for control in ui_controls}
+for name in ("Master", "A Level", "B Level", "Sub Level", "Attack", "Decay", "Sustain", "Release"):
+    if widgets[name].get("widget") != "fader":
+        raise SystemExit(f"FAIL: {name} must use a fader")
+if widgets["B Mode"].get("widget") != "knob" or widgets["B Mode"].get("overlay") != "menu":
+    raise SystemExit("FAIL: five-choice B Mode must use a menu knob")
+
+# Keep the visual control type consistent with the number of discrete choices.
+# MPC SDK guidance: 2–4 choices use labelled segments; 5+ use a menu overlay.
+for param in params:
+    name = param.get("name")
+    choices = param.get("choices") or []
+    control = widgets[name]
+    if len(choices) >= 5:
+        if control.get("widget") != "knob" or control.get("overlay") != "menu":
+            raise SystemExit(f"FAIL: {name} has {len(choices)} choices and must use a menu knob")
+    elif 2 <= len(choices) <= 4:
+        if control.get("widget") != "switch":
+            raise SystemExit(f"FAIL: {name} has {len(choices)} choices and must use labelled segments")
+
+# The first Q-Link column is the main performance block and must be
+# directly adjustable, not discrete switches.
+first_group = expected_layout[pages[0]["name"]][0]
+if any(
+    name != "empty" and widgets[name].get("widget") not in ("knob", "fader")
+    for name in first_group
+):
+    raise SystemExit("FAIL: first Q-Link column must use continuous knobs/faders")
 
 print(
     f"PASS: SDK reports {len(params)} ordered parameters, "

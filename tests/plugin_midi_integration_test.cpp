@@ -11,17 +11,40 @@
 namespace {
 bool trackHeapAllocations = false;
 std::size_t callbackHeapAllocations = 0;
+std::size_t callbackCAllocations = 0;
 }
+
+// Linker-wrapped C allocation entry points. The replacement C++ new operators
+// call __real_malloc directly, keeping C++ and direct C allocation counts apart.
+extern "C" void* __real_malloc(std::size_t);
+extern "C" void* __real_calloc(std::size_t, std::size_t);
+extern "C" void* __real_realloc(void*, std::size_t);
+extern "C" void* __wrap_malloc(std::size_t size)
+{
+    if (trackHeapAllocations) ++callbackCAllocations;
+    return __real_malloc(size);
+}
+extern "C" void* __wrap_calloc(std::size_t count, std::size_t size)
+{
+    if (trackHeapAllocations) ++callbackCAllocations;
+    return __real_calloc(count, size);
+}
+extern "C" void* __wrap_realloc(void* ptr, std::size_t size)
+{
+    if (trackHeapAllocations) ++callbackCAllocations;
+    return __real_realloc(ptr, size);
+}
+
 void* operator new(std::size_t size)
 {
     if (trackHeapAllocations) ++callbackHeapAllocations;
-    if (void* p = std::malloc(size)) return p;
+    if (void* p = __real_malloc(size)) return p;
     throw std::bad_alloc();
 }
 void* operator new[](std::size_t size)
 {
     if (trackHeapAllocations) ++callbackHeapAllocations;
-    if (void* p = std::malloc(size)) return p;
+    if (void* p = __real_malloc(size)) return p;
     throw std::bad_alloc();
 }
 void operator delete(void* p) noexcept { std::free(p); }
@@ -409,6 +432,169 @@ int main()
         }
     }
 
+    // Exercise the pinned SDK VST adapter, not only direct ProcessContext calls.
+    // The SDK contract clamps negative offsets to zero and offsets at/after the
+    // block end to the final valid sample before dispatching to the plugin.
+    {
+        DubstepSuite adapterNegative;
+        configure(adapterNegative);
+        adapterNegative.internalSetSampleRate(44100.0);
+        adapterNegative.internalSetBlockSize(128);
+        adapterNegative.internalResume();
+
+        VstMidiEvent negativeEvent{};
+        negativeEvent.type = kVstMidiType;
+        negativeEvent.byteSize = sizeof(VstMidiEvent);
+        negativeEvent.deltaFrames = -16;
+        negativeEvent.midiData[0] = static_cast<char>(0x90);
+        negativeEvent.midiData[1] = 60;
+        negativeEvent.midiData[2] = 110;
+        VstEvents negativeEvents{};
+        negativeEvents.numEvents = 1;
+        negativeEvents.events[0] = reinterpret_cast<VstEvent*>(&negativeEvent);
+        adapterNegative.internalAddMidi(&negativeEvents);
+
+        float negativeLeft[128] = {};
+        float negativeRight[128] = {};
+        float* negativeOutputs[2] = {negativeLeft, negativeRight};
+        adapterNegative.internalProcess(nullptr, negativeOutputs, 128);
+        if (rms(negativeLeft, 128) < 1.0e-3)
+        {
+            std::fprintf(stderr, "SDK adapter did not clamp negative MIDI offset to block start\\n");
+            return 23;
+        }
+    }
+
+    {
+        DubstepSuite adapterPastEnd;
+        configure(adapterPastEnd);
+        adapterPastEnd.internalSetSampleRate(44100.0);
+        adapterPastEnd.internalSetBlockSize(128);
+        adapterPastEnd.internalResume();
+
+        VstMidiEvent lateEvent{};
+        lateEvent.type = kVstMidiType;
+        lateEvent.byteSize = sizeof(VstMidiEvent);
+        lateEvent.deltaFrames = 128;
+        lateEvent.midiData[0] = static_cast<char>(0x90);
+        lateEvent.midiData[1] = 60;
+        lateEvent.midiData[2] = 110;
+        VstEvents lateEvents{};
+        lateEvents.numEvents = 1;
+        lateEvents.events[0] = reinterpret_cast<VstEvent*>(&lateEvent);
+        adapterPastEnd.internalAddMidi(&lateEvents);
+
+        float lateLeft[128] = {};
+        float lateRight[128] = {};
+        float* lateOutputs[2] = {lateLeft, lateRight};
+        adapterPastEnd.internalProcess(nullptr, lateOutputs, 128);
+        if (rms(lateLeft, 127) > 1.0e-8)
+        {
+            std::fprintf(stderr, "SDK adapter dispatched a block-end event before its clamped sample\\n");
+            return 24;
+        }
+
+        float nextLeft[128] = {};
+        float nextRight[128] = {};
+        float* nextOutputs[2] = {nextLeft, nextRight};
+        adapterPastEnd.internalProcess(nullptr, nextOutputs, 128);
+        if (rms(nextLeft, 128) < 1.0e-3)
+        {
+            std::fprintf(stderr, "SDK adapter did not dispatch an out-of-range event at the final valid sample\\n");
+            return 25;
+        }
+    }
+
+    // Malformed host contexts must not dereference absent output or MIDI buffers.
+    plugin.reset();
+    mpc::ProcessContext missingOutputs;
+    missingOutputs.outputs = nullptr;
+    missingOutputs.numOutputs = 2;
+    missingOutputs.numFrames = 128;
+    missingOutputs.sampleRate = 44100.0;
+    plugin.process(missingOutputs);
+
+    float guardedLeft[128] = {};
+    float guardedRight[128] = {};
+    float* guardedOutputs[2] = {guardedLeft, guardedRight};
+    mpc::ProcessContext missingMidi;
+    missingMidi.outputs = guardedOutputs;
+    missingMidi.numOutputs = 2;
+    missingMidi.numFrames = 128;
+    missingMidi.midi = nullptr;
+    missingMidi.numMidiEvents = 1;
+    missingMidi.sampleRate = 44100.0;
+    plugin.process(missingMidi);
+    if (rms(guardedLeft, 128) > 1.0e-8 || rms(guardedRight, 128) > 1.0e-8) return 30;
+
+    // A null secondary output is tolerated; the primary channel must still render.
+    plugin.reset();
+    float monoLeft[128] = {};
+    float* monoOutputs[2] = {monoLeft, nullptr};
+    const mpc::MidiEvent monoNote = mpc::MidiEvent::noteOn(7, 60, 110);
+    mpc::ProcessContext monoContext;
+    monoContext.outputs = monoOutputs;
+    monoContext.numOutputs = 2;
+    monoContext.numFrames = 128;
+    monoContext.midi = &monoNote;
+    monoContext.numMidiEvents = 1;
+    monoContext.sampleRate = 44100.0;
+    plugin.process(monoContext);
+    if (rms(monoLeft, 128) < 1.0e-3) return 31;
+
+    // A missing primary output must not write through the valid secondary pointer.
+    plugin.reset();
+    float unusedRight[128] = {};
+    float* invalidOutputs[2] = {nullptr, unusedRight};
+    mpc::ProcessContext invalidOutputContext;
+    invalidOutputContext.outputs = invalidOutputs;
+    invalidOutputContext.numOutputs = 2;
+    invalidOutputContext.numFrames = 128;
+    invalidOutputContext.sampleRate = 44100.0;
+    plugin.process(invalidOutputContext);
+    if (rms(unusedRight, 128) > 1.0e-8) return 32;
+
+    // Zero-frame MIDI-only callbacks still dispatch events for the next audio block.
+    plugin.reset();
+    mpc::ProcessContext midiOnlyContext;
+    midiOnlyContext.outputs = nullptr;
+    midiOnlyContext.numOutputs = 0;
+    midiOnlyContext.numFrames = 0;
+    midiOnlyContext.midi = &monoNote;
+    midiOnlyContext.numMidiEvents = 1;
+    midiOnlyContext.sampleRate = 44100.0;
+    plugin.process(midiOnlyContext);
+    if (renderBlock(plugin, nullptr, 0) < 1.0e-3) return 33;
+
+    // Negative frame counts must not dispatch MIDI or write output.
+    plugin.reset();
+    float negativeFrameLeft[1] = {0.25f};
+    float* negativeFrameOutputs[2] = {negativeFrameLeft, nullptr};
+    mpc::ProcessContext negativeFrameContext;
+    negativeFrameContext.outputs = negativeFrameOutputs;
+    negativeFrameContext.numOutputs = 2;
+    negativeFrameContext.numFrames = -1;
+    negativeFrameContext.midi = &monoNote;
+    negativeFrameContext.numMidiEvents = 1;
+    negativeFrameContext.sampleRate = 44100.0;
+    plugin.process(negativeFrameContext);
+    if (negativeFrameLeft[0] != 0.25f) return 34;
+    if (renderBlock(plugin, nullptr, 0) > 1.0e-8) return 35;
+
+    // A negative MIDI event count is treated as an empty event list.
+    plugin.reset();
+    float negativeEventLeft[128] = {};
+    float* negativeEventOutputs[2] = {negativeEventLeft, nullptr};
+    mpc::ProcessContext negativeEventContext;
+    negativeEventContext.outputs = negativeEventOutputs;
+    negativeEventContext.numOutputs = 2;
+    negativeEventContext.numFrames = 128;
+    negativeEventContext.midi = &monoNote;
+    negativeEventContext.numMidiEvents = -1;
+    negativeEventContext.sampleRate = 44100.0;
+    plugin.process(negativeEventContext);
+    if (rms(negativeEventLeft, 128) > 1.0e-8) return 36;
+
     // The steady-state audio callback must not allocate from the C++ heap.
     // Preparation and parameter setup happen before tracking is enabled.
     plugin.reset();
@@ -424,16 +610,59 @@ int main()
     allocationContext.numMidiEvents = 1;
     allocationContext.sampleRate = 44100.0;
     callbackHeapAllocations = 0;
+    callbackCAllocations = 0;
     trackHeapAllocations = true;
     plugin.process(allocationContext);
     trackHeapAllocations = false;
-    if (callbackHeapAllocations != 0)
+    if (callbackHeapAllocations != 0 || callbackCAllocations != 0)
     {
-        std::fprintf(stderr, "plugin audio callback allocated %zu C++ heap block(s)\\n",
-                     callbackHeapAllocations);
+        std::fprintf(stderr, "plugin audio callback allocated %zu C++ and %zu direct C heap block(s)\\n",
+                     callbackHeapAllocations, callbackCAllocations);
         return 22;
     }
 
-    std::puts("Plugin MIDI integration: sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing, CC123-under-sustain, variable block sizes, block-end events and same-sample ordering PASS");
+    // Exercise the SDK's real MPCP state chunk on the actual plugin. Save
+    // all 37 parameters, switch to a factory program, then restore by stable ID.
+    DubstepSuite statePlugin;
+    float stateValues[kNumParams] = {
+        -12.0f, 3.0f, -1.0f, 73.0f, 2.0f, 1.0f, 42.0f, 1.0f, -2.0f, 61.0f,
+        4.2f, 37.0f, 2.0f, 4.0f, 1.0f, 5.0f, 6.1f, 44.0f, 3.0f, 2.0f,
+        1.0f, 7.0f, 68.0f, 3.5f, 23.0f, 420.0f, 51.0f, 780.0f, 2.0f,
+        1600.0f, 33.0f, 4.0f, 7200.0f, 62.0f, 7.0f, 81.0f, 3.0f
+    };
+    for (int i = 0; i < kNumParams; ++i)
+        statePlugin.set(i, stateValues[i]);
+    float stateLeft[64] = {};
+    float stateRight[64] = {};
+    float* stateOutputs[2] = {stateLeft, stateRight};
+    statePlugin.internalProcess(nullptr, stateOutputs, 64);
+    const std::vector<uint8_t> savedState = statePlugin.internalSaveState();
+    if (savedState.size() < 12 ||
+        savedState[0] != 'M' || savedState[1] != 'P' ||
+        savedState[2] != 'C' || savedState[3] != 'P')
+    {
+        std::fprintf(stderr, "SDK state save did not produce an MPCP chunk\\n");
+        return 37;
+    }
+    statePlugin.setProgram(3); // Brostep Bite must replace the saved custom values.
+    if (std::fabs(statePlugin.get(kFmAmount) - 75.0f) > 1.0e-5f)
+        return 38;
+    if (!statePlugin.internalLoadState(savedState.data(), savedState.size()))
+    {
+        std::fprintf(stderr, "SDK rejected the plugin's own saved MPCP chunk\\n");
+        return 39;
+    }
+    statePlugin.internalProcess(nullptr, stateOutputs, 64);
+    for (int i = 0; i < kNumParams; ++i)
+    {
+        if (std::fabs(statePlugin.get(i) - stateValues[i]) > 1.0e-4f * (1.0f + std::fabs(stateValues[i])))
+        {
+            std::fprintf(stderr, "MPCP state round-trip mismatch at parameter %d: %g != %g\\n",
+                         i, statePlugin.get(i), stateValues[i]);
+            return 40;
+        }
+    }
+
+    std::puts("Plugin MIDI integration: C++/C allocation guard, MPCP state round-trip, sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing, CC123-under-sustain, variable block sizes, block-end events, SDK adapter offset clamping and same-sample ordering PASS");
     return 0;
 }
