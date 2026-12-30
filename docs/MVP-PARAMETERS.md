@@ -33,7 +33,7 @@ The current four-voice prototype exposes these real controls, all with audible D
 | 14 | `lfo_sync` | LFO Sync | Follow host tempo and PPQ position |
 | 15 | `lfo_division` | LFO Division | 1/1 through 1/16, triplets and dotted divisions |
 | 16 | `lfo2_rate` | LFO 2 Rate | Independent free-running speed, 0.05–20 Hz |
-| 17 | `lfo2_depth` | LFO 2 Depth | Smoothed second modulation depth |
+| 17 | `lfo2_depth` | LFO 2 Depth | Smoothed Pitch (±2 st), Filter B or B Morph depth |
 | 18 | `lfo2_shape` | LFO 2 Shape | Sine / Triangle / Saw / Square |
 | 19 | `lfo2_target` | LFO 2 Target | Off / Pitch / Filter B / B Morph |
 | 20 | `lfo2_sync` | LFO 2 Sync | Independent host tempo and PPQ sync |
