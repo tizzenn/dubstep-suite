@@ -59,7 +59,8 @@
     {
       "name": "HARMONIC",
       "controls": [
-        { "param": "Drive", "widget": "knob" }
+        { "param": "Drive", "widget": "knob" },
+        { "param": "Drive Character", "widget": "switch" }
       ]
     },
     {
