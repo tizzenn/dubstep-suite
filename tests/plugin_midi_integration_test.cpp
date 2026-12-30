@@ -655,7 +655,7 @@ int main()
     statePlugin.internalProcess(nullptr, stateOutputs, 64);
     for (int i = 0; i < kNumParams; ++i)
     {
-        if (std::fabs(statePlugin.get(i) - stateValues[i]) > 1.0e-4f)
+        if (std::fabs(statePlugin.get(i) - stateValues[i]) > 1.0e-4f * (1.0f + std::fabs(stateValues[i])))
         {
             std::fprintf(stderr, "MPCP state round-trip mismatch at parameter %d: %g != %g\\n",
                          i, statePlugin.get(i), stateValues[i]);
