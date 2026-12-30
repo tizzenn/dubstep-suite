@@ -577,7 +577,7 @@ private:
         if (event.isNoteOn())
         {
             bool stolen = false;
-            const int index = allocator_.noteOn(event.note(), event.velocity(), &stolen);
+            const int index = allocator_.noteOn(event.note(), event.velocity(), &stolen, event.channel());
             Voice& voice = voices_[index];
             // A stolen voice may still be audible. Preserve its oscillator
             // phases so the ADSR's click-free retrigger is not defeated by
@@ -595,7 +595,7 @@ private:
         }
         else if (event.isNoteOff())
         {
-            const int index = allocator_.noteOff(event.note());
+            const int index = allocator_.noteOff(event.note(), event.channel());
             if (index >= 0)
                 voices_[index].amp.noteOff();
         }
