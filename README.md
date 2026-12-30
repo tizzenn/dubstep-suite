@@ -80,7 +80,7 @@ The documentation under `docs/` defines the architecture and constraints before 
 
 ## Build and test
 
-The SDK pin, actual host contract, implementation patterns and simulator workflow are documented in [SDK-IMPLEMENTATION.md](docs/SDK-IMPLEMENTATION.md). No Dubstep Suite build or simulator test has been run yet.
+The SDK pin, actual host contract, implementation patterns and simulator workflow are documented in [SDK-IMPLEMENTATION.md](docs/SDK-IMPLEMENTATION.md). The first Harmonic Lab adapter revision has built for native, ARM32 and ARM64 and passed the SDK host simulator (run 179); the expanded parameter-contract and dedicated Drive render checks are being rerun. DSP regression coverage now includes ADAA alias-energy comparison and MIDI voice lifecycle. No physical MPC Live II test has been performed.
 
 ## Licence
 
