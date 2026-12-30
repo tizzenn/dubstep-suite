@@ -41,6 +41,26 @@ if actual_ids != EXPECTED_PARAMS:
 if vst.get("numParams") != len(EXPECTED_PARAMS):
     raise SystemExit(f"FAIL: host sees {vst.get('numParams')} params, expected {len(EXPECTED_PARAMS)}")
 
+by_id = {item.get("id"): item for item in params}
+expected_choices = {
+    "osc_a_wave": ["Sine", "Triangle", "Saw", "Square"],
+    "osc_b_wave": ["Sine", "Triangle", "Saw", "Square"],
+    "sub_wave": ["Sine", "Triangle"],
+    "lfo_shape": ["Sine", "Triangle", "Saw", "Square"],
+    "lfo_target": ["Off", "Filter A", "Filter B", "A Morph", "B Morph"],
+    "filter_a_mode": ["LP", "BP", "HP", "Notch"],
+    "filter_b_mode": ["Off", "LP", "BP", "HP", "Notch"],
+}
+for param_id, choices in expected_choices.items():
+    if by_id[param_id].get("choices") != choices:
+        raise SystemExit(
+            f"FAIL: {param_id} choices are {by_id[param_id].get('choices')!r}, expected {choices!r}"
+        )
+if abs(by_id["lfo_rate"].get("min", 0) - 0.05) > 1e-6 or abs(by_id["lfo_rate"].get("max", 0) - 20.0) > 1e-6:
+    raise SystemExit("FAIL: LFO Rate range must be 0.05–20 Hz")
+if by_id["lfo_depth"].get("min") != 0 or by_id["lfo_depth"].get("max") != 100:
+    raise SystemExit("FAIL: LFO Depth range must be 0–100%")
+
 actual_programs = [item.get("name") for item in programs]
 if actual_programs != EXPECTED_PROGRAMS:
     raise SystemExit(f"FAIL: factory program list mismatch: {actual_programs!r}")
