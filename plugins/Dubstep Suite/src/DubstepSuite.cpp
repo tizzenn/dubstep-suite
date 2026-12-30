@@ -37,6 +37,8 @@ enum ParamIndex
     kLfoDepth,
     kLfoShape,
     kLfoTarget,
+    kLfoSync,
+    kLfoDivision,
     kFmAmount,
     kFmRatio,
     kAttack,
@@ -91,6 +93,8 @@ public:
         addParam(mpc::floatParam("lfo_depth", "LFO Depth", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(mpc::choiceParam("lfo_shape", "LFO Shape", {"Sine", "Triangle", "Saw", "Square"}, 0));
         addParam(mpc::choiceParam("lfo_target", "LFO Target", {"Off", "Filter A", "Filter B", "A Morph", "B Morph"}, 0));
+        addParam(mpc::boolParam("lfo_sync", "LFO Sync", false));
+        addParam(mpc::choiceParam("lfo_division", "LFO Division", {"1/1", "1/2", "1/4", "1/8", "1/16", "1/8T", "1/16T", "1/4D", "1/8D"}, 2));
         addParam(mpc::floatParam("fm_amount", "FM Amount", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(mpc::logParam("fm_ratio", "FM Ratio", 0.25f, 8.0f, 1.0f, "x", 2));
         addParam(mpc::logParam("attack", "Attack", 1.0f, 5000.0f, 5.0f, "ms", 0));
@@ -110,13 +114,13 @@ public:
 
         // Factory programs are used for this prototype. Do not also add the
         // SDK's external presets/presets.json until one source is selected.
-        addProgram("Init", {-6, 2, 0, 100, 1, 0, 0, 0, -1, 35, 1.0f, 0, 0, 0, 0, 1.0f, 5, 200, 70, 300, 0, 4000, 20, 0, 8000, 0, 2});
-        addProgram("Deep Sub", {-6, 0, 0, 65, 1, 0, 10, 0, -1, 90, 1.2f, 15, 0, 1, 0, 1.0f, 8, 350, 85, 500, 0, 180, 25, 0, 8000, 0, 2});
-        addProgram("Classic Saw", {-6, 2, 0, 100, 2, 0, 22, 0, -1, 40, 2.0f, 35, 0, 1, 12, 1.5f, 4, 180, 65, 240, 0, 2200, 25, 0, 8000, 0, 2});
-        addProgram("Brostep Bite", {-8, 2, 0, 100, 3, 1, 55, 0, -1, 35, 3.5f, 55, 2, 1, 75, 2.0f, 1, 130, 0, 180, 1, 7200, 42, 1, 4800, 18, 2});
-        addProgram("Riddim Core", {-8, 3, 0, 100, 2, 0, 42, 0, -1, 45, 1.5f, 70, 2, 1, 85, 1.5f, 1, 95, 0, 140, 1, 1100, 48, 1, 4200, 22, 2});
-        addProgram("Melodic Lead", {-8, 1, 0, 80, 0, 1, 35, 0, -1, 20, 0.6f, 20, 0, 4, 18, 2.0f, 18, 450, 60, 650, 0, 5200, 12, 0, 8000, 0, 2});
-        addProgram("Soft Pad", {-10, 1, 0, 65, 0, 1, 35, 0, -1, 20, 0.25f, 30, 0, 3, 5, 1.0f, 35, 800, 75, 1200, 0, 3500, 8, 1, 8000, 0, 2});
+        addProgram("Init", {-6, 2, 0, 100, 1, 0, 0, 0, -1, 35, 1.0f, 0, 0, 0, 0, 2, 0, 1.0f, 5, 200, 70, 300, 0, 4000, 20, 0, 8000, 0, 2});
+        addProgram("Deep Sub", {-6, 0, 0, 65, 1, 0, 10, 0, -1, 90, 1.2f, 15, 0, 1, 1, 2, 0, 1.0f, 8, 350, 85, 500, 0, 180, 25, 0, 8000, 0, 2});
+        addProgram("Classic Saw", {-6, 2, 0, 100, 2, 0, 22, 0, -1, 40, 2.0f, 35, 0, 1, 1, 3, 12, 1.5f, 4, 180, 65, 240, 0, 2200, 25, 0, 8000, 0, 2});
+        addProgram("Brostep Bite", {-8, 2, 0, 100, 3, 1, 55, 0, -1, 35, 3.5f, 55, 2, 1, 1, 3, 75, 2.0f, 1, 130, 0, 180, 1, 7200, 42, 1, 4800, 18, 2});
+        addProgram("Riddim Core", {-8, 3, 0, 100, 2, 0, 42, 0, -1, 45, 1.5f, 70, 2, 1, 1, 4, 85, 1.5f, 1, 95, 0, 140, 1, 1100, 48, 1, 4200, 22, 2});
+        addProgram("Melodic Lead", {-8, 1, 0, 80, 0, 1, 35, 0, -1, 20, 0.6f, 20, 0, 4, 1, 2, 18, 2.0f, 18, 450, 60, 650, 0, 5200, 12, 0, 8000, 0, 2});
+        addProgram("Soft Pad", {-10, 1, 0, 65, 0, 1, 35, 0, -1, 20, 0.25f, 30, 0, 3, 1, 1, 5, 1.0f, 35, 800, 75, 1200, 0, 3500, 8, 1, 8000, 0, 2});
     }
 
     void prepare(double sampleRate, int /*maxBlockSize*/) override
@@ -207,6 +211,8 @@ public:
         const float lfoDepth = get(kLfoDepth) * 0.01f;
         const int lfoShape = getInt(kLfoShape);
         const int lfoTarget = getInt(kLfoTarget);
+        const bool lfoSync = getInt(kLfoSync) != 0;
+        const int lfoDivision = getInt(kLfoDivision);
         const float fmAmountTarget = get(kFmAmount) * 0.01f;
         const float fmRatio = get(kFmRatio);
         const float attack = get(kAttack);
@@ -229,10 +235,18 @@ public:
             cachedBendRange_ = bendRange;
         }
 
-        if (lfoRate != cachedLfoRate_)
+        const float cyclesPerQuarter = lfoCyclesPerQuarter(lfoDivision);
+        float effectiveLfoRate = lfoRate;
+        if (lfoSync && ctx.transport.valid && ctx.transport.tempoValid && ctx.transport.bpm > 0.0)
         {
-            lfo_.setRate(lfoRate);
-            cachedLfoRate_ = lfoRate;
+            effectiveLfoRate = static_cast<float>((ctx.transport.bpm / 60.0) * cyclesPerQuarter);
+            if (ctx.transport.ppqValid && ctx.transport.playing)
+                lfo_.syncPhase(ctx.transport.ppqPos, cyclesPerQuarter);
+        }
+        if (effectiveLfoRate != cachedLfoRate_)
+        {
+            lfo_.setRate(effectiveLfoRate);
+            cachedLfoRate_ = effectiveLfoRate;
         }
         if (lfoShape != cachedLfoShape_)
         {
@@ -350,6 +364,13 @@ private:
             case 3: return static_cast<float>(dubstep::WavetableBank::Square);
             default: return static_cast<float>(dubstep::WavetableBank::Saw);
         }
+    }
+
+    static float lfoCyclesPerQuarter(int division)
+    {
+        static const float cycles[] = {0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 3.0f, 6.0f, 2.0f / 3.0f, 4.0f / 3.0f};
+        const int index = std::max(0, std::min(8, division));
+        return cycles[index];
     }
 
     static float subWaveToTable(int choice)
