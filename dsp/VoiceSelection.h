@@ -27,4 +27,43 @@ int oldestHeldVoiceForNote(const Allocator& allocator, int note, int channel,
     return candidate;
 }
 
+
+template <typename Allocator, int VoiceCount>
+int oldestDeferredVoiceForChannel(const Allocator& allocator, int channel,
+                                  const bool (&deferredNoteOff)[VoiceCount])
+{
+    int candidate = -1;
+    uint32_t oldestOrder = 0xffffffffu;
+    for (int i = 0; i < VoiceCount; ++i)
+    {
+        const auto& slot = allocator.slot(i);
+        if (deferredNoteOff[i] && slot.active && slot.channel == channel &&
+            slot.order < oldestOrder)
+        {
+            oldestOrder = slot.order;
+            candidate = i;
+        }
+    }
+    return candidate;
+}
+
+template <typename Allocator, int VoiceCount>
+int oldestHeldVoiceForChannel(const Allocator& allocator, int channel,
+                              const bool (&deferredNoteOff)[VoiceCount])
+{
+    int candidate = -1;
+    uint32_t oldestOrder = 0xffffffffu;
+    for (int i = 0; i < VoiceCount; ++i)
+    {
+        const auto& slot = allocator.slot(i);
+        if (slot.active && slot.held && slot.channel == channel &&
+            !deferredNoteOff[i] && slot.order < oldestOrder)
+        {
+            oldestOrder = slot.order;
+            candidate = i;
+        }
+    }
+    return candidate;
+}
+
 } // namespace dubstep
