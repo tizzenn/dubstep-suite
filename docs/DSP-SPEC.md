@@ -76,9 +76,9 @@ The MPC SDK host contract currently documents 44.1 kHz, float32, non-interleaved
 Reference renders and numerical thresholds will be added with the first implementations.
 
 
-## First independent DSP module (implemented, not yet in the audio path)
+## First wavetable oscillator (integrated prototype; not production-qualified)
 
-`dsp/WavetableOsc.h` now contains an initial fixed-memory wavetable foundation:
+`dsp/WavetableOsc.h` contains the first fixed-memory wavetable oscillator, now connected to the prototype plugin's active audio path:
 - Four additive waveform families: sine, saw, square and triangle.
 - Ten progressively band-limited mip levels per waveform.
 - Linear table interpolation and crossfade between adjacent safe mip levels.
@@ -87,6 +87,6 @@ Reference renders and numerical thresholds will be added with the first implemen
 - Fixed-size storage (approximately 320 KiB per bank); no dynamic allocation in sample processing.
 - Explicit `build()` call intended for plugin preparation, outside the audio callback.
 
-The first standalone regression test is in `tests/wavetable_test.cpp` and runs in CI. It checks finite/bounded output, mip progression, 440 Hz pitch, RMS, phase modulation and suppression of a high-frequency square-wave harmonic that would otherwise alias.
+The standalone regression test is in `tests/wavetable_test.cpp` and runs in CI. It checks finite/bounded output, mip progression and transition continuity, 440 Hz pitch, RMS, phase modulation and suppression of a high-frequency square-wave harmonic that would otherwise alias. A polarity check guards the rising saw waveform.
 
-**Important limitations:** this module is not yet connected to `DubstepSuite.cpp`; it is not yet the production oscillator. The current plugin continues to use the SDK PolyBLEP oscillator. The current test is an initial numerical gate, not a complete spectral, listening or ARM32 performance qualification. Add table-position transition, pitch sweep, DC, phase continuity and broader spectral tests before replacing the existing oscillator.
+**Important limitations:** this is the first active wavetable path, not the finished production oscillator engine. It remains a single oscillator per voice with one waveform selector; oscillator B, sub, FM, filters beyond the SDK SVF, and the modulation system are not implemented. The current tests are numerical gates, not a complete spectral, listening or ARM32 performance qualification. Add pitch-sweep, DC, phase-continuity, multi-frequency spectral, parameter-stress and device profiling before calling it production-ready.
