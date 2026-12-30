@@ -55,6 +55,25 @@ int main()
     if (std::fabs(last) > 0.02f) return 7;
 
 
+    // All four transfer curves must remain finite, bounded and produce
+    // distinct character at high drive. Reset each state between renders.
+    double modeRms[4] = {};
+    for (int mode = 0; mode < 4; ++mode)
+    {
+        shaper.reset();
+        for (int i = 0; i < 48000; ++i)
+        {
+            const float x = 0.75f * std::sin(6.2831853071795864769f * 330.0f * i / sr);
+            const float y = shaper.process(x, 0.85f, mode);
+            if (!std::isfinite(y) || std::fabs(y) > 1.1f) return 10 + mode;
+            if (i > 2400) modeRms[mode] += y * y;
+        }
+        modeRms[mode] = std::sqrt(modeRms[mode] / 45600.0);
+    }
+    if (std::fabs(modeRms[0] - modeRms[1]) < 0.001 ||
+        std::fabs(modeRms[0] - modeRms[2]) < 0.001 ||
+        std::fabs(modeRms[0] - modeRms[3]) < 0.001) return 14;
+
     // Compare folded upper harmonics against a point-sampled tanh reference.
     // 5.625 kHz is exactly bin 960 at 48 kHz / 8192 samples; selected bins
     // contain aliased 5th, 7th, 9th and 11th harmonics, not the first/third.
@@ -94,6 +113,6 @@ int main()
     }
     if (!(adaaAliasPower < naiveAliasPower * 0.5)) return 8;
 
-    std::puts("Harmonic Lab tests: exact bypass, drive, bounded peaks, DC blocking and ADAA alias reduction PASS");
+    std::puts("Harmonic Lab tests: exact bypass, four ADAA curves, bounded peaks, DC blocking and alias reduction PASS");
     return 0;
 }
