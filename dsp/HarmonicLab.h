@@ -27,9 +27,10 @@ public:
         primed_ = false;
     }
 
-    // drive is 0..1. Unity is a transparent bypass; the upper range adds
-    // progressively denser harmonics with a matched full-scale output trim.
-    float process(float input, float drive) 
+    // drive is 0..1. character: 0=Smooth (tanh), 1=Tube (biased tanh),
+    // 2=Round (atan), 3=Hard (hard clip). Every curve uses its own
+    // antiderivative for first-order ADAA; no allocation or oversampling.
+    float process(float input, float drive, int character = 0) 
     {
         const float amount = std::max(0.0f, std::min(1.0f, drive));
         if (amount <= 1.0e-5f)
@@ -47,18 +48,19 @@ public:
         const float cleanInput = dcBlock(input);
         const float gain = 1.0f + amount * 11.0f;
         const float x = std::max(-8.0f, std::min(8.0f, cleanInput)) * gain;
-        float shaped = std::tanh(x);
+        const int mode = std::max(0, std::min(3, character));
+        float shaped = transfer(x, mode);
         if (primed_)
         {
             const float delta = x - previousInput_;
             if (std::fabs(delta) > 1.0e-4f)
-                shaped = (logCosh(x) - logCosh(previousInput_)) / delta;
+                shaped = (antiderivative(x, mode) - antiderivative(previousInput_, mode)) / delta;
             else
-                shaped = std::tanh(0.5f * (x + previousInput_));
+                shaped = transfer(0.5f * (x + previousInput_), mode);
         }
         previousInput_ = x;
         primed_ = true;
-        shaped /= std::max(1.0e-4f, std::tanh(gain));
+        shaped /= std::max(1.0e-4f, std::fabs(transfer(gain, mode)));
         // A small drive-linked trim prevents the saturation compensation from
         // turning the stage into an uncontrolled level boost.
         shaped *= (1.0f - 0.15f * amount);
@@ -66,6 +68,50 @@ public:
     }
 
 private:
+    static float transfer(float x, int mode)
+    {
+        switch (mode)
+        {
+            case 1: // Tube: asymmetric even-harmonic bias, DC removed after the curve.
+            {
+                constexpr float bias = 0.35f;
+                return std::tanh(x + bias) - std::tanh(bias);
+            }
+            case 2: // Round: smoother, less aggressive atan saturation.
+                return (2.0f / 3.14159265358979323846f) * std::atan(2.0f * x);
+            case 3: // Hard: bounded clipping with a sharper knee.
+                return std::max(-1.0f, std::min(1.0f, x));
+            default:
+                return std::tanh(x);
+        }
+    }
+
+    static float antiderivative(float x, int mode)
+    {
+        switch (mode)
+        {
+            case 1:
+            {
+                constexpr float bias = 0.35f;
+                return logCosh(x + bias) - logCosh(bias) - x * std::tanh(bias);
+            }
+            case 2:
+            {
+                constexpr float scale = 2.0f;
+                constexpr float norm = 2.0f / 3.14159265358979323846f;
+                const float z = scale * x;
+                return norm * (x * std::atan(z) - 0.5f * std::log1p(z * z));
+            }
+            case 3:
+            {
+                const float a = std::fabs(x);
+                return a <= 1.0f ? 0.5f * x * x : a - 0.5f;
+            }
+            default:
+                return logCosh(x);
+        }
+    }
+
     static float logCosh(float x)
     {
         const float a = std::fabs(x);
