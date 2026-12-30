@@ -30,10 +30,13 @@ The current four-voice prototype exposes these real controls, all with audible D
 | 11 | `decay` | Decay | Amp envelope decay |
 | 12 | `sustain` | Sustain | Amp envelope sustain |
 | 13 | `release` | Release | Amp envelope release |
-| 14 | `cutoff` | Cutoff | SDK SVF cutoff |
-| 15 | `resonance` | Resonance | SDK SVF resonance |
-| 16 | `filter_mode` | Filter Mode | LP / BP / HP / Notch |
-| 17 | `bend_range` | Bend Range | Standard MIDI pitch-bend range |
+| 14 | `filter_a_mode` | A Mode | Filter A: LP / BP / HP / Notch |
+| 15 | `filter_a_cutoff` | A Cutoff | Filter A cutoff |
+| 16 | `filter_a_res` | A Res | Filter A resonance |
+| 17 | `filter_b_mode` | B Mode | Filter B: Off / LP / BP / HP / Notch |
+| 18 | `filter_b_cutoff` | B Cutoff | Filter B cutoff |
+| 19 | `filter_b_res` | B Res | Filter B resonance |
+| 20 | `bend_range` | Bend Range | Standard MIDI pitch-bend range |
 
 This prototype order is deliberately distinct from the final target table below. Do not copy the final target indices into code until the complete parameter migration is planned and tested.
 
