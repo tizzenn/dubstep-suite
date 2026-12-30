@@ -683,4 +683,6 @@ private:
     unsigned int lfoControlCounter_ = 0;
 };
 
+#ifndef DUBSTEP_SUITE_NO_ENTRY
 MPC_PLUGIN_ENTRY(DubstepSuite)
+#endif
