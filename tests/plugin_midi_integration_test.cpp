@@ -208,6 +208,46 @@ int main()
         return 11;
     }
 
-    std::puts("Plugin MIDI integration: sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend PASS");
+
+    // Overlapping same-pitch notes must remain paired by physical key order.
+    plugin.reset();
+    const mpc::MidiEvent duplicateNotes[] = {
+        mpc::MidiEvent::noteOn(5, 60, 110),
+        mpc::MidiEvent::noteOn(5, 60, 100)
+    };
+    if (renderBlock(plugin, duplicateNotes, 2) < 1.0e-3) return 12;
+    const mpc::MidiEvent duplicatePedalDown = mpc::MidiEvent::cc(5, 64, 127);
+    renderBlock(plugin, &duplicatePedalDown, 1);
+    const mpc::MidiEvent firstDuplicateOff = mpc::MidiEvent::noteOff(5, 60);
+    renderBlock(plugin, &firstDuplicateOff, 1);
+    const mpc::MidiEvent duplicatePedalUp = mpc::MidiEvent::cc(5, 64, 0);
+    renderBlock(plugin, &duplicatePedalUp, 1);
+    if (renderBlock(plugin, nullptr, 0) < 1.0e-3)
+    {
+        std::fprintf(stderr, "sustain release killed a still-held duplicate note\\n");
+        return 13;
+    }
+    const mpc::MidiEvent secondDuplicateOff = mpc::MidiEvent::noteOff(5, 60);
+    renderBlock(plugin, &secondDuplicateOff, 1);
+    if (renderBlock(plugin, nullptr, 0) > 1.0e-5) return 14;
+
+    // CC123 under sustain defers all notes until pedal-up, then releases normally.
+    plugin.reset();
+    const mpc::MidiEvent sustainedStart = mpc::MidiEvent::noteOn(6, 60, 110);
+    renderBlock(plugin, &sustainedStart, 1);
+    const mpc::MidiEvent sustainedPedalDown = mpc::MidiEvent::cc(6, 64, 127);
+    renderBlock(plugin, &sustainedPedalDown, 1);
+    const mpc::MidiEvent sustainedAllNotesOff = mpc::MidiEvent::cc(6, 123, 0);
+    renderBlock(plugin, &sustainedAllNotesOff, 1);
+    if (renderBlock(plugin, nullptr, 0) < 1.0e-3)
+    {
+        std::fprintf(stderr, "CC123 ignored sustain or killed the voice prematurely\\n");
+        return 15;
+    }
+    const mpc::MidiEvent sustainedPedalUp = mpc::MidiEvent::cc(6, 64, 0);
+    renderBlock(plugin, &sustainedPedalUp, 1);
+    if (renderBlock(plugin, nullptr, 0) > 1.0e-5) return 16;
+
+    std::puts("Plugin MIDI integration: sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing and CC123-under-sustain PASS");
     return 0;
 }
