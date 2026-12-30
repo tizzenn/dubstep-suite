@@ -9,13 +9,14 @@ int main()
     dubstep::HarmonicLab shaper;
     shaper.prepare(sr);
 
-    // Transparent path should preserve a steady sine after the DC blocker settles.
+    // Disabled processing is a true transparent bypass, including DC and startup samples.
     double bypassRms = 0.0;
     for (int i = 0; i < 48000; ++i)
     {
         const float x = 0.5f * std::sin(6.2831853071795864769f * 110.0f * i / sr);
         const float y = shaper.process(x, 0.0f);
         if (!std::isfinite(y)) return 1;
+        if (std::fabs(y - x) > 1.0e-7f) return 9;
         if (i > 2400) bypassRms += y * y;
     }
     bypassRms = std::sqrt(bypassRms / 45600.0);
@@ -93,6 +94,6 @@ int main()
     }
     if (!(adaaAliasPower < naiveAliasPower * 0.5)) return 8;
 
-    std::puts("Harmonic Lab tests: bypass, drive, bounded peaks, DC blocking and ADAA alias reduction PASS");
+    std::puts("Harmonic Lab tests: exact bypass, drive, bounded peaks, DC blocking and ADAA alias reduction PASS");
     return 0;
 }
