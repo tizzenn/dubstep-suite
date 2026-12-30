@@ -126,7 +126,13 @@ private:
     static float logCosh(float x)
     {
         const float a = std::fabs(x);
-        return a + std::log1p(std::exp(-2.0f * a)) - 0.6931471805599453f;
+        // For |x| >= 5 the omitted correction log(1 + exp(-2|x|)) is
+        // below 4.6e-5. Avoid exp/log1p in the saturated region, which is
+        // common at high drive and especially costly on the MPC ARM32 CPU.
+        constexpr float logTwo = 0.6931471805599453f;
+        if (a >= 5.0f)
+            return a - logTwo;
+        return a + std::log1p(std::exp(-2.0f * a)) - logTwo;
     }
 
     float dcBlock(float input)
