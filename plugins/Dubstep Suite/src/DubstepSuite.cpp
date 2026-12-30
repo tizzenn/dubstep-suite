@@ -21,8 +21,7 @@
 #include "../../../dsp/VoiceMix.h"
 #include "../../../dsp/HarmonicLab.h"
 #include "../../../dsp/ChannelBend.h"
-#include "../../../dsp/VoiceSelection.h"
-#include "../../../dsp/ChannelSustain.h"
+#include "../../../dsp/MidiVoiceLifecycle.h"
 
 namespace {
 
@@ -199,8 +198,7 @@ public:
             v.velocity = 0.0f;
         }
         allocator_.reset();
-        sustain_.reset();
-        for (bool& deferred : deferredNoteOff_) deferred = false;
+        midiLifecycle_.reset();
         for (int& bend : channelPitchBend_) bend = 0;
         lfo_.resetPhase();
         lfo2_.resetPhase();
@@ -593,69 +591,36 @@ private:
         }
     }
 
-    void releaseDeferredNotes(int channel)
-    {
-        // Release in allocation order so repeated same-pitch notes retain
-        // the allocator's oldest-note pairing semantics.
-        for (int released = 0; released < kNumVoices; ++released)
-        {
-            const int candidate = dubstep::oldestReleasableDeferredVoiceForChannel(
-                allocator_, channel, deferredNoteOff_);
-            if (candidate < 0) break;
-            const int note = allocator_.slot(candidate).note;
-            const int index = allocator_.noteOff(note, channel);
-            deferredNoteOff_[candidate] = false;
-            if (index >= 0) voices_[index].amp.noteOff();
-        }
-    }
-
-    void releaseChannelNotes(int channel)
-    {
-        for (int released = 0; released < kNumVoices; ++released)
-        {
-            const int candidate = dubstep::oldestHeldVoiceForChannel(
-                allocator_, channel, deferredNoteOff_);
-            if (candidate < 0) break;
-            const int note = allocator_.slot(candidate).note;
-            if (sustain_.isDown(channel))
-                deferredNoteOff_[candidate] = true;
-            else
-            {
-                const int index = allocator_.noteOff(note, channel);
-                if (index >= 0) voices_[index].amp.noteOff();
-            }
-        }
-    }
 
     void handleMidi(const mpc::MidiEvent& event)
     {
         const int channel = event.channel();
 
-        // All Sound Off and All Notes Off are channel-scoped. The SDK helper
-        // treats CC120/123 globally, so handle their channel semantics here.
-        if (event.isController() && event.controller() == 120)
+        // The lifecycle helper preserves channel-local sustain and controller
+        // semantics without invoking the SDK allocator's global sustain.
+        if (event.isController() && (event.controller() == 120 ||
+                                     event.controller() == 123 ||
+                                     event.controller() == 64))
         {
-            for (int i = 0; i < kNumVoices; ++i)
-            {
-                const auto& slot = allocator_.slot(i);
-                if (!slot.active || slot.channel != channel) continue;
-                voices_[i].amp.reset();
-                voices_[i].filterA.reset();
-                voices_[i].filterB.reset();
-                voices_[i].harmonics.reset();
-                voices_[i].velocity = 0.0f;
-                deferredNoteOff_[i] = false;
-                allocator_.voiceFinished(i);
-            }
+            midiLifecycle_.controller(
+                allocator_, channel, event.controller(), event.controllerValue(),
+                [this](int index) { voices_[index].amp.noteOff(); },
+                [this](int index) {
+                    voices_[index].amp.reset();
+                    voices_[index].filterA.reset();
+                    voices_[index].filterB.reset();
+                    voices_[index].harmonics.reset();
+                    voices_[index].velocity = 0.0f;
+                });
             return;
         }
 
         if (event.isNoteOn())
         {
             bool stolen = false;
-            const int index = allocator_.noteOn(event.note(), event.velocity(), &stolen, channel);
+            const int index = midiLifecycle_.noteOn(
+                allocator_, event.note(), event.velocity(), channel, &stolen);
             Voice& voice = voices_[index];
-            deferredNoteOff_[index] = false;
             if (!stolen)
             {
                 voice.oscA.resetPhase();
@@ -669,31 +634,9 @@ private:
         }
         else if (event.isNoteOff())
         {
-            // Keep the key registered as held while its channel pedal is down;
-            // this avoids the SDK allocator's single global sustain state.
-            if (sustain_.isDown(channel))
-            {
-                const int candidate = dubstep::oldestHeldVoiceForNote(
-                    allocator_, event.note(), channel, deferredNoteOff_);
-                if (candidate >= 0)
-                    deferredNoteOff_[candidate] = true;
-            }
-            else
-            {
-                const int index = allocator_.noteOff(event.note(), channel);
-                if (index >= 0) voices_[index].amp.noteOff();
-                // A deferred same-pitch note may now be the oldest held instance.
-                releaseDeferredNotes(channel);
-            }
-        }
-        else if (event.isController() && event.controller() == 123)
-        {
-            releaseChannelNotes(channel);
-        }
-        else if (event.isController() && event.controller() == 64)
-        {
-            if (sustain_.update(channel, event.controllerValue()))
-                releaseDeferredNotes(channel);
+            midiLifecycle_.noteOff(
+                allocator_, event.note(), channel,
+                [this](int index) { voices_[index].amp.noteOff(); });
         }
         else if (event.isPitchBend())
         {
@@ -714,9 +657,8 @@ private:
     float cachedFilterBCutoff_ = -1.0f, cachedFilterBResonance_ = -1.0f;
     int cachedFilterBMode_ = -1;
     float cachedBendRange_ = -1.0f;
-    dubstep::ChannelSustain sustain_;
+    dubstep::MidiVoiceLifecycle<mpc::dsp::VoiceAllocator<kNumVoices>, kNumVoices> midiLifecycle_;
     int channelPitchBend_[16] = {};
-    bool deferredNoteOff_[kNumVoices] = {};
     Voice voices_[kNumVoices];
     mpc::dsp::VoiceAllocator<kNumVoices> allocator_;
     mpc::dsp::Smoother master_;
