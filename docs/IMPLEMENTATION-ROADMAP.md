@@ -4,7 +4,7 @@ This roadmap turns the approved Dubstep Suite design into small, testable milest
 
 ## Current baseline — evolving MPC instrument prototype
 
-**Verified core:** dual wavetable oscillators, dedicated sub, dual filters, one global LFO, first phase-modulation/FM path, seven factory programs and the 27-parameter/UI contract passed run 108, including isolated A/B/sub, filter-B, LFO filter/morph and FM-off/FM-on renders. A high-note spectral regression test has passed its dedicated test step in run 117; full ARM/package validation for that latest revision is still running.
+**Verified core:** dual wavetable oscillators, dedicated sub, dual filters, one global LFO, first phase-modulation/FM path, seven factory programs and the 27-parameter/UI contract passed run 108, including isolated A/B/sub, filter-B, LFO filter/morph and FM-off/FM-on renders. The high-note spectral regression and full ARM/package validation also passed in run 117, commit `a2f98dd6812545ff625f6d5d1f8b09a22e362d70`.
 
 The current plugin contains:
 - Four MIDI voices; two independent band-limited wavetable oscillators plus a sine/triangle sub per voice.
@@ -16,7 +16,7 @@ The current plugin contains:
 - Seven factory programs and 27 working parameters across PLAY/OSC/MOTION/FILTER/AMP pages.
 - CI checks for wavetable/LFO/phase-mod DSP, parameter/program/UI mapping, MPE disabled, audio WAV sanity, isolated A/B/sub, filter B, LFO destinations, FM on/off comparison, host simulator and package validation.
 
-Earlier verified baseline: GitHub Actions run 88, commit `a9f3e4de42ea5849ada73e6ff01a27ae328cbace`. The FM integration and 27-parameter contract passed run 108, commit `63621765d52f735be5ee22ff947ff099a7c3bc0e`. Run 117 adds a high-note spectral regression; its standalone test step has passed, but its full build/package workflow remains in progress. Do not treat queued or in-progress Actions runs as fully passing.
+Earlier verified baseline: GitHub Actions run 88, commit `a9f3e4de42ea5849ada73e6ff01a27ae328cbace`. The FM integration and 27-parameter contract passed run 108, commit `63621765d52f735be5ee22ff947ff099a7c3bc0e`. Run 117 adds a high-note spectral regression; the full workflow passed, including ARM32/ARM64 builds, host renders and package validation. Do not treat queued or in-progress Actions runs as fully passing.
 
 This remains a prototype, not the finished Bass Engine MVP. It has not been installed or tested on a physical MPC Live II, and desktop simulator timing is not an ARM32 performance measurement.
 
