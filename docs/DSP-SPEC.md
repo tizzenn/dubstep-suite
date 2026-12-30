@@ -2,31 +2,33 @@
 
 This document records engineering requirements and intended signal flow. It is not a claim that the DSP is implemented.
 
-## Initial signal path
+## Current prototype signal path
 
 ```text
 MIDI note / velocity / pitch bend
               |
-       Voice allocator
+       4-voice allocator
               |
    Wavetable A ---- Wavetable B
          |               |
-         +---- FM -------+
+         +---- phase mod-+
               |
-         Sub oscillator
-              |
-       Mix / phase control
-              |
-     Filter 1 -> Filter 2
-              |
-   Harmonic drive / saturation
-              |
-      Amp envelope / voice mix
-              |
-       Output / safety stage
+    A/B mix -> Harmonic Lab (ADAA)
+              |                 Sub oscillator
+              +----------------------+
+                         |
+                Filter A -> Filter B
+                         |
+                  Amp envelope
+                         |
+                Voice sum / gain law
+                         |
+                Master / safety stage
 ```
 
-The exact order of FM, filtering and nonlinear stages remains configurable where the CPU budget allows. A modulation matrix should be introduced only after the core parameter and state model is stable.
+The active code currently uses four voices, one amplitude ADSR per voice, two serial filters, two LFOs and a pre-filter ADAA saturation stage on oscillators A/B. The sub oscillator is added after Harmonic Lab so its fundamental is not driven by that stage. This is a prototype topology, not a production-qualified final signal path.
+
+The target design may evolve the filter/drive order and add independent modulation envelopes, but those changes must be measured and documented rather than implied by this diagram. A modulation matrix should be introduced only after the core parameter and state model is stable.
 
 ## MVP modules
 
@@ -35,7 +37,7 @@ The exact order of FM, filtering and nonlinear stages remains configurable where
 - Basic two-operator phase/frequency modulation with a dedicated sine modulator, adjustable ratio and conservatively bounded modulation index.
 - Two filters with a small, high-quality initial mode set.
 - Two LFOs and two envelopes.
-- Monophonic bass voice with legato and glide as the initial performance mode; architecture should not prevent later polyphony.
+- Current prototype: four-voice polyphony with voice stealing and standard MIDI note, sustain and pitch-bend handling. A dedicated monophonic legato/glide mode remains a planned performance option, not an implemented feature.
 - Unison as a controlled extension, not at the expense of the basic voice's stability.
 - One high-quality nonlinear drive stage.
 - Eight macro parameters with deterministic mappings.
