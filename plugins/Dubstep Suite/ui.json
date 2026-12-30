@@ -267,6 +267,51 @@
         "empty",
         "empty"
       ]
+    },
+    {
+      "name": "PLAY",
+      "controls": [
+        {
+          "param": "Weight",
+          "widget": "knob"
+        },
+        {
+          "param": "Space",
+          "widget": "knob"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "Bite",
+          "widget": "knob"
+        },
+        {
+          "param": "Grit",
+          "widget": "knob"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "Motion",
+          "widget": "knob"
+        },
+        {
+          "param": "Sub",
+          "widget": "knob"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "Growl",
+          "widget": "knob"
+        },
+        {
+          "param": "Shape",
+          "widget": "knob"
+        },
+        "empty",
+        "empty"
+      ]
     }
   ],
   "style": {
