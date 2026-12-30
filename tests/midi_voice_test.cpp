@@ -58,6 +58,22 @@ int main()
     if (dubstep::oldestHeldVoiceForNote(reuseAllocator, 60, 0, deferred) != newerLowSlot) return 18;
     if (dubstep::oldestHeldVoiceForNote(reuseAllocator, 60, 1, deferred) != -1) return 19;
 
+    // Per-channel deferred releases and All Notes Off selection must not
+    // leak across channels or disturb allocation order.
+    mpc::dsp::VoiceAllocator<4> channelAllocator;
+    bool channelDeferred[4] = {};
+    const int ch1Old = channelAllocator.noteOn(48, 100, nullptr, 1);
+    const int ch2Held = channelAllocator.noteOn(50, 100, nullptr, 2);
+    const int ch1New = channelAllocator.noteOn(48, 90, nullptr, 1);
+    const int ch2Deferred = channelAllocator.noteOn(52, 90, nullptr, 2);
+    channelDeferred[ch2Deferred] = true;
+    if (dubstep::oldestDeferredVoiceForChannel(channelAllocator, 1, channelDeferred) != -1) return 20;
+    if (dubstep::oldestDeferredVoiceForChannel(channelAllocator, 2, channelDeferred) != ch2Deferred) return 21;
+    if (dubstep::oldestHeldVoiceForChannel(channelAllocator, 1, channelDeferred) != ch1Old) return 22;
+    if (dubstep::oldestHeldVoiceForChannel(channelAllocator, 2, channelDeferred) != ch2Held) return 23;
+    channelDeferred[ch1Old] = true;
+    if (dubstep::oldestHeldVoiceForChannel(channelAllocator, 1, channelDeferred) != ch1New) return 24;
+
     // Channel bend conversion is independent: bending channel 2 must not alter
     // the stored bend value for channel 1 in the adapter.
     const float channelOneBend = dubstep::ChannelBend::semitoneOffset(4096, 12.0f);
@@ -70,6 +86,6 @@ int main()
     allocator.setPitchBend(8191);
     if (allocator.bendRatio() <= 1.99f || allocator.bendRatio() > 2.0f) return 8;
 
-    std::puts("MIDI voice tests: velocity-zero note-off, repeated notes, sustained oldest-note pairing across slot reuse, channel matching, stealing and channel bend PASS");
+    std::puts("MIDI voice tests: velocity-zero note-off, repeated notes, sustained oldest-note pairing across slot reuse, channel-scoped deferred/held selection, stealing and channel bend PASS");
     return 0;
 }
