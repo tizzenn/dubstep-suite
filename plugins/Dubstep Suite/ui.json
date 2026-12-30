@@ -35,6 +35,17 @@
       ]
     },
     {
+      "name": "LFO 2",
+      "controls": [
+        { "param": "LFO 2 Rate", "widget": "knob" },
+        { "param": "LFO 2 Depth", "widget": "knob" },
+        { "param": "LFO 2 Shape", "widget": "switch" },
+        { "param": "LFO 2 Target", "widget": "switch" },
+        { "param": "LFO 2 Sync", "widget": "switch" },
+        { "param": "LFO 2 Division", "widget": "switch" }
+      ]
+    },
+    {
       "name": "FILTER",
       "controls": [
         { "param": "A Mode", "widget": "switch" },
