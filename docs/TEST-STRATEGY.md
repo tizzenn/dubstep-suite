@@ -9,6 +9,7 @@ The SDK host simulator validates the generic plugin ABI and several host behavio
 The current prototype workflow runs these concrete checks before package validation:
 
 - Wavetable DSP: finite/bounded output, DC balance, pitch/RMS, phase continuity, mip progression and octave-boundary continuity, saw polarity, phase modulation and one coherent alias-suppression case.
+- FM integration: phase-modulation safety helper bounds, ratio/index parameter contract, and an MPC host-simulator FM-off/FM-on render comparison that must show a measurable output difference without clipping or silence.
 - LFO DSP: 1 Hz and 2 Hz phase advance, phase continuity after rate changes, all four shapes and finite output bounds.
 - SDK description contract: ordered parameter IDs, choice lists, numeric ranges, all factory-program value arrays, UI-to-parameter mapping and MPE disabled.
 - Host audio: four-note chord render, WAV silence/clipping/DC analysis, isolated oscillator A/B/sub renders, filter-B-in-series render, and LFO filter/morph renders.
@@ -40,7 +41,7 @@ These are initial numerical and integration gates, not full spectral qualificati
 - Sub fundamental amplitude, phase and mono correlation.
 - Filter magnitude response, resonance, self-oscillation boundary and stability.
 - ADSR stage durations, retrigger, release and zero-time edge cases.
-- FM ratio accuracy, modulation index, feedback stability and alias energy.
+- FM ratio accuracy over multiple notes and ratios, modulation-index response, feedback stability and alias energy; the current single FM-off/FM-on render check is only an integration smoke test, not spectral qualification.
 - Drive harmonic spectrum, DC offset and oversampling behaviour.
 - Parameter smoothing discontinuity and zipper-noise checks.
 
