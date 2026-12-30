@@ -114,6 +114,15 @@ public:
         const float bendRange = get(kBendRange);
 
         allocator_.setBendRange(bendRange);
+        // Bend range is automatable. Recalculate active voices here as well
+        // as on pitch-bend events, so changing the range affects held notes.
+        for (int i = 0; i < kNumVoices; ++i)
+        {
+            if (allocator_.isActive(i))
+                voices_[i].osc.setFrequency(
+                    allocator_.noteToHz(static_cast<float>(allocator_.slot(i).note)));
+        }
+
         for (Voice& v : voices_)
         {
             v.osc.setWave(wave);
