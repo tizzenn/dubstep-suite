@@ -4,7 +4,7 @@ This roadmap turns the approved Dubstep Suite design into small, testable milest
 
 ## Current baseline — evolving MPC instrument prototype
 
-**Verified core:** dual wavetable oscillators, dedicated sub, dual filters, one global LFO, seven factory programs and the 25-parameter/UI contract have passed CI, including isolated A/B/sub, filter-B and LFO filter/morph renders.
+**Verified core:** dual wavetable oscillators, dedicated sub, dual filters, one global LFO, first phase-modulation/FM path, seven factory programs and the current 27-parameter/UI contract are under CI validation, including isolated A/B/sub, filter-B and LFO filter/morph renders.
 
 The current plugin contains:
 - Four MIDI voices; two independent band-limited wavetable oscillators plus a sine/triangle sub per voice.
@@ -16,7 +16,7 @@ The current plugin contains:
 - Seven factory programs and 25 working parameters across PLAY/OSC/MOTION/FILTER/AMP pages.
 - CI checks for DSP, parameter/program/UI mapping, MPE disabled, audio WAV sanity, isolated A/B/sub, filter B, host simulator and package validation.
 
-Latest fully verified integrated run: GitHub Actions run 88, commit `a9f3e4de42ea5849ada73e6ff01a27ae328cbace`. Native, ARM32 and ARM64 builds, wavetable/LFO DSP tests, host simulator, parameter/program/UI checks, A/B/sub renders, filter-B and LFO destination renders, and package validator all passed.
+Earlier verified baseline: GitHub Actions run 88, commit `a9f3e4de42ea5849ada73e6ff01a27ae328cbace`. Subsequent work adds the 27th parameter and an initial phase-modulation/FM route. The latest run for that FM integration must complete before it is considered verified; do not treat queued or in-progress Actions runs as passing.
 
 This remains a prototype, not the finished Bass Engine MVP. It has not been installed or tested on a physical MPC Live II, and desktop simulator timing is not an ARM32 performance measurement.
 
@@ -37,7 +37,7 @@ Exit criteria: deterministic tests for MIDI/voice lifecycle and state, no saniti
 
 **Progress:** the first fixed-memory wavetable bank/oscillator in `dsp/WavetableOsc.h` is now connected to the prototype's active audio path. The current plugin uses four MIDI voices, a shared table bank built in `prepare()`, two independent wavetable oscillators plus a dedicated sine/triangle sub oscillator per voice, four waveform families, ten band-limited mip levels, 5 ms table-position smoothing, an ADSR, two SDK SVF stages with independent modes/cutoff/resonance (filter B bypass), smoothed source levels and a polyphony-normalised output safety stage. The CI host renders now exercise A, B and sub independently and verify the resulting WAV files are audible, unclipped and DC-safe. CI runs the standalone DSP test before building native/ARM32/ARM64 packages and running the host simulator. The first oscillator integration passed run 31. The saw-polarity correction passed runs 33–34, the lookup-cost optimisation passed run 35, and the expanded DC/phase-continuity gates passed run 39. The dual-oscillator/sub build, isolated A/B/sub audio renders and package validation passed run 51 (commit `3327b1a8beb3d05519c50810fbdd43a184b3c6f2`). Four-note polyphony and SDK description/parameter contract checks are now included in the newest workflow revision.
 
-Remaining work: broaden spectral and transition tests, measure table-build cost and memory on physical ARM32, review level normalisation and modulation limits, and add an alias-qualified FM engine. Phase modulation is only an oscillator input at this stage; do not treat it as a complete FM engine.
+Remaining work: broaden spectral and transition tests, measure table-build cost and memory on physical ARM32, review level normalisation and modulation limits, qualify FM with frequency/ratio/index sweeps, and add measured alias-energy limits. The current FM route is an initial implementation, not an alias-free or production-qualified engine.
 
 Implement the first custom Dubstep Suite DSP module outside the SDK adapter:
 - Fixed-size, read-only wavetable bank with multiple band-limited mip levels per waveform/table.
@@ -54,7 +54,7 @@ Exit criteria: pitch accuracy, DC, phase continuity, table interpolation, high-n
 
 ## Stage 2 — FM and modulation
 
-**Progress:** one global wavetable LFO is implemented with sine/triangle/saw/square shapes, 0.05–20 Hz free rate and five destinations: Off, Filter A, Filter B, A Morph and B Morph. A first phase-modulation path has also been integrated: a dedicated sine modulator, 0.25–8.0x ratio, capped index and modulation-aware mip selection. The conservative safety helper and mip-selection tests are in CI; full spectral qualification, operator feedback, tempo sync and a second LFO remain future work.
+**Progress:** one global wavetable LFO is implemented with sine/triangle/saw/square shapes, 0.05–20 Hz free rate and five destinations: Off, Filter A, Filter B, A Morph and B Morph. A first phase-modulation path is integrated: a dedicated sine modulator, 0.25–8.0x ratio, smoothed amount, capped index and modulation-aware mip selection. CI includes helper tests and an FM-off/FM-on host-render comparison. Full spectral qualification, operator feedback, tempo sync and a second LFO remain future work.
 
 - Add a defined FM topology (operator roles, ratio convention, feedback limits and modulation index).
 - Prefer phase modulation or a carefully band-limited frequency-modulation implementation with documented behaviour.
