@@ -34,6 +34,22 @@ The pinned `examples/SimpleSynth/src/SimpleSynth.cpp` confirms these patterns:
 
 These are observed API names and usage patterns from the pinned example, not a complete API reference. Before implementation, inspect the full header and the relevant example code for each class used.
 
+## First project scaffold
+
+The first source scaffold now exists under `plugins/Dubstep Suite/`:
+
+- `plugin.json`: instrument identity and permanent UID `DbSt`; manufacturer and product name both read **Dubstep Suite**.
+- `src/DubstepSuite.cpp`: four-voice MIDI instrument prototype using the SDK's `PolyBlepOsc`, a simple one-pole low-pass and an amplitude envelope.
+- `ui.json`: initial MAIN page using the MPC red control kit.
+- Parameter 0 is **Volume**, deliberately harmless when the MPC nudges parameter 0 during prepare.
+- Voice records retain MIDI channel identity for correct note matching and a future per-note expression extension.
+
+This is only a host-integration smoke-test instrument. The oscillator, filter and envelope are not the planned professional bass engine; the wavetable/FM architecture, dual filters, modulation, harmonic processing, macro layer, presets and learning system remain to be implemented and tested.
+
+## MPE decision
+
+MPE is **not part of the MVP**. The project does not call `enableMpe()`, does not declare MPE parameters, does not set `supportsMPE` in `plugin.json`, and does not expose an MPE page or badge. Standard MIDI note/channel identity is retained so a future MPE layer can be added without changing the oscillator/filter signal path or existing parameter IDs.
+
 ## DSP primitives already available
 
 The SDK's DSP folder includes:
@@ -86,13 +102,13 @@ For Dubstep Suite, ARM32 is the required device target. Native is for simulator 
 - Use the SDK DSP helpers when they meet the quality requirements; implement or replace algorithms when they do not.
 - Keep the DSP core organised into independent C++ modules behind the SDK instrument class.
 - Keep UI skin data and preset/content assets separate from DSP source.
-- Start with a conservative monophonic bass voice only if the product design calls for it; do not let the first implementation block later polyphonic melodic sounds.
+- The first smoke-test scaffold is four-voice polyphonic; the production Bass Engine may add a dedicated mono/legato mode while preserving polyphonic melodic capability.
 - Use factory presets in the SDK-supported preset format; inspect the presets documentation before choosing between built-in programs and preset files. The SDK warns not to ship both mechanisms together.
 - Treat the SDK's host simulator and validator as mandatory gates before any hardware test.
 
 ## Not yet done
 
 - No SDK checkout or build has been run in the user's development environment.
-- No scaffold has been generated.
-- No Dubstep Suite C++ source exists yet.
-- No native simulator run, ARM32 build, validator pass or MPC hardware test has occurred.
+- The first host-integration scaffold and initial touch UI now exist in `plugins/Dubstep Suite/`.
+- No native build, host-simulator test, ARM32 build or validator pass has occurred yet.
+- No MPC hardware test or installation has occurred.
