@@ -73,17 +73,21 @@ public:
         phase_ = static_cast<float>(cycles - std::floor(cycles));
     }
 
-    float process()
+    float process(bool advance = true)
     {
         if (!bank_)
             return 0.0f;
 
         // At the maximum 20 Hz LFO rate, even the 512-harmonic mip remains
-        // below Nyquist at normal MPC sample rates.
+        // below Nyquist at normal MPC sample rates. A tempo-synced LFO can
+        // hold its phase while the host transport is stopped.
         const float output = bank_->sampleWrapped(static_cast<int>(table_), 0, phase_);
-        phase_ += phaseIncrement_;
-        if (phase_ >= 1.0f)
-            phase_ -= std::floor(phase_);
+        if (advance)
+        {
+            phase_ += phaseIncrement_;
+            if (phase_ >= 1.0f)
+                phase_ -= std::floor(phase_);
+        }
         return output;
     }
 
