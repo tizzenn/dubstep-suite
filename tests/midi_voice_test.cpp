@@ -33,6 +33,13 @@ int main()
     const int replacement = allocator.noteOn(60, 100, &stolen);
     if (!stolen || replacement != oldHeld || allocator.slot(replacement).note != 60) return 7;
 
+    // Identical pitches on separate MIDI channels must release the matching channel.
+    allocator.reset();
+    const int channelOne = allocator.noteOn(60, 100, nullptr, 1);
+    const int channelTwo = allocator.noteOn(60, 100, nullptr, 2);
+    if (allocator.noteOff(60, 2) != channelTwo) return 9;
+    if (allocator.noteOff(60, 1) != channelOne) return 10;
+
     allocator.setBendRange(12.0f);
     allocator.setPitchBend(8191);
     if (allocator.bendRatio() <= 1.99f || allocator.bendRatio() > 2.0f) return 8;
