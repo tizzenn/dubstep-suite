@@ -197,6 +197,7 @@ public:
         for (bool& deferred : deferredNoteOff_) deferred = false;
         lfo_.resetPhase();
         lfo2_.resetPhase();
+        lfoAdvance_ = lfo2Advance_ = true;
         pitchLfoOffset_ = 0.0f;
         lfoControlCounter_ = 0;
         cachedBendRange_ = get(kBendRange);
@@ -273,6 +274,10 @@ public:
             cachedBendRange_ = bendRange;
         }
 
+        // A tempo-synced LFO follows song position while playing and holds
+        // its phase during stop. Free-running LFOs continue independently.
+        lfoAdvance_ = !(lfoSync && ctx.transport.valid && !ctx.transport.playing);
+        lfo2Advance_ = !(lfo2Sync && ctx.transport.valid && !ctx.transport.playing);
         const float cyclesPerQuarter = dubstep::LFO::cyclesPerQuarterForDivision(lfoDivision);
         float effectiveLfoRate = lfoRate;
         if (lfoSync && ctx.transport.valid && ctx.transport.tempoValid && ctx.transport.bpm > 0.0)
@@ -498,9 +503,9 @@ private:
             const float levelA = oscALevel_.process();
             const float levelB = oscBLevel_.process();
             const float levelSub = subLevel_.process();
-            const float lfoValue = lfo_.process();
+            const float lfoValue = lfo_.process(lfoAdvance_);
             const float lfoDepth = lfoDepth_.process();
-            const float lfo2Value = lfo2_.process();
+            const float lfo2Value = lfo2_.process(lfo2Advance_);
             const float lfo2Depth = lfo2Depth_.process();
             const float fmAmount = fmAmount_.process();
             const float drive = drive_.process();
@@ -731,6 +736,7 @@ private:
     mpc::dsp::Smoother oscALevel_, oscBLevel_, subLevel_, lfoDepth_, lfo2Depth_, fmAmount_, drive_, polyGain_;
     dubstep::LFO lfo_;
     dubstep::LFO lfo2_;
+    bool lfoAdvance_ = true, lfo2Advance_ = true;
     float pitchLfoOffset_ = 0.0f;
     float cachedLfo2Rate_ = -1.0f;
     float cachedLfoRate_ = -1.0f;
