@@ -80,11 +80,11 @@ Exit criteria: measured response curves, stability under modulation, aliasing an
 
 ## Stage 4 — macros, presets and MPC performance UI
 
-**Progress:** the latest full CI baseline is run 325; the plugin still exposes 37 existing parameter IDs, all preserved in their current order. Seven starter factory programs are present (Init, Deep Sub, Classic Saw, Brostep Bite, Riddim Core, Melodic Lead, Soft Pad). They use only the currently implemented oscillator, sub, envelope, filter and LFO controls; they are starter sounds, not the planned 30-preset library. The current MPC UI has seven SDK-previewed pages (MIX, OSC, FILTER, ENV, MOTION, LFO 2, TONE), with column-oriented Q-Link groups and all 37 parameters mapped exactly once. Run 313 passed the zero-layout-warning preview and complete package validator. This does not replace physical touch-target, overlay or navigation testing.
+**Progress:** the last fully green pre-macro baseline is run 325. Eight macro parameters have now been appended after the original 37 without reordering them, and all seven factory programs have neutral macro defaults. The plugin render path uses the tested macro mapping helper with per-control smoothing; a fixed-memory stereo Space side processor has been extracted and given its own DSP test. The MPC UI has been consolidated to six pages (MIX, OSC, FILTER, ENV, MOTION, PLAY) to fit the six function-key tabs; MOTION holds both LFOs plus FM/Drive, and PLAY holds the eight macros. The SDK parameter checker and MPCP integration test have been extended to 45 parameters, and the CI workflow now renders each macro against a baseline. The latest full validation of this integrated head is pending; do not treat these features as validated until the latest CI is green. This does not replace physical touch-target, overlay or navigation testing.
 
-- Implement eight deterministic macro mappings (Weight, Bite, Motion, Growl, Space, Grit, Sub, Shape) according to `docs/MACRO-MAPPING.md`; append new stable IDs after the existing 37 rather than reordering them.
+- Complete CI validation for the eight integrated deterministic macro mappings (Weight, Bite, Motion, Growl, Space, Grit, Sub, Shape), including actual audio comparisons and stereo Space regression tests.
 - Keep core parameters individually accessible on secondary pages.
-- Build the PLAY/OSC/FILTER/AMP/MOTION/MORE page structure with the SDK UI generator.
+- Review the six-page PLAY/OSC/FILTER/ENV/MOTION/MIX structure with the SDK UI generator and verify all controls on the six MPC function keys.
 - Ensure every displayed control has a working audible effect and stable parameter ID.
 - Create original presets only from features that have passed their tests.
 
