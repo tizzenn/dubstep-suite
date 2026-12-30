@@ -310,6 +310,35 @@ int main()
     plugin.process(midiOnlyContext);
     if (renderBlock(plugin, nullptr, 0) < 1.0e-3) return 20;
 
+    // Negative frame counts are malformed and must not dispatch MIDI or write output.
+    plugin.reset();
+    float negativeFrameLeft[1] = {0.25f};
+    float* negativeFrameOutputs[2] = {negativeFrameLeft, nullptr};
+    mpc::ProcessContext negativeFrameContext;
+    negativeFrameContext.outputs = negativeFrameOutputs;
+    negativeFrameContext.numOutputs = 2;
+    negativeFrameContext.numFrames = -1;
+    negativeFrameContext.midi = &monoNote;
+    negativeFrameContext.numMidiEvents = 1;
+    negativeFrameContext.sampleRate = 44100.0;
+    plugin.process(negativeFrameContext);
+    if (negativeFrameLeft[0] != 0.25f) return 21;
+    if (renderBlock(plugin, nullptr, 0) > 1.0e-8) return 22;
+
+    // A negative MIDI event count is treated as an empty event list.
+    plugin.reset();
+    float negativeEventLeft[128] = {};
+    float* negativeEventOutputs[2] = {negativeEventLeft, nullptr};
+    mpc::ProcessContext negativeEventContext;
+    negativeEventContext.outputs = negativeEventOutputs;
+    negativeEventContext.numOutputs = 2;
+    negativeEventContext.numFrames = 128;
+    negativeEventContext.midi = &monoNote;
+    negativeEventContext.numMidiEvents = -1;
+    negativeEventContext.sampleRate = 44100.0;
+    plugin.process(negativeEventContext);
+    if (rms(negativeEventLeft, 128) > 1.0e-8) return 23;
+
     std::puts("Plugin MIDI integration: sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing and CC123-under-sustain PASS");
     return 0;
 }
