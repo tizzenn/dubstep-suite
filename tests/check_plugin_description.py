@@ -16,7 +16,7 @@ EXPECTED_PARAMS = [
     "attack", "decay", "sustain", "release",
     "filter_a_mode", "filter_a_cutoff", "filter_a_res",
     "filter_b_mode", "filter_b_cutoff", "filter_b_res",
-    "bend_range",
+    "bend_range", "drive",
 ]
 EXPECTED_PROGRAMS = [
     "Init", "Deep Sub", "Classic Saw", "Brostep Bite",
@@ -73,6 +73,8 @@ if by_id["lfo_depth"].get("min") != 0 or by_id["lfo_depth"].get("max") != 100:
     raise SystemExit("FAIL: LFO Depth range must be 0–100%")
 if by_id["fm_amount"].get("min") != 0 or by_id["fm_amount"].get("max") != 100:
     raise SystemExit("FAIL: FM Amount range must be 0–100%")
+if by_id["drive"].get("min") != 0 or by_id["drive"].get("max") != 100:
+    raise SystemExit("FAIL: Drive range must be 0–100%")
 if abs(by_id["fm_ratio"].get("min", 0) - 0.25) > 1e-6 or abs(by_id["fm_ratio"].get("max", 0) - 8.0) > 1e-6:
     raise SystemExit("FAIL: FM Ratio range must be 0.25–8.0x")
 
