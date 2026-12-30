@@ -20,6 +20,11 @@ jobs:
       - name: Check out Dubstep Suite
         uses: actions/checkout@v4
 
+      - name: Test Dubstep Suite wavetable DSP
+        run: |
+          g++ -std=c++17 -O2 -Wall -Wextra -Werror tests/wavetable_test.cpp -o /tmp/dubstep-wavetable-test
+          /tmp/dubstep-wavetable-test
+
       - name: Check out pinned MPC Plugin Builder SDK
         uses: actions/checkout@v4
         with:
