@@ -49,7 +49,7 @@ jobs:
         run: |
           native_plugin="$(find "../plugins/Dubstep Suite/build/native" -maxdepth 1 -type f -name 'dubstep-suite.so' -print -quit)"
           test -n "$native_plugin"
-          .sdk-tools/host_sim "$native_plugin" test --wav "../plugins/Dubstep Suite/build/test.wav"
+          .sdk-tools/host_sim "$native_plugin" test --notes "36,48,60,72" --wav "../plugins/Dubstep Suite/build/test.wav"
 
       - name: Check rendered audio for silence, clipping and DC
         working-directory: mpc-plugin-builder-sdk
