@@ -10,7 +10,6 @@
   "numOutputs": 2,
   "category": "Synth",
   "file32": "VST/dubstep-suite-arm32.so",
-  "file64": "VST/dubstep-suite-arm64.so",
   "description": "Dubstep Suite: an editable dubstep instrument for MPC standalone.",
   "author": "Dubstep Suite",
   "url": "https://github.com/tizzenn/dubstep-suite",
