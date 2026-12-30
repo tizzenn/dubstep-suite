@@ -52,6 +52,8 @@ Exit criteria: pitch accuracy, DC, phase continuity, table interpolation, high-n
 
 ## Stage 2 — FM and modulation
 
+**Progress:** one global wavetable LFO is now implemented and tested independently. It has sine/triangle/saw/square shapes, 0.05–20 Hz free rate and five destinations: Off, Filter A, Filter B, A Morph and B Morph. Filter modulation updates at 1/16-sample control rate; table morph uses the oscillator's 5 ms smoothing. Tempo sync, a second LFO and the FM operator path are not implemented yet.
+
 - Add a defined FM topology (operator roles, ratio convention, feedback limits and modulation index).
 - Prefer phase modulation or a carefully band-limited frequency-modulation implementation with documented behaviour.
 - Add oversampling/mip strategy where required; prove it with spectral tests instead of assuming it is alias-free.
@@ -74,6 +76,8 @@ Exit criteria: stable output across the complete parameter range, repeatable rat
 Exit criteria: measured response curves, stability under modulation, aliasing and DC tests, and ARM32 profiling.
 
 ## Stage 4 — macros, presets and MPC performance UI
+
+**Progress:** seven starter factory programs are present (Init, Deep Sub, Classic Saw, Brostep Bite, Riddim Core, Melodic Lead, Soft Pad). They use only the currently implemented oscillator, sub, envelope, filter and LFO controls; they are starter sounds, not the planned 30-preset library.
 
 - Implement eight deterministic macro mappings (Weight, Bite, Motion, Growl, Space, Grit, Sub, Shape).
 - Keep core parameters individually accessible on secondary pages.
