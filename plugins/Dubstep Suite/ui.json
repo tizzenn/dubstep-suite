@@ -243,19 +243,19 @@
           "widget": "knob"
         },
         {
-          "param": "FM Ratio",
+          "param": "Drive",
           "widget": "knob"
         },
+        "empty",
+        "empty",
         {
-          "param": "Drive",
+          "param": "FM Ratio",
           "widget": "knob"
         },
         {
           "param": "Drive Char",
           "widget": "switch"
         },
-        "empty",
-        "empty",
         "empty",
         "empty",
         "empty",
