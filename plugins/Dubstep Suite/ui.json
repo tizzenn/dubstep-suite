@@ -57,6 +57,12 @@
       ]
     },
     {
+      "name": "HARMONIC",
+      "controls": [
+        { "param": "Drive", "widget": "knob" }
+      ]
+    },
+    {
       "name": "AMP",
       "controls": [
         { "param": "Attack", "widget": "fader" },
