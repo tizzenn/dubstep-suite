@@ -248,6 +248,91 @@ int main()
     renderBlock(plugin, &sustainedPedalUp, 1);
     if (renderBlock(plugin, nullptr, 0) > 1.0e-5) return 16;
 
-    std::puts("Plugin MIDI integration: sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing and CC123-under-sustain PASS");
+    // Exercise the real plugin renderer with several legal host block sizes.
+    // The MIDI event must leave the pre-offset samples silent in every block.
+    const int blockSizes[] = {64, 128, 256, 511};
+    for (int blockSize : blockSizes)
+    {
+        plugin.reset();
+        const mpc::MidiEvent variableBlockNote = mpc::MidiEvent::noteOn(7, 62, 110, 8);
+        float variableLeft[512] = {};
+        float variableRight[512] = {};
+        float* variableOutputs[2] = {variableLeft, variableRight};
+        mpc::ProcessContext variableContext;
+        variableContext.outputs = variableOutputs;
+        variableContext.numOutputs = 2;
+        variableContext.numFrames = blockSize;
+        variableContext.midi = &variableBlockNote;
+        variableContext.numMidiEvents = 1;
+        variableContext.sampleRate = 44100.0;
+        plugin.process(variableContext);
+        if (rms(variableLeft, 8) > 1.0e-8 ||
+            rms(variableLeft + 8, blockSize - 8) < 1.0e-4)
+        {
+            std::fprintf(stderr, "variable block MIDI offset failed: frames=%d after=%g\\n",
+                         blockSize, rms(variableLeft + 8, blockSize - 8));
+            return 17;
+        }
+    }
+
+    // An event exactly at numFrames is handled after this block's audio and
+    // must become audible at the start of the following block.
+    plugin.reset();
+    const mpc::MidiEvent blockEndNote = mpc::MidiEvent::noteOn(8, 60, 110, 64);
+    float endLeft[64] = {};
+    float endRight[64] = {};
+    float* endOutputs[2] = {endLeft, endRight};
+    mpc::ProcessContext endContext;
+    endContext.outputs = endOutputs;
+    endContext.numOutputs = 2;
+    endContext.numFrames = 64;
+    endContext.midi = &blockEndNote;
+    endContext.numMidiEvents = 1;
+    endContext.sampleRate = 44100.0;
+    plugin.process(endContext);
+    if (rms(endLeft, 64) > 1.0e-8 ||
+        renderBlock(plugin, nullptr, 0, 64) < 1.0e-4)
+    {
+        std::fprintf(stderr, "block-end MIDI event was not deferred to next block\\n");
+        return 18;
+    }
+
+    // Events at the same sample are processed in their supplied order.
+    // Note On followed by CC120 at the same offset must end silent.
+    plugin.reset();
+    const mpc::MidiEvent sameSampleKill[] = {
+        mpc::MidiEvent::noteOn(9, 60, 110, 16),
+        mpc::MidiEvent::cc(9, 120, 0, 16)
+    };
+    if (renderBlock(plugin, sameSampleKill, 2, 128) > 1.0e-8)
+    {
+        std::fprintf(stderr, "same-sample MIDI order (Note On then CC120) failed\\n");
+        return 19;
+    }
+
+    // Reversing the same-sample order must leave the newly-started note audible.
+    plugin.reset();
+    const mpc::MidiEvent sameSampleStart[] = {
+        mpc::MidiEvent::cc(9, 120, 0, 16),
+        mpc::MidiEvent::noteOn(9, 60, 110, 16)
+    };
+    float sameLeft[128] = {};
+    float sameRight[128] = {};
+    float* sameOutputs[2] = {sameLeft, sameRight};
+    mpc::ProcessContext sameContext;
+    sameContext.outputs = sameOutputs;
+    sameContext.numOutputs = 2;
+    sameContext.numFrames = 128;
+    sameContext.midi = sameSampleStart;
+    sameContext.numMidiEvents = 2;
+    sameContext.sampleRate = 44100.0;
+    plugin.process(sameContext);
+    if (rms(sameLeft, 16) > 1.0e-8 || rms(sameLeft + 16, 112) < 1.0e-4)
+    {
+        std::fprintf(stderr, "same-sample MIDI order (CC120 then Note On) failed\\n");
+        return 20;
+    }
+
+    std::puts("Plugin MIDI integration: sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing, CC123-under-sustain, variable block sizes, block-end events and same-sample ordering PASS");
     return 0;
 }
