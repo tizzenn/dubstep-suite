@@ -283,15 +283,18 @@ public:
 
         // A tempo-synced LFO follows song position while playing and holds
         // its phase during stop. Free-running LFOs continue independently.
-        lfoAdvance_ = !(lfoSync && ctx.transport.valid && !ctx.transport.playing);
-        lfo2Advance_ = !(lfo2Sync && ctx.transport.valid && !ctx.transport.playing);
+        lfoAdvance_ = dubstep::LFO::shouldAdvanceWithTransport(
+            lfoSync, ctx.transport.valid, ctx.transport.playing);
+        lfo2Advance_ = dubstep::LFO::shouldAdvanceWithTransport(
+            lfo2Sync, ctx.transport.valid, ctx.transport.playing);
         const float cyclesPerQuarter = dubstep::LFO::cyclesPerQuarterForDivision(lfoDivision);
         float effectiveLfoRate = lfoRate;
         if (lfoSync && ctx.transport.valid && ctx.transport.tempoValid && ctx.transport.bpm > 0.0)
         {
             effectiveLfoRate = dubstep::LFO::tempoSyncedRate(static_cast<float>(ctx.transport.bpm), lfoDivision);
-            if (ctx.transport.ppqValid && ctx.transport.playing)
-                lfo_.syncPhase(ctx.transport.ppqPos, cyclesPerQuarter);
+            lfo_.syncToTransport(lfoSync, ctx.transport.valid, ctx.transport.tempoValid,
+                                 ctx.transport.playing, ctx.transport.ppqValid,
+                                 ctx.transport.ppqPos, lfoDivision);
         }
         if (effectiveLfoRate != cachedLfoRate_)
         {
@@ -308,8 +311,9 @@ public:
         if (lfo2Sync && ctx.transport.valid && ctx.transport.tempoValid && ctx.transport.bpm > 0.0)
         {
             effectiveLfo2Rate = dubstep::LFO::tempoSyncedRate(static_cast<float>(ctx.transport.bpm), lfo2Division);
-            if (ctx.transport.ppqValid && ctx.transport.playing)
-                lfo2_.syncPhase(ctx.transport.ppqPos, cyclesPerQuarter2);
+            lfo2_.syncToTransport(lfo2Sync, ctx.transport.valid, ctx.transport.tempoValid,
+                                  ctx.transport.playing, ctx.transport.ppqValid,
+                                  ctx.transport.ppqPos, lfo2Division);
         }
         if (effectiveLfo2Rate != cachedLfo2Rate_)
         {
