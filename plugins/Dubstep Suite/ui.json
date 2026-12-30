@@ -1,5 +1,6 @@
 {
   "kit": "mpc-red",
+  "qlinkGroups": "rows",
   "pages": [
     {
       "name": "PLAY",
@@ -14,11 +15,39 @@
       "name": "OSC",
       "controls": [
         { "param": "A Wave", "widget": "switch" },
-        { "param": "A Oct", "widget": "knob" },
+        { "param": "A Oct", "widget": "knob", "overlay": "menu" },
         { "param": "B Wave", "widget": "switch" },
-        { "param": "B Oct", "widget": "knob" },
+        { "param": "B Oct", "widget": "knob", "overlay": "menu" },
         { "param": "Sub Wave", "widget": "switch" },
-        { "param": "Sub Oct", "widget": "knob" }
+        { "param": "Sub Oct", "widget": "knob", "overlay": "menu" },
+        "empty",
+        "empty"
+      ]
+    },
+    {
+      "name": "FILTER",
+      "controls": [
+        { "param": "A Mode", "widget": "switch" },
+        { "param": "A Cutoff", "widget": "knob" },
+        { "param": "A Res", "widget": "knob" },
+        "empty",
+        { "param": "B Mode", "widget": "knob", "overlay": "menu" },
+        { "param": "B Cutoff", "widget": "knob" },
+        { "param": "B Res", "widget": "knob" },
+        "empty"
+      ]
+    },
+    {
+      "name": "AMP",
+      "controls": [
+        { "param": "Attack", "widget": "fader" },
+        { "param": "Decay", "widget": "fader" },
+        { "param": "Sustain", "widget": "fader" },
+        { "param": "Release", "widget": "fader" },
+        { "param": "Bend Range", "widget": "knob", "overlay": "menu" },
+        "empty",
+        "empty",
+        "empty"
       ]
     },
     {
@@ -27,11 +56,11 @@
         { "param": "LFO Rate", "widget": "knob" },
         { "param": "LFO Depth", "widget": "knob" },
         { "param": "LFO Shape", "widget": "switch" },
-        { "param": "LFO Target", "widget": "switch" },
+        { "param": "LFO Target", "widget": "knob", "overlay": "menu" },
         { "param": "LFO Sync", "widget": "switch" },
-        { "param": "LFO Division", "widget": "switch" },
-        { "param": "FM Amount", "widget": "knob" },
-        { "param": "FM Ratio", "widget": "knob" }
+        { "param": "LFO Division", "widget": "knob", "overlay": "menu" },
+        "empty",
+        "empty"
       ]
     },
     {
@@ -42,35 +71,27 @@
         { "param": "LFO 2 Shape", "widget": "switch" },
         { "param": "LFO 2 Target", "widget": "switch" },
         { "param": "LFO 2 Sync", "widget": "switch" },
-        { "param": "LFO 2 Division", "widget": "switch" }
+        { "param": "LFO 2 Division", "widget": "knob", "overlay": "menu" },
+        "empty",
+        "empty"
       ]
     },
     {
-      "name": "FILTER",
+      "name": "FM",
       "controls": [
-        { "param": "A Mode", "widget": "switch" },
-        { "param": "A Cutoff", "widget": "knob" },
-        { "param": "A Res", "widget": "knob" },
-        { "param": "B Mode", "widget": "switch" },
-        { "param": "B Cutoff", "widget": "knob" },
-        { "param": "B Res", "widget": "knob" }
+        { "param": "FM Amount", "widget": "knob" },
+        { "param": "FM Ratio", "widget": "knob" },
+        "empty",
+        "empty"
       ]
     },
     {
       "name": "HARMONIC",
       "controls": [
         { "param": "Drive", "widget": "knob" },
-        { "param": "Drive Character", "widget": "switch" }
-      ]
-    },
-    {
-      "name": "AMP",
-      "controls": [
-        { "param": "Attack", "widget": "fader" },
-        { "param": "Decay", "widget": "fader" },
-        { "param": "Sustain", "widget": "fader" },
-        { "param": "Release", "widget": "fader" },
-        { "param": "Bend Range", "widget": "knob" }
+        { "param": "Drive Character", "widget": "switch" },
+        "empty",
+        "empty"
       ]
     }
   ],
