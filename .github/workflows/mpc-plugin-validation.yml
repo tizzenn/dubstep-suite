@@ -41,6 +41,11 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Wpedantic tests/fm_spectral_test.cpp -o /tmp/dubstep-fm-spectral-test
           /tmp/dubstep-fm-spectral-test
 
+      - name: Test polyphony gain law
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/voice_mix_test.cpp -o /tmp/dubstep-voice-mix-test
+          /tmp/dubstep-voice-mix-test
+
       - name: Check out pinned MPC Plugin Builder SDK
         uses: actions/checkout@v4
         with:
