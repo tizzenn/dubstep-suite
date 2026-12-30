@@ -52,6 +52,23 @@ int main()
     for (int i = 0; i < 10000; ++i)
         if (!std::isfinite(osc.process(0.02f * std::sin(i * 0.01f)))) return 7;
 
-    std::puts("Wavetable tests: bank, finite bounds, mip selection, 440 Hz pitch, RMS and phase modulation PASS");
+
+    // A coherent 200-bin square-wave test at 44.1 kHz. The fifth harmonic
+    // would land at bin 1000; the selected mip must suppress it because the
+    // conservative Nyquist budget is below five harmonics at this pitch.
+    osc.setTablePosition(dubstep::WavetableBank::Square);
+    osc.setFrequency(44100.0f * 200.0f / 2048.0f);
+    double aliasReal = 0.0, aliasImag = 0.0;
+    for (int i = 0; i < 2048; ++i)
+    {
+        const double sample = osc.process();
+        const double angle = 2.0 * 3.14159265358979323846 * 1000.0 * i / 2048.0;
+        aliasReal += sample * std::cos(angle);
+        aliasImag -= sample * std::sin(angle);
+    }
+    const double fifthHarmonic = 2.0 * std::sqrt(aliasReal * aliasReal + aliasImag * aliasImag) / 2048.0;
+    if (fifthHarmonic > 0.015) return 8;
+
+    std::puts("Wavetable tests: bounds, mip selection, pitch, RMS, phase modulation and alias suppression PASS");
     return 0;
 }
