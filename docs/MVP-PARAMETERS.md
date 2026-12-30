@@ -1,6 +1,6 @@
 # MVP parameter contract
 
-This is the proposed final parameter map for the Bass Core instrument. It is a design target, not a claim that every control or DSP module already exists. The current executable prototype uses a smaller, temporary 25-parameter contract (listed below); it is not yet frozen for public project compatibility. Before the first public release, reconcile the implementation with the final map and then keep every released ID and index stable.
+This is the proposed final parameter map for the Bass Core instrument. It is a design target, not a claim that every control or DSP module already exists. The current executable prototype uses a smaller, temporary 27-parameter contract (listed below); it is not yet frozen for public project compatibility. Before the first public release, reconcile the implementation with the final map and then keep every released ID and index stable.
 
 ## Compatibility rules
 
