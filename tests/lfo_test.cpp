@@ -111,6 +111,7 @@ int main()
     if (std::fabs(lfo.phase() - phaseAtTempoChange) > 1.0e-7f) return 35;
     if (std::fabs(lfo.rate() - 1.5f) > 1.0e-6f) return 36;
 
+    lfo.setRate(7.5f); // Restore a full-cycle test window for each waveform shape.
     for (int shape = 0; shape < 4; ++shape)
     {
         lfo.setShape(shape);
