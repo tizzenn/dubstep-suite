@@ -37,7 +37,7 @@ The target design may evolve the filter/drive order and add independent modulati
 - Basic two-operator phase/frequency modulation with a dedicated sine modulator, adjustable ratio and conservatively bounded modulation index.
 - Two filters with a small, high-quality initial mode set.
 - Two LFOs and two envelopes.
-- Current prototype: four-voice polyphony with voice stealing and standard MIDI note, sustain and pitch-bend handling. A dedicated monophonic legato/glide mode remains a planned performance option, not an implemented feature.
+- Current prototype: four-voice polyphony with voice stealing, channel-aware note matching, channel-scoped sustain / CC120 / CC123, and independent standard MIDI pitch bend. A dedicated monophonic legato/glide mode remains a planned performance option, not an implemented feature.
 - Unison as a controlled extension, not at the expense of the basic voice's stability.
 - One high-quality nonlinear drive stage.
 - Eight macro parameters with deterministic mappings.
