@@ -96,17 +96,39 @@ for program in programs:
 if data.get("mpe") is not False:
     raise SystemExit("FAIL: MPE must remain disabled in the MVP")
 
-ui_names = [
-    control.get("param")
-    for page in ui.get("pages", [])
-    for control in page.get("controls", [])
-]
+if ui.get("qlinkGroups") != "rows":
+    raise SystemExit("FAIL: MPC UI must use the shared row-oriented Q-Link convention")
+
+pages = ui.get("pages", [])
+if not pages or any(len(page.get("name", "")) > 8 for page in pages):
+    raise SystemExit("FAIL: UI pages must have short, visible function-key labels")
+
+ui_controls = []
+for page in pages:
+    controls = page.get("controls", [])
+    if len(controls) > 16 or len(controls) % 4:
+        raise SystemExit(f"FAIL: {page.get('name')} controls must use complete four-slot Q-Link groups")
+    for control in controls:
+        if control == "empty":
+            continue
+        if not isinstance(control, dict) or "param" not in control:
+            raise SystemExit(f"FAIL: invalid UI slot on page {page.get('name')}")
+        ui_controls.append(control)
+
+ui_names = [control["param"] for control in ui_controls]
 if len(ui_names) != len(set(ui_names)):
     raise SystemExit("FAIL: a UI parameter is mapped more than once")
 if set(ui_names) != set(actual_names):
     missing = sorted(set(actual_names) - set(ui_names))
     unknown = sorted(set(ui_names) - set(actual_names))
     raise SystemExit(f"FAIL: UI mapping mismatch; missing={missing}, unknown={unknown}")
+
+widgets = {control["param"]: control for control in ui_controls}
+for name in ("Master", "A Level", "B Level", "Sub Level", "Attack", "Decay", "Sustain", "Release"):
+    if widgets[name].get("widget") != "fader":
+        raise SystemExit(f"FAIL: {name} must use a fader")
+if widgets["B Mode"].get("widget") != "knob" or widgets["B Mode"].get("overlay") != "menu":
+    raise SystemExit("FAIL: five-choice B Mode must use a menu knob")
 
 print(
     f"PASS: SDK reports {len(params)} ordered parameters, "
