@@ -18,6 +18,12 @@ int main()
                 if (!std::isfinite(x) || std::fabs(x) > 1.001f) return 2;
             }
 
+    // The saw table must have the same rising polarity as the SDK oscillator:
+    // negative in the first quarter, positive in the third quarter.
+    const float sawQuarter = bank.sample(dubstep::WavetableBank::Saw, 0, 0.25f);
+    const float sawThreeQuarter = bank.sample(dubstep::WavetableBank::Saw, 0, 0.75f);
+    if (sawQuarter > -0.35f || sawThreeQuarter < 0.35f) return 12;
+
     int previousMip = -1;
     for (float hz : {40.0f, 55.0f, 110.0f, 220.0f, 440.0f, 880.0f, 1760.0f, 7040.0f})
     {
