@@ -12,6 +12,24 @@ namespace dubstep {
 class LFO
 {
 public:
+    // Musical division indices must match the plugin's LFO Division choice list.
+    // Return complete LFO cycles per quarter note.
+    static float cyclesPerQuarterForDivision(int division)
+    {
+        static constexpr float cycles[] = {
+            0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 3.0f, 6.0f, 2.0f / 3.0f, 4.0f / 3.0f
+        };
+        const int index = std::max(0, std::min(8, division));
+        return cycles[index];
+    }
+
+    static float tempoSyncedRate(float bpm, int division)
+    {
+        const float safeBpm = std::max(1.0f, std::min(1000.0f, bpm));
+        return std::max(0.01f, std::min(20.0f,
+            (safeBpm / 60.0f) * cyclesPerQuarterForDivision(division)));
+    }
+
     void attach(const WavetableBank* bank, float sampleRate)
     {
         bank_ = bank;
