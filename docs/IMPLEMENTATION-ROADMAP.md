@@ -33,6 +33,10 @@ Exit criteria: deterministic tests for MIDI/voice lifecycle and state, no saniti
 
 ## Stage 1 — oscillator and sub foundation
 
+**Progress:** an independent first-pass wavetable bank/phase-modulation oscillator now exists in `dsp/WavetableOsc.h`, with standalone numerical tests in `tests/wavetable_test.cpp`. It is not connected to the plugin's audio path yet; the smoke-test instrument still uses the SDK PolyBLEP oscillator. CI now runs the custom DSP test before the SDK build. The current test covers bounds, mip selection, pitch/RMS, phase modulation and one coherent alias-suppression case.
+
+Remaining work before integration: broaden spectral and transition tests, measure table-build cost and memory on ARM32, review level normalisation and modulation limits, then integrate A/B/sub in a dedicated instrument revision.
+
 Implement the first custom Dubstep Suite DSP module outside the SDK adapter:
 - Fixed-size, read-only wavetable bank with multiple band-limited mip levels per waveform/table.
 - Phase accumulator with stable interpolation and phase reset/sync.
