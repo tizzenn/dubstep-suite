@@ -30,17 +30,19 @@ The current four-voice prototype exposes these real controls, all with audible D
 | 11 | `lfo_depth` | LFO Depth | Smoothed modulation depth |
 | 12 | `lfo_shape` | LFO Shape | Sine / Triangle / Saw / Square |
 | 13 | `lfo_target` | LFO Target | Off / Filter A / Filter B / A Morph / B Morph |
-| 14 | `attack` | Attack | Amp envelope attack |
-| 15 | `decay` | Decay | Amp envelope decay |
-| 16 | `sustain` | Sustain | Amp envelope sustain |
-| 17 | `release` | Release | Amp envelope release |
-| 18 | `filter_a_mode` | A Mode | Filter A: LP / BP / HP / Notch |
-| 19 | `filter_a_cutoff` | A Cutoff | Filter A cutoff |
-| 20 | `filter_a_res` | A Res | Filter A resonance |
-| 21 | `filter_b_mode` | B Mode | Filter B: Off / LP / BP / HP / Notch |
-| 22 | `filter_b_cutoff` | B Cutoff | Filter B cutoff |
-| 23 | `filter_b_res` | B Res | Filter B resonance |
-| 24 | `bend_range` | Bend Range | Standard MIDI pitch-bend range |
+| 14 | `fm_amount` | FM Amount | Smoothed phase-modulation index, conservatively limited |
+| 15 | `fm_ratio` | FM Ratio | Dedicated sine modulator ratio, 0.25–8.0x |
+| 16 | `attack` | Attack | Amp envelope attack |
+| 17 | `decay` | Decay | Amp envelope decay |
+| 18 | `sustain` | Sustain | Amp envelope sustain |
+| 19 | `release` | Release | Amp envelope release |
+| 20 | `filter_a_mode` | A Mode | Filter A: LP / BP / HP / Notch |
+| 21 | `filter_a_cutoff` | A Cutoff | Filter A cutoff |
+| 22 | `filter_a_res` | A Res | Filter A resonance |
+| 23 | `filter_b_mode` | B Mode | Filter B: Off / LP / BP / HP / Notch |
+| 24 | `filter_b_cutoff` | B Cutoff | Filter B cutoff |
+| 25 | `filter_b_res` | B Res | Filter B resonance |
+| 26 | `bend_range` | Bend Range | Standard MIDI pitch-bend range |
 
 This prototype order is deliberately distinct from the final target table below. Do not copy the final target indices into code until the complete parameter migration is planned and tested.
 
