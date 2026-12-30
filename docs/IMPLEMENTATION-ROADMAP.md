@@ -14,7 +14,7 @@ The current plugin is a four-voice integration shell using SDK 1.2 primitives:
 - Three factory programs.
 - Native host simulator, ARM32 and ARM64 package builds.
 
-Latest verified run: GitHub Actions run 15, commit `d00105d4e15b8f6610684e3cfb7e2c9b02c392f7`. Native build, both architecture builds, host simulator (19/19 checks) and package validator (0 errors, 0 warnings) passed.
+Latest verified host-integration run: GitHub Actions run 31, commit `1906b5e5859eaa05c12a3d677e63a3d985bd4cb1`. Native build, ARM32, ARM64, host simulator (19/19 checks) and package validator (0 errors, 0 warnings) passed. This run includes the first integration of the custom wavetable oscillator.
 
 This baseline is **not** the bass engine MVP. It has not been installed or tested on a physical MPC Live II, and the desktop simulator timing number is not an ARM32 performance measurement.
 
@@ -33,9 +33,9 @@ Exit criteria: deterministic tests for MIDI/voice lifecycle and state, no saniti
 
 ## Stage 1 — oscillator and sub foundation
 
-**Progress:** an independent first-pass wavetable bank/phase-modulation oscillator now exists in `dsp/WavetableOsc.h`, with standalone numerical tests in `tests/wavetable_test.cpp`. It is not connected to the plugin's audio path yet; the smoke-test instrument still uses the SDK PolyBLEP oscillator. CI now runs the custom DSP test before the SDK build. The current test covers bounds, mip selection, pitch/RMS, phase modulation and one coherent alias-suppression case.
+**Progress:** the first fixed-memory wavetable bank/oscillator in `dsp/WavetableOsc.h` is now connected to the prototype's active audio path. The current plugin uses four MIDI voices, a shared table bank built in `prepare()`, four waveform families, ten band-limited mip levels, 5 ms table-position smoothing, an ADSR, the SDK SVF and smoothed master gain. CI runs the standalone DSP test before building native/ARM32/ARM64 packages and running the host simulator. The verified integration run is 31; later saw-polarity and lookup-cost changes are being checked in subsequent runs.
 
-Remaining work before integration: broaden spectral and transition tests, measure table-build cost and memory on ARM32, review level normalisation and modulation limits, then integrate A/B/sub in a dedicated instrument revision.
+Remaining work: broaden spectral and transition tests, measure table-build cost and memory on physical ARM32, review level normalisation and modulation limits, then add oscillator B and a dedicated sub path. Phase modulation is only an oscillator input at this stage; do not treat it as a complete, alias-qualified FM engine.
 
 Implement the first custom Dubstep Suite DSP module outside the SDK adapter:
 - Fixed-size, read-only wavetable bank with multiple band-limited mip levels per waveform/table.
