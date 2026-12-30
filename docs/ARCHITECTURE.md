@@ -68,6 +68,14 @@ Teacher + Laboratory systems
 - Wavetables and other binary assets must be original or have documented redistribution rights.
 - Teacher lessons and Laboratory recipes are local files and remain available offline.
 
+## Voice architecture and future expression
+
+The MVP does **not** implement MPE. No MPE configuration page, MPE-specific parameters, per-note pressure/slide controls or MPE badge will be exposed in the initial instrument.
+
+Keep note and voice handling modular: MIDI note identity/channel, voice allocation, pitch expression and per-voice modulation should have clear boundaries. This allows a future MPE layer to be added without changing the core oscillator/filter signal path or invalidating existing preset parameter IDs. The initial implementation should support the standard MIDI note, velocity, pitch-bend and modulation-wheel behaviour required by the product; do not reserve CPU or UI space for MPE processing in the MVP.
+
+MPE is a possible post-MVP enhancement, not a committed feature or a blocker for the first release.
+
 ## Threading and state
 
 The MPC host may restore state or change automation while audio processing is active. The audio callback must not allocate, lock, perform I/O, log or wait. Any non-audio-thread state changes must be transferred safely to the audio thread. Large immutable assets are prepared before processing and swapped only through a verified real-time-safe mechanism.
