@@ -65,6 +65,11 @@ public:
         {
             releaseDeferredNotes(allocator, channel, release);
         }
+        else if (controller == 121 && sustain_.update(channel, 0))
+        {
+            // Reset All Controllers releases this channel's sustain-held notes.
+            releaseDeferredNotes(allocator, channel, release);
+        }
     }
 
     bool sustainDown(int channel) const { return sustain_.isDown(channel); }
