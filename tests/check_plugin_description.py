@@ -150,12 +150,8 @@ expected_layout = {
         ["LFO 2 Sync", "LFO2 Div", "empty", "empty"],
         empty_column, empty_column,
     ],
-    "FM": [
-        ["FM Amount", "FM Ratio", "empty", "empty"],
-        empty_column, empty_column, empty_column,
-    ],
-    "HARMONIC": [
-        ["Drive", "Drive Char", "empty", "empty"],
+    "TONE": [
+        ["FM Amount", "FM Ratio", "Drive", "Drive Char"],
         empty_column, empty_column, empty_column,
     ],
 }
