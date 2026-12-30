@@ -54,6 +54,9 @@ public:
         previousInput_ = x;
         primed_ = true;
         shaped /= std::max(1.0e-4f, std::tanh(gain));
+        // A small drive-linked trim prevents the saturation compensation from
+        // turning the stage into an uncontrolled level boost.
+        shaped *= (1.0f - 0.15f * amount);
         return shaped;
     }
 
