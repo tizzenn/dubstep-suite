@@ -9,6 +9,7 @@ EXPECTED_PARAMS = [
     "osc_a_wave", "osc_a_oct", "osc_a_level",
     "osc_b_wave", "osc_b_oct", "osc_b_level",
     "sub_wave", "sub_oct", "sub_level",
+    "lfo_rate", "lfo_depth", "lfo_shape", "lfo_target",
     "attack", "decay", "sustain", "release",
     "filter_a_mode", "filter_a_cutoff", "filter_a_res",
     "filter_b_mode", "filter_b_cutoff", "filter_b_res",
