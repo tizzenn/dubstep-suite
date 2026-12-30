@@ -74,6 +74,18 @@ int main()
     channelDeferred[ch1Old] = true;
     if (dubstep::oldestHeldVoiceForChannel(channelAllocator, 1, channelDeferred) != ch1New) return 24;
 
+    // A deferred same-pitch note must not release an older key that is still
+    // physically held. Once that older key receives Note Off, the deferred
+    // instance becomes eligible for release.
+    mpc::dsp::VoiceAllocator<3> overlapAllocator;
+    bool overlapDeferred[3] = {};
+    const int stillHeld = overlapAllocator.noteOn(60, 100, nullptr, 3);
+    const int pedalReleased = overlapAllocator.noteOn(60, 90, nullptr, 3);
+    overlapDeferred[pedalReleased] = true;
+    if (dubstep::oldestReleasableDeferredVoiceForChannel(overlapAllocator, 3, overlapDeferred) != -1) return 25;
+    if (overlapAllocator.noteOff(60, 3) != stillHeld) return 26;
+    if (dubstep::oldestReleasableDeferredVoiceForChannel(overlapAllocator, 3, overlapDeferred) != pedalReleased) return 27;
+
     // Channel bend conversion is independent: bending channel 2 must not alter
     // the stored bend value for channel 1 in the adapter.
     const float channelOneBend = dubstep::ChannelBend::semitoneOffset(4096, 12.0f);
