@@ -82,6 +82,7 @@ Reference renders and numerical thresholds will be added with the first implemen
 - Four additive waveform families: sine, saw, square and triangle.
 - Ten progressively band-limited mip levels per waveform.
 - Linear table interpolation and crossfade between adjacent safe mip levels.
+- Smoothed 5 ms wavetable-position automation, plus an explicit snap method for inactive voices/preset initialisation.
 - Continuous phase accumulator and phase-modulation input in cycles.
 - Fixed-size storage (approximately 320 KiB per bank); no dynamic allocation in sample processing.
 - Explicit `build()` call intended for plugin preparation, outside the audio callback.
