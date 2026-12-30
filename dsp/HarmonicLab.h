@@ -35,7 +35,7 @@ public:
         if (amount <= 1.0e-5f)
         {
             previousInput_ = input;
-            primed_ = true;
+            primed_ = false;
             return dcBlock(input);
         }
 
