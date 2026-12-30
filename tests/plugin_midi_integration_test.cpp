@@ -333,6 +333,58 @@ int main()
         return 20;
     }
 
+    // Stress legal parameter extremes at several sample rates and block sizes.
+    // The test checks finite output and a deliberately generous peak ceiling;
+    // it does not claim subjective sound quality or hardware performance.
+    const double stressRates[] = {32000.0, 44100.0, 48000.0, 96000.0};
+    const int stressBlocks[] = {1, 16, 64, 127, 256, 511};
+    for (double rate : stressRates)
+    {
+        plugin.set(kMaster, 6.0f);
+        plugin.set(kOscALevel, 100.0f);
+        plugin.set(kOscBLevel, 100.0f);
+        plugin.set(kSubLevel, 100.0f);
+        plugin.set(kFmAmount, 100.0f);
+        plugin.set(kFmRatio, 8.0f);
+        plugin.set(kAttack, 5000.0f);
+        plugin.set(kDecay, 5000.0f);
+        plugin.set(kSustain, 100.0f);
+        plugin.set(kRelease, 5000.0f);
+        plugin.set(kFilterACutoff, static_cast<float>(std::min(18000.0, rate * 0.4)));
+        plugin.set(kFilterAResonance, 100.0f);
+        plugin.set(kFilterBMode, 1.0f);
+        plugin.set(kFilterBCutoff, static_cast<float>(std::min(18000.0, rate * 0.4)));
+        plugin.set(kFilterBResonance, 100.0f);
+        plugin.set(kDrive, 100.0f);
+        plugin.set(kDriveCharacter, 1.0f);
+        plugin.prepare(rate, 512);
+        const mpc::MidiEvent stressNote = mpc::MidiEvent::noteOn(10, 48, 127);
+        for (int frames : stressBlocks)
+        {
+            float stressLeft[512] = {};
+            float stressRight[512] = {};
+            float* stressOutputs[2] = {stressLeft, stressRight};
+            mpc::ProcessContext stressContext;
+            stressContext.outputs = stressOutputs;
+            stressContext.numOutputs = 2;
+            stressContext.numFrames = frames;
+            stressContext.midi = frames == 1 ? &stressNote : nullptr;
+            stressContext.numMidiEvents = frames == 1 ? 1 : 0;
+            stressContext.sampleRate = rate;
+            plugin.process(stressContext);
+            for (int n = 0; n < frames; ++n)
+            {
+                if (!std::isfinite(stressLeft[n]) || !std::isfinite(stressRight[n]) ||
+                    std::abs(stressLeft[n]) > 8.0f || std::abs(stressRight[n]) > 8.0f)
+                {
+                    std::fprintf(stderr, "non-finite or unbounded output at rate=%g frames=%d sample=%d L=%g R=%g\\n",
+                                 rate, frames, n, stressLeft[n], stressRight[n]);
+                    return 21;
+                }
+            }
+        }
+    }
+
     std::puts("Plugin MIDI integration: sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing, CC123-under-sustain, variable block sizes, block-end events and same-sample ordering PASS");
     return 0;
 }
