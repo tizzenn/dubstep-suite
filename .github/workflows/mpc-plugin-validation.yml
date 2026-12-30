@@ -68,6 +68,10 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Werror -Impc-plugin-builder-sdk/framework tests/midi_voice_test.cpp -o /tmp/dubstep-midi-voice-test
           /tmp/dubstep-midi-voice-test
 
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror -Impc-plugin-builder-sdk/framework tests/midi_voice_test.cpp -o /tmp/dubstep-midi-voice-test
+          /tmp/dubstep-midi-voice-test
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
