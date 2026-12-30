@@ -248,6 +248,29 @@ int main()
     renderBlock(plugin, &sustainedPedalUp, 1);
     if (renderBlock(plugin, nullptr, 0) > 1.0e-5) return 16;
 
+    // Malformed contexts must not dereference absent output or MIDI buffers.
+    plugin.reset();
+    mpc::ProcessContext missingOutputs;
+    missingOutputs.outputs = nullptr;
+    missingOutputs.numOutputs = 2;
+    missingOutputs.numFrames = 128;
+    missingOutputs.sampleRate = 44100.0;
+    plugin.process(missingOutputs);
+
+    float guardedLeft[128] = {};
+    float guardedRight[128] = {};
+    float* guardedOutputs[2] = {guardedLeft, guardedRight};
+    mpc::ProcessContext missingMidi;
+    missingMidi.outputs = guardedOutputs;
+    missingMidi.numOutputs = 2;
+    missingMidi.numFrames = 128;
+    missingMidi.midi = nullptr;
+    missingMidi.numMidiEvents = 1;
+    missingMidi.sampleRate = 44100.0;
+    plugin.process(missingMidi);
+    if (rms(guardedLeft, 128) > 1.0e-8 || rms(guardedRight, 128) > 1.0e-8)
+        return 17;
+
     std::puts("Plugin MIDI integration: sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing and CC123-under-sustain PASS");
     return 0;
 }
