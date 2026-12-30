@@ -1,6 +1,6 @@
 # MVP parameter contract
 
-This is the proposed final parameter map for the Bass Core instrument. It is a design target, not a claim that every control or DSP module already exists. The current executable prototype uses a smaller, temporary 27-parameter contract (listed below); it is not yet frozen for public project compatibility. Before the first public release, reconcile the implementation with the final map and then keep every released ID and index stable.
+This is the proposed final parameter map for the Bass Core instrument. It is a design target, not a claim that every control or DSP module already exists. The current executable prototype uses a smaller, temporary 36-parameter contract (listed below); it is not yet frozen for public project compatibility. Before the first public release, reconcile the implementation with the final map and then keep every released ID and index stable.
 
 ## Compatibility rules
 
@@ -51,6 +51,7 @@ The current four-voice prototype exposes these real controls, all with audible D
 | 32 | `filter_b_cutoff` | B Cutoff | Filter B cutoff |
 | 33 | `filter_b_res` | B Res | Filter B resonance |
 | 34 | `bend_range` | Bend Range | Standard MIDI pitch-bend range |
+| 35 | `drive` | Drive | ADAA tanh saturation on oscillators A/B; sub is added after this stage |
 
 This prototype order is deliberately distinct from the final target table below. Do not copy the final target indices into code until the complete parameter migration is planned and tested.
 
