@@ -155,6 +155,18 @@ int main()
     configure(plugin);
     plugin.reset();
 
+    // Negative plugin-level offsets clamp to the start of the current block.
+    plugin.reset();
+    const mpc::MidiEvent negativeOffsetNote = mpc::MidiEvent::noteOn(0, 60, 110, -12);
+    if (renderBlock(plugin, &negativeOffsetNote, 1, 128) < 1.0e-3) return 41;
+
+    // An event beyond this block is deferred to its boundary, then rendered
+    // at the start of the next callback rather than discarded.
+    plugin.reset();
+    const mpc::MidiEvent beyondBlockNote = mpc::MidiEvent::noteOn(0, 60, 110, 140);
+    if (renderBlock(plugin, &beyondBlockNote, 1, 128) > 1.0e-8) return 42;
+    if (renderBlock(plugin, nullptr, 0, 128) < 1.0e-3) return 43;
+
     // A MIDI event at sample 64 must not start the voice in the first half.
     const mpc::MidiEvent offsetNote = mpc::MidiEvent::noteOn(0, 60, 110, 64);
     float left[128] = {};
