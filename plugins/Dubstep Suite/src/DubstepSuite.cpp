@@ -233,6 +233,16 @@ public:
 
     void process(mpc::ProcessContext& ctx) override
     {
+        // Reject malformed host contexts before dereferencing output buffers.
+        // Zero-frame MIDI-only callbacks remain valid for event dispatch.
+        if (ctx.numFrames < 0)
+            return;
+        if (ctx.numFrames > 0 &&
+            (ctx.outputs == nullptr || ctx.numOutputs <= 0 || ctx.outputs[0] == nullptr))
+            return;
+        if (ctx.numMidiEvents < 0 || (ctx.numMidiEvents > 0 && ctx.midi == nullptr))
+            ctx.numMidiEvents = 0;
+
         // Snapshot host parameters once per block. Static filter coefficients
         // are cached; LFO-driven cutoff updates run at 1/16 sample control rate.
         // The audio callback never allocates.
