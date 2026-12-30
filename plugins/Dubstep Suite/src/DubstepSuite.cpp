@@ -233,6 +233,14 @@ public:
 
     void process(mpc::ProcessContext& ctx) override
     {
+        // Guard malformed host contexts before dereferencing output buffers.
+        // Zero-frame MIDI-only callbacks are still allowed to dispatch events.
+        if (ctx.numFrames < 0)
+            return;
+        if (ctx.numFrames > 0 &&
+            (ctx.outputs == nullptr || ctx.numOutputs <= 0 || ctx.outputs[0] == nullptr))
+            return;
+
         // Snapshot host parameters once per block. Static filter coefficients
         // are cached; LFO-driven cutoff updates run at 1/16 sample control rate.
         // The audio callback never allocates.
@@ -422,7 +430,9 @@ public:
         // Split rendering at MIDI event offsets for sample-accurate note and
         // expression changes. Events are supplied sorted by the MPC host.
         int pos = 0;
-        for (int e = 0; e < ctx.numMidiEvents; ++e)
+        const int midiEventCount = ctx.midi != nullptr
+            ? std::max(0, ctx.numMidiEvents) : 0;
+        for (int e = 0; e < midiEventCount; ++e)
         {
             const mpc::MidiEvent& event = ctx.midi[e];
             const int offset = mpc::clamp(event.sampleOffset, pos, ctx.numFrames);
