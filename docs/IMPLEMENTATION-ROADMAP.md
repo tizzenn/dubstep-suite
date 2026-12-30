@@ -4,17 +4,17 @@ This roadmap turns the approved Dubstep Suite design into small, testable milest
 
 ## Current baseline — evolving MPC instrument prototype
 
-**Verified core:** dual wavetable oscillators, dedicated sub, dual filters, one global LFO with host-tempo/PPQ sync, first phase-modulation/FM path, seven factory programs and the 29-parameter/UI contract passed run 137 (commit `ea9f01e21779959535ba55506f0a0e7a7a22fea7`). The high-note spectral regression and full ARM/package validation also passed in run 117, commit `a2f98dd6812545ff625f6d5d1f8b09a22e362d70`.
+**Verified core:** dual wavetable oscillators, dedicated sub, dual filters, one tempo-synchronised LFO, first phase-modulation/FM path, seven factory programs and the 29-parameter/UI contract passed run 137 (commit `ea9f01e21779959535ba55506f0a0e7a7a22fea7`). A second independent LFO with pitch/Filter B/B Morph destinations and a 35-parameter UI is now implemented in the branch and awaiting CI verification. The high-note spectral regression and full ARM/package validation also passed in run 117, commit `a2f98dd6812545ff625f6d5d1f8b09a22e362d70`.
 
 The current plugin contains:
 - Four MIDI voices; two independent band-limited wavetable oscillators plus a sine/triangle sub per voice.
 - Four waveform families and ten mip levels per table; shared bank built in `prepare()`.
 - Per-voice ADSR and two independently configurable SDK SVF stages (filter B bypass).
-- One global wavetable LFO with four shapes and Filter A / Filter B / A Morph / B Morph destinations.
+- Two independent wavetable LFOs with four shapes and independent free-rate or host-tempo/PPQ sync; LFO1 targets Filter A/Filter B/A Morph/B Morph, while LFO2 targets Pitch/Filter B/B Morph.
 - Smoothed source levels, master gain, table morph and polyphony gain; constant-power voice-count compensation with a 10 ms transition and a soft safety stage.
 - Sample-offset MIDI note events, sustain, all-notes-off and pitch bend.
-- Seven factory programs and 29 working parameters across PLAY/OSC/MOTION/FILTER/AMP pages.
-- CI checks for wavetable/LFO/phase-mod DSP, parameter/program/UI mapping, MPE disabled, audio WAV sanity, isolated A/B/sub, filter B, LFO destinations, FM on/off comparison, host simulator and package validation. Tempo-sync validation is being added for the current branch revision.
+- Seven factory programs and 35 working parameters across PLAY/OSC/MOTION/LFO 2/FILTER/AMP pages.
+- CI checks for wavetable/LFO/phase-mod DSP, parameter/program/UI mapping, MPE disabled, audio WAV sanity, isolated A/B/sub, filter B, LFO destinations, FM on/off comparison, host simulator and package validation. The second LFO's pitch/filter/morph routing and 35-parameter contract are being validated in the newest CI revision.
 
 Earlier verified baseline: GitHub Actions run 88, commit `a9f3e4de42ea5849ada73e6ff01a27ae328cbace`. The FM integration, high-note spectral regression and 27-parameter contract passed run 117, commit `a2f98dd6812545ff625f6d5d1f8b09a22e362d70`. Host-tempo/PPQ LFO sync and the expanded 29-parameter contract passed run 137, commit `ea9f01e21779959535ba55506f0a0e7a7a22fea7`. Do not treat queued or in-progress Actions runs as fully passing.
 
@@ -54,7 +54,7 @@ Exit criteria: pitch accuracy, DC, phase continuity, table interpolation, high-n
 
 ## Stage 2 — FM and modulation
 
-**Progress:** one global wavetable LFO is implemented with sine/triangle/saw/square shapes, 0.05–20 Hz free rate or host-tempo/PPQ sync, nine rhythmic divisions and five destinations: Off, Filter A, Filter B, A Morph and B Morph. A first phase-modulation path is integrated: a dedicated sine modulator, 0.25–8.0x ratio, smoothed amount, capped index and modulation-aware mip selection. CI includes helper tests and an FM-off/FM-on host-render comparison. Full spectral qualification, operator feedback, a second LFO and robust PPQ behaviour across transport stop/seek/loop transitions remain future work.
+**Progress:** two independent wavetable LFOs are implemented with sine/triangle/saw/square shapes, 0.05–20 Hz free rate or host-tempo/PPQ sync and nine rhythmic divisions. LFO1 targets Off/Filter A/Filter B/A Morph/B Morph; LFO2 targets Off/Pitch/Filter B/B Morph. A first phase-modulation path is integrated: a dedicated sine modulator, 0.25–8.0x ratio, smoothed amount, capped index and modulation-aware mip selection. CI includes helper tests and an FM-off/FM-on host-render comparison. Full spectral qualification, operator feedback, a second LFO and robust PPQ behaviour across transport stop/seek/loop transitions remain future work.
 
 - Add a defined FM topology (operator roles, ratio convention, feedback limits and modulation index).
 - Prefer phase modulation or a carefully band-limited frequency-modulation implementation with documented behaviour.
