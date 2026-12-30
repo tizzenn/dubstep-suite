@@ -248,6 +248,68 @@ int main()
     renderBlock(plugin, &sustainedPedalUp, 1);
     if (renderBlock(plugin, nullptr, 0) > 1.0e-5) return 16;
 
+    // Malformed contexts must not dereference absent output or MIDI buffers.
+    plugin.reset();
+    mpc::ProcessContext missingOutputs;
+    missingOutputs.outputs = nullptr;
+    missingOutputs.numOutputs = 2;
+    missingOutputs.numFrames = 128;
+    missingOutputs.sampleRate = 44100.0;
+    plugin.process(missingOutputs);
+
+    float guardedLeft[128] = {};
+    float guardedRight[128] = {};
+    float* guardedOutputs[2] = {guardedLeft, guardedRight};
+    mpc::ProcessContext missingMidi;
+    missingMidi.outputs = guardedOutputs;
+    missingMidi.numOutputs = 2;
+    missingMidi.numFrames = 128;
+    missingMidi.midi = nullptr;
+    missingMidi.numMidiEvents = 1;
+    missingMidi.sampleRate = 44100.0;
+    plugin.process(missingMidi);
+    if (rms(guardedLeft, 128) > 1.0e-8 || rms(guardedRight, 128) > 1.0e-8)
+        return 17;
+
+    // A null secondary output is tolerated; the primary channel must still render.
+    plugin.reset();
+    float monoLeft[128] = {};
+    float* monoOutputs[2] = {monoLeft, nullptr};
+    const mpc::MidiEvent monoNote = mpc::MidiEvent::noteOn(7, 60, 110);
+    mpc::ProcessContext monoContext;
+    monoContext.outputs = monoOutputs;
+    monoContext.numOutputs = 2;
+    monoContext.numFrames = 128;
+    monoContext.midi = &monoNote;
+    monoContext.numMidiEvents = 1;
+    monoContext.sampleRate = 44100.0;
+    plugin.process(monoContext);
+    if (rms(monoLeft, 128) < 1.0e-3) return 18;
+
+    // A missing primary output must return safely without writing to channel 1.
+    plugin.reset();
+    float unusedRight[128] = {};
+    float* invalidOutputs[2] = {nullptr, unusedRight};
+    mpc::ProcessContext invalidOutputContext;
+    invalidOutputContext.outputs = invalidOutputs;
+    invalidOutputContext.numOutputs = 2;
+    invalidOutputContext.numFrames = 128;
+    invalidOutputContext.sampleRate = 44100.0;
+    plugin.process(invalidOutputContext);
+    if (rms(unusedRight, 128) > 1.0e-8) return 19;
+
+    // Zero-frame MIDI-only callbacks still dispatch events for the next audio block.
+    plugin.reset();
+    mpc::ProcessContext midiOnlyContext;
+    midiOnlyContext.outputs = nullptr;
+    midiOnlyContext.numOutputs = 0;
+    midiOnlyContext.numFrames = 0;
+    midiOnlyContext.midi = &monoNote;
+    midiOnlyContext.numMidiEvents = 1;
+    midiOnlyContext.sampleRate = 44100.0;
+    plugin.process(midiOnlyContext);
+    if (renderBlock(plugin, nullptr, 0) < 1.0e-3) return 20;
+
     std::puts("Plugin MIDI integration: sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing and CC123-under-sustain PASS");
     return 0;
 }
