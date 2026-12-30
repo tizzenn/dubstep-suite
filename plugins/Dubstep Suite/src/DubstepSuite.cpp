@@ -21,6 +21,7 @@
 #include "../../../dsp/VoiceMix.h"
 #include "../../../dsp/HarmonicLab.h"
 #include "../../../dsp/ChannelBend.h"
+#include "../../../dsp/VoiceSelection.h"
 
 namespace {
 
@@ -690,16 +691,10 @@ private:
             // this avoids the SDK allocator's single global sustain state.
             if (sustainDown_[channel])
             {
-                for (int i = 0; i < kNumVoices; ++i)
-                {
-                    const auto& slot = allocator_.slot(i);
-                    if (slot.active && slot.held && slot.note == event.note() &&
-                        slot.channel == channel && !deferredNoteOff_[i])
-                    {
-                        deferredNoteOff_[i] = true;
-                        break;
-                    }
-                }
+                const int candidate = dubstep::oldestHeldVoiceForNote(
+                    allocator_, event.note(), channel, deferredNoteOff_);
+                if (candidate >= 0)
+                    deferredNoteOff_[candidate] = true;
             }
             else
             {
