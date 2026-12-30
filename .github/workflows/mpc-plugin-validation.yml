@@ -121,10 +121,13 @@ jobs:
           python ../tests/analyze_host_render.py "../plugins/Dubstep Suite/build/lfo-morph.wav"
           python ../tests/analyze_host_render.py "../plugins/Dubstep Suite/build/lfo-sync.wav"
           python ../tests/analyze_lfo_sync.py "../plugins/Dubstep Suite/build/lfo-free-rate.wav" "../plugins/Dubstep Suite/build/lfo-sync.wav"
+          .sdk-tools/host_sim "$native_plugin" render --seconds 2.0 --bpm 140 --set "A Level=100" --set "B Level=0" --set "Sub Level=0" --set "LFO 2 Rate=0.1" --set "LFO 2 Depth=60" --set "LFO 2 Shape=Triangle" --set "LFO 2 Target=Off" --set "LFO 2 Sync=On" --set "LFO 2 Division=1/16" --notes "0.1:48:100:1.0" --out "../plugins/Dubstep Suite/build/lfo2-pitch-off.wav"
           .sdk-tools/host_sim "$native_plugin" render --seconds 2.0 --bpm 140 --set "A Level=100" --set "B Level=0" --set "Sub Level=0" --set "LFO 2 Rate=0.1" --set "LFO 2 Depth=60" --set "LFO 2 Shape=Triangle" --set "LFO 2 Target=Pitch" --set "LFO 2 Sync=On" --set "LFO 2 Division=1/16" --notes "0.1:48:100:1.0" --out "../plugins/Dubstep Suite/build/lfo2-pitch.wav"
           .sdk-tools/host_sim "$native_plugin" render --seconds 1.5 --set "A Level=100" --set "B Level=0" --set "Sub Level=0" --set "B Mode=LP" --set "LFO 2 Rate=3.0" --set "LFO 2 Depth=65" --set "LFO 2 Shape=Saw" --set "LFO 2 Target=Filter B" --notes "0.1:48:100:0.8" --out "../plugins/Dubstep Suite/build/lfo2-filterb.wav"
           .sdk-tools/host_sim "$native_plugin" render --seconds 1.5 --set "A Level=0" --set "B Level=70" --set "Sub Level=0" --set "LFO 2 Rate=2.0" --set "LFO 2 Depth=50" --set "LFO 2 Shape=Square" --set "LFO 2 Target=B Morph" --notes "0.1:48:100:0.8" --out "../plugins/Dubstep Suite/build/lfo2-morph.wav"
+          python ../tests/analyze_host_render.py "../plugins/Dubstep Suite/build/lfo2-pitch-off.wav"
           python ../tests/analyze_host_render.py "../plugins/Dubstep Suite/build/lfo2-pitch.wav"
+          python ../tests/compare_host_renders.py "../plugins/Dubstep Suite/build/lfo2-pitch-off.wav" "../plugins/Dubstep Suite/build/lfo2-pitch.wav"
           python ../tests/analyze_host_render.py "../plugins/Dubstep Suite/build/lfo2-filterb.wav"
           python ../tests/analyze_host_render.py "../plugins/Dubstep Suite/build/lfo2-morph.wav"
 
