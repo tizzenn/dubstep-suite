@@ -2,21 +2,23 @@
 
 This roadmap turns the approved Dubstep Suite design into small, testable milestones. It deliberately separates a successful SDK build from proof of sound quality or device performance.
 
-## Current baseline — host integration smoke test
+## Current baseline — evolving MPC instrument prototype
 
-**Status: CI green on 2026-12-30.**
+**Verified core:** dual wavetable oscillators, dedicated sub, dual filters, seven factory programs and the 25-parameter contract have passed CI, including isolated A/B/sub renders and filter-B processing. The newly integrated LFO destinations are undergoing the expanded CI workflow.
 
-The current plugin is a four-voice integration shell using SDK 1.2 primitives:
-- PolyBLEP oscillator with Sine/Triangle/Saw/Square.
-- Per-voice ADSR and SVF.
-- Voice allocation, note on/off, sustain, all-notes-off and pitch bend.
-- Smoothed master gain.
-- Three factory programs.
-- Native host simulator, ARM32 and ARM64 package builds.
+The current plugin contains:
+- Four MIDI voices; two independent band-limited wavetable oscillators plus a sine/triangle sub per voice.
+- Four waveform families and ten mip levels per table; shared bank built in `prepare()`.
+- Per-voice ADSR and two independently configurable SDK SVF stages (filter B bypass).
+- One global wavetable LFO with four shapes and Filter A / Filter B / A Morph / B Morph destinations.
+- Smoothed source levels, master gain and table morph; polyphony-normalised output with a soft safety stage.
+- Sample-offset MIDI note events, sustain, all-notes-off and pitch bend.
+- Seven factory programs and 25 working parameters across PLAY/OSC/MOTION/FILTER/AMP pages.
+- CI checks for DSP, parameter/program/UI mapping, MPE disabled, audio WAV sanity, isolated A/B/sub, filter B, host simulator and package validation.
 
-Latest verified host-integration run: GitHub Actions run 31, commit `1906b5e5859eaa05c12a3d677e63a3d985bd4cb1`. Native build, ARM32, ARM64, host simulator (19/19 checks) and package validator (0 errors, 0 warnings) passed. This run includes the first integration of the custom wavetable oscillator.
+Latest fully verified dual-filter run: GitHub Actions run 72, commit `88a4e0f9abaafc0bbecc2bc8a5217dea6fbfae3d`. Native, ARM32 and ARM64 builds, host simulator, parameter/program/UI checks, A/B/sub renders, filter-B render and package validator all passed.
 
-This baseline is **not** the bass engine MVP. It has not been installed or tested on a physical MPC Live II, and the desktop simulator timing number is not an ARM32 performance measurement.
+This remains a prototype, not the finished Bass Engine MVP. It has not been installed or tested on a physical MPC Live II, and desktop simulator timing is not an ARM32 performance measurement.
 
 ## Stage 0 — harden the host shell
 
