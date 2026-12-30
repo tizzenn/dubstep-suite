@@ -130,6 +130,25 @@ for name in ("Master", "A Level", "B Level", "Sub Level", "Attack", "Decay", "Su
 if widgets["B Mode"].get("widget") != "knob" or widgets["B Mode"].get("overlay") != "menu":
     raise SystemExit("FAIL: five-choice B Mode must use a menu knob")
 
+# Keep the visual control type consistent with the number of discrete choices.
+# MPC SDK guidance: 2–4 choices use labelled segments; 5+ use a menu overlay.
+for param in params:
+    name = param.get("name")
+    choices = param.get("choices") or []
+    control = widgets[name]
+    if len(choices) >= 5:
+        if control.get("widget") != "knob" or control.get("overlay") != "menu":
+            raise SystemExit(f"FAIL: {name} has {len(choices)} choices and must use a menu knob")
+    elif 2 <= len(choices) <= 4:
+        if control.get("widget") != "switch":
+            raise SystemExit(f"FAIL: {name} has {len(choices)} choices and must use labelled segments")
+
+# The first four controls are the main performance block and must be directly
+# adjustable, not discrete switches.
+first_group = pages[0]["controls"][:4]
+if any(item.get("widget") not in ("knob", "fader") for item in first_group):
+    raise SystemExit("FAIL: first Q-Link row must use continuous knobs/faders")
+
 print(
     f"PASS: SDK reports {len(params)} ordered parameters, "
     f"{len(programs)} complete factory programs, all {len(ui_names)} UI mappings, "
