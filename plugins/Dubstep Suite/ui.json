@@ -9,27 +9,27 @@
           "param": "Master",
           "widget": "fader"
         },
-        "empty",
-        "empty",
-        "empty",
         {
           "param": "A Level",
           "widget": "fader"
         },
         "empty",
         "empty",
-        "empty",
         {
           "param": "B Level",
           "widget": "fader"
         },
-        "empty",
-        "empty",
-        "empty",
         {
           "param": "Sub Level",
           "widget": "fader"
         },
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
         "empty",
         "empty",
         "empty"
@@ -125,30 +125,30 @@
           "widget": "fader"
         },
         {
-          "param": "Bend Range",
-          "widget": "knob",
-          "overlay": "menu"
-        },
-        "empty",
-        "empty",
-        {
           "param": "Decay",
           "widget": "fader"
         },
-        "empty",
         "empty",
         "empty",
         {
           "param": "Sustain",
           "widget": "fader"
         },
-        "empty",
-        "empty",
-        "empty",
         {
           "param": "Release",
           "widget": "fader"
         },
+        "empty",
+        "empty",
+        {
+          "param": "Bend Range",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        "empty",
+        "empty",
+        "empty",
+        "empty",
         "empty",
         "empty",
         "empty"
@@ -234,39 +234,39 @@
           "widget": "knob"
         },
         {
-          "param": "Space",
+          "param": "Bite",
           "widget": "knob"
         },
-        "empty",
-        "empty",
         {
-          "param": "Bite",
+          "param": "Motion",
+          "widget": "knob"
+        },
+        {
+          "param": "Growl",
+          "widget": "knob"
+        },
+        {
+          "param": "Space",
           "widget": "knob"
         },
         {
           "param": "Grit",
           "widget": "knob"
         },
-        "empty",
-        "empty",
-        {
-          "param": "Motion",
-          "widget": "knob"
-        },
         {
           "param": "Sub",
-          "widget": "knob"
-        },
-        "empty",
-        "empty",
-        {
-          "param": "Growl",
           "widget": "knob"
         },
         {
           "param": "Shape",
           "widget": "knob"
         },
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
         "empty",
         "empty"
       ]
