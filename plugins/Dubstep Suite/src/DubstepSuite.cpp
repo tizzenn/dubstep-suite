@@ -88,8 +88,12 @@ public:
         // Factory programs are used for this prototype. Do not also add the
         // SDK's external presets/presets.json until one source is selected.
         addProgram("Init", {-6, 2, 0, 100, 1, 0, 0, 0, -1, 35, 5, 200, 70, 300, 4000, 20, 0, 2});
-        addProgram("Soft", {-8, 0, 0, 80, 1, 0, 0, 0, -1, 30, 10, 500, 80, 600, 1800, 15, 0, 2});
-        addProgram("Bite", {-8, 3, 0, 100, 2, -1, 45, 0, -1, 25, 1, 120, 0, 150, 6500, 35, 1, 2});
+        addProgram("Deep Sub", {-6, 0, 0, 65, 1, 0, 10, 0, -1, 90, 8, 350, 85, 500, 180, 25, 0, 2});
+        addProgram("Classic Saw", {-6, 2, 0, 100, 2, 0, 22, 0, -1, 40, 4, 180, 65, 240, 2200, 25, 0, 2});
+        addProgram("Brostep Bite", {-8, 2, 0, 100, 3, 1, 55, 0, -1, 35, 1, 130, 0, 180, 7200, 42, 1, 2});
+        addProgram("Riddim Core", {-8, 3, 0, 100, 2, 0, 42, 0, -1, 45, 1, 95, 0, 140, 1100, 48, 1, 2});
+        addProgram("Melodic Lead", {-8, 1, 0, 80, 0, 1, 35, 0, -1, 20, 18, 450, 60, 650, 5200, 12, 0, 2});
+        addProgram("Soft Pad", {-10, 1, 0, 65, 0, 1, 35, 0, -1, 20, 35, 800, 75, 1200, 3500, 8, 0, 2});
     }
 
     void prepare(double sampleRate, int /*maxBlockSize*/) override
