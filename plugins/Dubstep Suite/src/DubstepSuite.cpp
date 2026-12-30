@@ -113,7 +113,7 @@ public:
         // "name" is what the MPC shows: keep it short (about 12 characters).
         // -------------------------------------------------------------------
         addParam(mpc::floatParam("volume",  "Volume",   -40.0f, 6.0f, -6.0f, "dB", 1));
-        addParam(mpc::choiceParam("wave",   "Waveform", {"Sine", "Saw", "Square"}, 1));
+        addParam(mpc::choiceParam("wave",   "Waveform", {"Sine", "Triangle", "Saw", "Square"}, 2));
         addParam(mpc::logParam  ("attack",  "Attack",   1.0f, 5000.0f, 5.0f, "ms", 0));
         addParam(mpc::logParam  ("decay",   "Decay",    1.0f, 5000.0f, 200.0f, "ms", 0));
         addParam(mpc::floatParam("sustain", "Sustain",  0.0f, 100.0f, 70.0f, "%", 0));
@@ -122,9 +122,9 @@ public:
 
         // Optional built-in presets (plain values, in parameter order).
         // HOW TO: add more addProgram() lines to ship presets with the plugin.
-        addProgram("Init",  {-6, 1, 5, 200, 70, 300, 4000});
+        addProgram("Init",  {-6, 2, 5, 200, 70, 300, 4000});
         addProgram("Pad",   {-8, 0, 400, 1000, 80, 900, 1200});
-        addProgram("Pluck", {-6, 1, 1, 120, 0, 150, 6000});
+        addProgram("Pluck", {-6, 2, 1, 120, 0, 150, 6000});
     }
 
     // Called once before audio starts and whenever the sample rate changes.
