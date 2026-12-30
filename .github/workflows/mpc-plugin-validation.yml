@@ -195,6 +195,25 @@ jobs:
           python ../tests/analyze_host_render.py "../plugins/Dubstep Suite/build/harmonic-on.wav"
           python ../tests/compare_host_renders.py "../plugins/Dubstep Suite/build/harmonic-off.wav" "../plugins/Dubstep Suite/build/harmonic-on.wav"
 
+      - name: Render MPC touch UI preview and reject layout warnings
+        working-directory: mpc-plugin-builder-sdk
+        run: |
+          python3 -m pip install Pillow
+          mkdir -p "$RUNNER_TEMP/dubstep-suite-ui-preview"
+          python tools/preview_ui.py "$GITHUB_WORKSPACE/plugins/Dubstep Suite" --out "$RUNNER_TEMP/dubstep-suite-ui-preview" 2>&1 | tee "$RUNNER_TEMP/dubstep-suite-ui-preview.log"
+          grep -Eq '^0 problems
+        working-directory: mpc-plugin-builder-sdk
+        run: python tools/validate.py "../plugins/Dubstep Suite"
+ "$RUNNER_TEMP/dubstep-suite-ui-preview.log"
+
+      - name: Upload MPC touch UI preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: dubstep-suite-mpc-ui-preview
+          path: ${{ runner.temp }}/dubstep-suite-ui-preview/
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Validate complete plugin package
         working-directory: mpc-plugin-builder-sdk
         run: python tools/validate.py "../plugins/Dubstep Suite"
