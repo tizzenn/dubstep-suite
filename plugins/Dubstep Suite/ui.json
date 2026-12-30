@@ -236,46 +236,25 @@
       ]
     },
     {
-      "name": "FM",
+      "name": "TONE",
       "controls": [
         {
           "param": "FM Amount",
           "widget": "knob"
         },
-        "empty",
-        "empty",
-        "empty",
         {
           "param": "FM Ratio",
           "widget": "knob"
         },
-        "empty",
-        "empty",
-        "empty",
-        "empty",
-        "empty",
-        "empty",
-        "empty",
-        "empty",
-        "empty",
-        "empty",
-        "empty"
-      ]
-    },
-    {
-      "name": "HARMONIC",
-      "controls": [
         {
           "param": "Drive",
           "widget": "knob"
         },
-        "empty",
-        "empty",
-        "empty",
         {
-          "param": "Drive Char",
+          "param": "Drive Character",
           "widget": "switch"
         },
+        "empty",
         "empty",
         "empty",
         "empty",
