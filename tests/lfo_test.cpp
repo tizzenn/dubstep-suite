@@ -47,6 +47,13 @@ int main()
     lfo.setRate(7.5f);
     if (std::fabs(lfo.phase() - phaseBeforeRateChange) > 1.0e-7f) return 5;
 
+    lfo.syncPhase(3.25, 1.0); // one cycle per quarter note
+    if (std::fabs(lfo.phase() - 0.25f) > 1.0e-6f) return 8;
+    lfo.syncPhase(4.5, 0.5); // one cycle per two quarter notes
+    if (std::fabs(lfo.phase() - 0.25f) > 1.0e-6f) return 9;
+    lfo.syncPhase(-0.25, 1.0);
+    if (std::fabs(lfo.phase() - 0.75f) > 1.0e-6f) return 10;
+
     for (int shape = 0; shape < 4; ++shape)
     {
         lfo.setShape(shape);
@@ -61,6 +68,6 @@ int main()
         if (shapePeak < 0.95f) return 7;
     }
 
-    std::puts("LFO tests: 1/2 Hz phase advance, phase continuity, four shapes and finite bounds PASS");
+    std::puts("LFO tests: free-rate phase advance, PPQ sync, phase continuity, four shapes and finite bounds PASS");
     return 0;
 }
