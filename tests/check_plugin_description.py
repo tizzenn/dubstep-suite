@@ -151,8 +151,9 @@ expected_layout = {
         empty_column, empty_column,
     ],
     "TONE": [
-        ["FM Amount", "FM Ratio", "Drive", "Drive Char"],
-        empty_column, empty_column, empty_column,
+        ["FM Amount", "FM Ratio", "empty", "empty"],
+        ["Drive", "Drive Char", "empty", "empty"],
+        empty_column, empty_column,
     ],
 }
 if [page["name"] for page in pages] != list(expected_layout):
