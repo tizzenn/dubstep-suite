@@ -2,7 +2,9 @@
 
 This is the first host-integration smoke-test instrument for Akai MPC standalone hardware. It is intentionally small: four MIDI voices, the SDK's band-limited PolyBLEP oscillator, an ADSR amplitude envelope, a state-variable filter and smoothed master gain. It handles sample-offset note events, pitch bend, sustain pedal and all-notes-off.
 
-It is **not** the Dubstep Suite MVP and does not yet contain the planned wavetable/FM bass engine, harmonic lab, modulation system, production tools or learning modes.
+**CI status:** the pinned SDK 1.2 native build, ARM32 build, ARM64 build, host simulator (19/19 checks) and complete package validator (0 errors, 0 warnings) passed on 2026-12-30. See [DSP implementation roadmap](../../docs/IMPLEMENTATION-ROADMAP.md) for the exact run and remaining gates.
+
+This is **not** the Dubstep Suite MVP. It does not yet contain the planned custom wavetable/FM bass engine, harmonic lab, modulation system, production tools or learning modes. CI success proves build/package and generic host-simulator behaviour, not physical MPC compatibility, sound quality or ARM32 real-time performance.
 
 ## Target and decisions
 
