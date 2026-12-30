@@ -294,6 +294,8 @@ private:
     {
         float* outL = ctx.outputs[0];
         float* outR = ctx.numOutputs > 1 ? ctx.outputs[1] : nullptr;
+        const int activeVoices = std::max(1, allocator_.numActive());
+        const float polyGain = 0.25f / static_cast<float>(activeVoices);
         for (int i = start; i < end; ++i)
         {
             const float levelA = oscALevel_.process();
@@ -317,8 +319,9 @@ private:
                     allocator_.voiceFinished(v);
             }
 
-            // Conservative headroom for four simultaneous voices.
-            const float output = sum * 0.35f * master_.process();
+            // Normalise polyphony and keep a final smooth safety stage for
+            // resonant filters and the three-source oscillator mix.
+            const float output = mpc::dsp::fastTanh(sum * polyGain * master_.process());
             outL[i] = output;
             if (outR)
                 outR[i] = output;
