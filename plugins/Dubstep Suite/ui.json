@@ -4,14 +4,16 @@
     {
       "name": "MAIN",
       "controls": [
-        { "param": "Volume", "widget": "fader" },
+        { "param": "Master", "widget": "fader" },
         { "param": "Waveform", "widget": "switch" },
         { "param": "Cutoff", "widget": "knob" },
-        "empty",
+        { "param": "Resonance", "widget": "knob" },
+        { "param": "Filter Mode", "widget": "switch" },
         { "param": "Attack", "widget": "fader" },
         { "param": "Decay", "widget": "fader" },
         { "param": "Sustain", "widget": "fader" },
-        { "param": "Release", "widget": "fader" }
+        { "param": "Release", "widget": "fader" },
+        { "param": "Bend Range", "widget": "knob" }
       ]
     }
   ],
