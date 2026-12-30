@@ -20,6 +20,7 @@
 #include "../../../dsp/PhaseMod.h"
 #include "../../../dsp/VoiceMix.h"
 #include "../../../dsp/HarmonicLab.h"
+#include "../../../dsp/ChannelBend.h"
 
 namespace {
 
@@ -195,6 +196,7 @@ public:
         allocator_.reset();
         for (bool& down : sustainDown_) down = false;
         for (bool& deferred : deferredNoteOff_) deferred = false;
+        for (int& bend : channelPitchBend_) bend = 0;
         lfo_.resetPhase();
         lfo2_.resetPhase();
         lfoAdvance_ = lfo2Advance_ = true;
@@ -453,10 +455,14 @@ private:
     {
         if (index < 0 || index >= kNumVoices || !allocator_.isActive(index))
             return;
-        const float note = static_cast<float>(allocator_.slot(index).note);
-        const float frequencyA = allocator_.noteToHz(note + 12.0f * getInt(kOscAOct) + pitchLfoOffset_);
-        const float frequencyB = allocator_.noteToHz(note + 12.0f * getInt(kOscBOct) + pitchLfoOffset_);
-        const float frequencySub = allocator_.noteToHz(note + 12.0f * getInt(kSubOct) + pitchLfoOffset_);
+        const auto& slot = allocator_.slot(index);
+        const float note = static_cast<float>(slot.note);
+        const int channel = std::max(0, std::min(15, slot.channel));
+        const float bend = dubstep::ChannelBend::semitoneOffset(
+            channelPitchBend_[channel], get(kBendRange));
+        const float frequencyA = allocator_.noteToHz(note + 12.0f * getInt(kOscAOct) + pitchLfoOffset_ + bend);
+        const float frequencyB = allocator_.noteToHz(note + 12.0f * getInt(kOscBOct) + pitchLfoOffset_ + bend);
+        const float frequencySub = allocator_.noteToHz(note + 12.0f * getInt(kSubOct) + pitchLfoOffset_ + bend);
         const float modulatorHz = std::min(static_cast<float>(sampleRate_ * 0.49),
                                            frequencyA * get(kFmRatio));
         const float safeIndex = dubstep::PhaseMod::safeIndexRad(
@@ -710,9 +716,8 @@ private:
         }
         else if (event.isPitchBend())
         {
-            // The SDK allocator exposes one global bend. Per-channel bend is
-            // deliberately not advertised until the engine has channel state.
-            allocator_.setPitchBend(event.pitchBend());
+            // Keep standard MIDI pitch bend isolated to the event channel.
+            channelPitchBend_[channel] = event.pitchBend();
             updateVoiceFrequencies();
         }
     }
@@ -729,6 +734,7 @@ private:
     int cachedFilterBMode_ = -1;
     float cachedBendRange_ = -1.0f;
     bool sustainDown_[16] = {};
+    int channelPitchBend_[16] = {};
     bool deferredNoteOff_[kNumVoices] = {};
     Voice voices_[kNumVoices];
     mpc::dsp::VoiceAllocator<kNumVoices> allocator_;
