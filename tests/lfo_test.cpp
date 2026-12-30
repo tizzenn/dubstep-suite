@@ -13,45 +13,39 @@ int main()
     lfo.setShape(0);
     lfo.resetPhase();
 
-    float previous = lfo.process();
-    int fallingCrossings = 0;
-    double sum = previous;
-    double sumSq = previous * previous;
-    float peak = std::fabs(previous);
-    for (int i = 1; i < 44100; ++i)
+    double sum = 0.0;
+    double sumSq = 0.0;
+    float peak = 0.0f;
+    for (int i = 0; i < 44100; ++i)
     {
         const float value = lfo.process();
-        if (previous > 0.0f && value <= 0.0f) ++fallingCrossings;
         if (!std::isfinite(value) || value < -1.001f || value > 1.001f) return 1;
         sum += value;
         sumSq += value * value;
         peak = std::max(peak, std::fabs(value));
-        previous = value;
     }
     const double mean = sum / 44100.0;
     const double rms = std::sqrt(sumSq / 44100.0);
-    if (fallingCrossings != 1 || std::fabs(mean) > 1.0e-3 || rms < 0.65 || peak < 0.98f)
+    if (std::fabs(mean) > 1.0e-3 || rms < 0.65 || peak < 0.98f ||
+        std::min(lfo.phase(), 1.0f - lfo.phase()) > 1.0e-3f)
     {
-        std::fprintf(stderr, "LFO sine check: crossings=%d mean=%.6f rms=%.6f peak=%.6f\\n",
-                     fallingCrossings, mean, rms, peak);
+        std::fprintf(stderr, "LFO sine check: mean=%.6f rms=%.6f peak=%.6f phase=%.6f\\n",
+                     mean, rms, peak, lfo.phase());
         return 2;
     }
 
+    lfo.resetPhase();
+    for (int i = 0; i < 22050; ++i) lfo.process();
+    if (std::fabs(lfo.phase() - 0.5f) > 1.0e-3f) return 3;
+
     lfo.setRate(2.0f);
     lfo.resetPhase();
-    previous = lfo.process();
-    fallingCrossings = 0;
-    for (int i = 1; i < 44100; ++i)
-    {
-        const float value = lfo.process();
-        if (previous > 0.0f && value <= 0.0f) ++fallingCrossings;
-        previous = value;
-    }
-    if (fallingCrossings != 2) return 3;
+    for (int i = 0; i < 22050; ++i) lfo.process();
+    if (std::min(lfo.phase(), 1.0f - lfo.phase()) > 1.0e-3f) return 4;
 
     const float phaseBeforeRateChange = lfo.phase();
     lfo.setRate(7.5f);
-    if (std::fabs(lfo.phase() - phaseBeforeRateChange) > 1.0e-7f) return 4;
+    if (std::fabs(lfo.phase() - phaseBeforeRateChange) > 1.0e-7f) return 5;
 
     for (int shape = 0; shape < 4; ++shape)
     {
@@ -61,12 +55,12 @@ int main()
         for (int i = 0; i < 6000; ++i)
         {
             const float value = lfo.process();
-            if (!std::isfinite(value) || value < -1.001f || value > 1.001f) return 5;
+            if (!std::isfinite(value) || value < -1.001f || value > 1.001f) return 6;
             shapePeak = std::max(shapePeak, std::fabs(value));
         }
-        if (shapePeak < 0.95f) return 6;
+        if (shapePeak < 0.95f) return 7;
     }
 
-    std::puts("LFO tests: 1/2 Hz rate, phase continuity, four shapes and finite bounds PASS");
+    std::puts("LFO tests: 1/2 Hz phase advance, phase continuity, four shapes and finite bounds PASS");
     return 0;
 }
