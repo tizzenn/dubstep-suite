@@ -73,6 +73,11 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/channel_sustain_test.cpp -o /tmp/dubstep-channel-sustain-test
           /tmp/dubstep-channel-sustain-test
 
+      - name: Test channel-aware MIDI voice lifecycle and controllers
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror -Impc-plugin-builder-sdk/framework tests/midi_lifecycle_test.cpp -o /tmp/dubstep-midi-lifecycle-test
+          /tmp/dubstep-midi-lifecycle-test
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
