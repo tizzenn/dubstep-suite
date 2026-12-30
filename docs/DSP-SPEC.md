@@ -74,3 +74,18 @@ The MPC SDK host contract currently documents 44.1 kHz, float32, non-interleaved
 - Host simulator validation before any device installation.
 
 Reference renders and numerical thresholds will be added with the first implementations.
+
+
+## First independent DSP module (implemented, not yet in the audio path)
+
+`dsp/WavetableOsc.h` now contains an initial fixed-memory wavetable foundation:
+- Four additive waveform families: sine, saw, square and triangle.
+- Ten progressively band-limited mip levels per waveform.
+- Linear table interpolation and crossfade between adjacent safe mip levels.
+- Continuous phase accumulator and phase-modulation input in cycles.
+- Fixed-size storage (approximately 320 KiB per bank); no dynamic allocation in sample processing.
+- Explicit `build()` call intended for plugin preparation, outside the audio callback.
+
+The first standalone regression test is in `tests/wavetable_test.cpp` and runs in CI. It checks finite/bounded output, mip progression, 440 Hz pitch, RMS, phase modulation and suppression of a high-frequency square-wave harmonic that would otherwise alias.
+
+**Important limitations:** this module is not yet connected to `DubstepSuite.cpp`; it is not yet the production oscillator. The current plugin continues to use the SDK PolyBLEP oscillator. The current test is an initial numerical gate, not a complete spectral, listening or ARM32 performance qualification. Add table-position transition, pitch sweep, DC, phase continuity and broader spectral tests before replacing the existing oscillator.
