@@ -574,6 +574,24 @@ private:
 
     void handleMidi(const mpc::MidiEvent& event)
     {
+        // MIDI CC 120 (All Sound Off) is an immediate kill, unlike CC 123
+        // (All Notes Off), which should let the amp envelopes release.
+        if (event.isController() && event.controller() == 120)
+        {
+            for (int i = 0; i < kNumVoices; ++i)
+            {
+                if (!allocator_.isActive(i))
+                    continue;
+                voices_[i].amp.reset();
+                voices_[i].filterA.reset();
+                voices_[i].filterB.reset();
+                voices_[i].harmonics.reset();
+                voices_[i].velocity = 0.0f;
+                allocator_.voiceFinished(i);
+            }
+            return;
+        }
+
         if (event.isNoteOn())
         {
             bool stolen = false;
