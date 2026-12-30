@@ -287,7 +287,6 @@ public:
             lfoSync, ctx.transport.valid, ctx.transport.playing);
         lfo2Advance_ = dubstep::LFO::shouldAdvanceWithTransport(
             lfo2Sync, ctx.transport.valid, ctx.transport.playing);
-        const float cyclesPerQuarter = dubstep::LFO::cyclesPerQuarterForDivision(lfoDivision);
         float effectiveLfoRate = lfoRate;
         if (lfoSync && ctx.transport.valid && ctx.transport.tempoValid && ctx.transport.bpm > 0.0)
         {
@@ -306,7 +305,6 @@ public:
             lfo_.setShape(lfoShape);
             cachedLfoShape_ = lfoShape;
         }
-        const float cyclesPerQuarter2 = dubstep::LFO::cyclesPerQuarterForDivision(lfo2Division);
         float effectiveLfo2Rate = lfo2Rate;
         if (lfo2Sync && ctx.transport.valid && ctx.transport.tempoValid && ctx.transport.bpm > 0.0)
         {
