@@ -489,12 +489,19 @@ private:
     {
         if (event.isNoteOn())
         {
-            const int index = allocator_.noteOn(event.note(), event.velocity());
+            bool stolen = false;
+            const int index = allocator_.noteOn(event.note(), event.velocity(), &stolen);
             Voice& voice = voices_[index];
-            voice.oscA.resetPhase();
-            voice.oscB.resetPhase();
-            voice.subOsc.resetPhase();
-            voice.fmOsc.resetPhase();
+            // A stolen voice may still be audible. Preserve its oscillator
+            // phases so the ADSR's click-free retrigger is not defeated by
+            // an abrupt phase reset. Fresh/free voices start deterministically.
+            if (!stolen)
+            {
+                voice.oscA.resetPhase();
+                voice.oscB.resetPhase();
+                voice.subOsc.resetPhase();
+                voice.fmOsc.resetPhase();
+            }
             updateVoiceFrequency(index);
             voice.amp.noteOn();
             voice.velocity = static_cast<float>(event.velocity()) / 127.0f;
