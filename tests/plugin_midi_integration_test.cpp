@@ -11,17 +11,40 @@
 namespace {
 bool trackHeapAllocations = false;
 std::size_t callbackHeapAllocations = 0;
+std::size_t callbackCAllocations = 0;
 }
+
+// Linker-wrapped C allocation entry points. The replacement C++ new operators
+// call __real_malloc directly, keeping C++ and direct C allocation counts apart.
+extern "C" void* __real_malloc(std::size_t);
+extern "C" void* __real_calloc(std::size_t, std::size_t);
+extern "C" void* __real_realloc(void*, std::size_t);
+extern "C" void* __wrap_malloc(std::size_t size)
+{
+    if (trackHeapAllocations) ++callbackCAllocations;
+    return __real_malloc(size);
+}
+extern "C" void* __wrap_calloc(std::size_t count, std::size_t size)
+{
+    if (trackHeapAllocations) ++callbackCAllocations;
+    return __real_calloc(count, size);
+}
+extern "C" void* __wrap_realloc(void* ptr, std::size_t size)
+{
+    if (trackHeapAllocations) ++callbackCAllocations;
+    return __real_realloc(ptr, size);
+}
+
 void* operator new(std::size_t size)
 {
     if (trackHeapAllocations) ++callbackHeapAllocations;
-    if (void* p = std::malloc(size)) return p;
+    if (void* p = __real_malloc(size)) return p;
     throw std::bad_alloc();
 }
 void* operator new[](std::size_t size)
 {
     if (trackHeapAllocations) ++callbackHeapAllocations;
-    if (void* p = std::malloc(size)) return p;
+    if (void* p = __real_malloc(size)) return p;
     throw std::bad_alloc();
 }
 void operator delete(void* p) noexcept { std::free(p); }
@@ -587,16 +610,17 @@ int main()
     allocationContext.numMidiEvents = 1;
     allocationContext.sampleRate = 44100.0;
     callbackHeapAllocations = 0;
+    callbackCAllocations = 0;
     trackHeapAllocations = true;
     plugin.process(allocationContext);
     trackHeapAllocations = false;
-    if (callbackHeapAllocations != 0)
+    if (callbackHeapAllocations != 0 || callbackCAllocations != 0)
     {
-        std::fprintf(stderr, "plugin audio callback allocated %zu C++ heap block(s)\\n",
-                     callbackHeapAllocations);
+        std::fprintf(stderr, "plugin audio callback allocated %zu C++ and %zu direct C heap block(s)\\n",
+                     callbackHeapAllocations, callbackCAllocations);
         return 22;
     }
 
-    std::puts("Plugin MIDI integration: sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing, CC123-under-sustain, variable block sizes, block-end events, SDK adapter offset clamping and same-sample ordering PASS");
+    std::puts("Plugin MIDI integration: C++ and C heap allocation guard, sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing, CC123-under-sustain, variable block sizes, block-end events, SDK adapter offset clamping and same-sample ordering PASS");
     return 0;
 }
