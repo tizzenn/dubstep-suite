@@ -54,7 +54,7 @@ Exit criteria: pitch accuracy, DC, phase continuity, table interpolation, high-n
 
 ## Stage 2 — FM and modulation
 
-**Progress:** one global wavetable LFO is now implemented and tested independently. It has sine/triangle/saw/square shapes, 0.05–20 Hz free rate and five destinations: Off, Filter A, Filter B, A Morph and B Morph. Filter modulation updates at 1/16-sample control rate; table morph uses the oscillator's 5 ms smoothing. Tempo sync, a second LFO and the FM operator path are not implemented yet.
+**Progress:** one global wavetable LFO is implemented with sine/triangle/saw/square shapes, 0.05–20 Hz free rate and five destinations: Off, Filter A, Filter B, A Morph and B Morph. A first phase-modulation path has also been integrated: a dedicated sine modulator, 0.25–8.0x ratio, capped index and modulation-aware mip selection. The conservative safety helper and mip-selection tests are in CI; full spectral qualification, operator feedback, tempo sync and a second LFO remain future work.
 
 - Add a defined FM topology (operator roles, ratio convention, feedback limits and modulation index).
 - Prefer phase modulation or a carefully band-limited frequency-modulation implementation with documented behaviour.
