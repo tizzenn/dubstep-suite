@@ -245,6 +245,7 @@ public:
         const float levelA = get(kOscALevel) * 0.01f;
         const float levelB = get(kOscBLevel) * 0.01f;
         const float levelSub = get(kSubLevel) * 0.01f;
+        const int driveCharacter = getInt(kDriveCharacter);
         const float lfoRate = get(kLfoRate);
         const float lfoDepth = get(kLfoDepth) * 0.01f;
         const int lfoShape = getInt(kLfoShape);
@@ -568,7 +569,7 @@ private:
                     voice.oscB.process() * levelB;
                 // Harmonic Lab shapes only the mid/high oscillator layer.
                 // The dedicated sub is added afterwards and stays undistorted.
-                const float oscillatorMix = voice.harmonics.process(oscillatorAB, drive, getInt(kDriveCharacter)) +
+                const float oscillatorMix = voice.harmonics.process(oscillatorAB, drive, driveCharacter) +
                     voice.subOsc.process() * levelSub;
                 float sample = voice.filterA.process(oscillatorMix, filterAMode);
                 if (filterBMode > 0)
