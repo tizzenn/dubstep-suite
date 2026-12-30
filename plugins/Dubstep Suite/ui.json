@@ -71,7 +71,7 @@
         { "param": "LFO 2 Shape", "widget": "switch" },
         { "param": "LFO 2 Target", "widget": "switch" },
         { "param": "LFO 2 Sync", "widget": "switch" },
-        { "param": "LFO 2 Division", "widget": "knob", "overlay": "menu" },
+        { "param": "LFO2 Div", "widget": "knob", "overlay": "menu" },
         "empty",
         "empty"
       ]
@@ -89,7 +89,7 @@
       "name": "HARMONIC",
       "controls": [
         { "param": "Drive", "widget": "knob" },
-        { "param": "Drive Character", "widget": "switch" },
+        { "param": "Drive Char", "widget": "switch" },
         "empty",
         "empty"
       ]
