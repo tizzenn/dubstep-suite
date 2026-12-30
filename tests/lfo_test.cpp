@@ -14,14 +14,14 @@ int main()
     lfo.resetPhase();
 
     float previous = lfo.process();
-    int risingCrossings = 0;
+    int fallingCrossings = 0;
     double sum = previous;
     double sumSq = previous * previous;
     float peak = std::fabs(previous);
     for (int i = 1; i < 44100; ++i)
     {
         const float value = lfo.process();
-        if (previous < 0.0f && value >= 0.0f) ++risingCrossings;
+        if (previous > 0.0f && value <= 0.0f) ++fallingCrossings;
         if (!std::isfinite(value) || value < -1.001f || value > 1.001f) return 1;
         sum += value;
         sumSq += value * value;
@@ -30,19 +30,19 @@ int main()
     }
     const double mean = sum / 44100.0;
     const double rms = std::sqrt(sumSq / 44100.0);
-    if (risingCrossings != 1 || std::fabs(mean) > 1.0e-3 || rms < 0.65 || peak < 0.98f) return 2;
+    if (fallingCrossings != 1 || std::fabs(mean) > 1.0e-3 || rms < 0.65 || peak < 0.98f) return 2;
 
     lfo.setRate(2.0f);
     lfo.resetPhase();
     previous = lfo.process();
-    risingCrossings = 0;
+    fallingCrossings = 0;
     for (int i = 1; i < 44100; ++i)
     {
         const float value = lfo.process();
-        if (previous < 0.0f && value >= 0.0f) ++risingCrossings;
+        if (previous > 0.0f && value <= 0.0f) ++fallingCrossings;
         previous = value;
     }
-    if (risingCrossings != 2) return 3;
+    if (fallingCrossings != 2) return 3;
 
     const float phaseBeforeRateChange = lfo.phase();
     lfo.setRate(7.5f);
@@ -53,7 +53,7 @@ int main()
         lfo.setShape(shape);
         lfo.resetPhase();
         float shapePeak = 0.0f;
-        for (int i = 0; i < 2048; ++i)
+        for (int i = 0; i < 6000; ++i)
         {
             const float value = lfo.process();
             if (!std::isfinite(value) || value < -1.001f || value > 1.001f) return 5;
