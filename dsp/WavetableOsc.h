@@ -136,9 +136,17 @@ public:
 
     void setFrequency(float hz)
     {
+        setFrequency(hz, 0.0f);
+    }
+
+    // modulationDeviationHz is a conservative upper bound for the carrier's
+    // instantaneous frequency excursion; it is used only for mip selection.
+    void setFrequency(float hz, float modulationDeviationHz)
+    {
         frequency_ = std::max(0.0f, std::min(0.49f * sampleRate_, hz));
+        modulationDeviationHz_ = std::max(0.0f, modulationDeviationHz);
         increment_ = frequency_ / sampleRate_;
-        WavetableBank::mipSelection(sampleRate_, frequency_, mip_, mipBlend_);
+        updateMipSelection();
     }
 
     // Automated table scans are smoothed over 5 ms to avoid abrupt spectral jumps.
@@ -206,6 +214,13 @@ public:
     }
 
 private:
+    void updateMipSelection()
+    {
+        const float maximumFrequency = std::min(
+            sampleRate_ * 0.49f, frequency_ + modulationDeviationHz_);
+        WavetableBank::mipSelection(sampleRate_, maximumFrequency, mip_, mipBlend_);
+    }
+
     void updateTableSelection()
     {
         tableA_ = static_cast<int>(tablePosition_);
@@ -216,6 +231,7 @@ private:
     const WavetableBank* bank_ = nullptr;
     float sampleRate_ = 44100.0f;
     float frequency_ = 440.0f;
+    float modulationDeviationHz_ = 0.0f;
     float increment_ = 440.0f / 44100.0f;
     float phase_ = 0.0f;
     float tablePosition_ = 0.0f;
