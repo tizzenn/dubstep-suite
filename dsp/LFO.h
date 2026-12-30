@@ -47,6 +47,14 @@ public:
         phase_ = phase - std::floor(phase);
     }
 
+    // Align the oscillator to the host song position, expressed in quarter notes.
+    // cyclesPerQuarter is derived from the selected musical division.
+    void syncPhase(double ppqPosition, double cyclesPerQuarter)
+    {
+        const double cycles = ppqPosition * cyclesPerQuarter;
+        phase_ = static_cast<float>(cycles - std::floor(cycles));
+    }
+
     float process()
     {
         if (!bank_)
