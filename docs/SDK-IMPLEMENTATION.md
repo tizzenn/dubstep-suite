@@ -42,7 +42,7 @@ The first source scaffold now exists under `plugins/Dubstep Suite/`:
 - `src/DubstepSuite.cpp`: four-voice MIDI instrument prototype using the SDK's `PolyBlepOsc`, a simple one-pole low-pass and an amplitude envelope.
 - `ui.json`: initial MAIN page using the MPC red control kit.
 - Parameter 0 is **Volume**, deliberately harmless when the MPC nudges parameter 0 during prepare.
-- Voice records retain MIDI channel identity for correct note matching and a future per-note expression extension.
+- Voice records retain MIDI channel identity for note matching, channel-scoped sustain/all-notes handling and independent standard MIDI pitch bend. MPE/per-note expression remains out of scope.
 
 This is only a host-integration smoke-test instrument. The oscillator, filter and envelope are not the planned professional bass engine; the wavetable/FM architecture, dual filters, modulation, harmonic processing, macro layer, presets and learning system remain to be implemented and tested.
 
