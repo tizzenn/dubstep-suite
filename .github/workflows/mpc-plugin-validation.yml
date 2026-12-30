@@ -51,6 +51,11 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/harmonic_lab_test.cpp -o /tmp/dubstep-harmonic-lab-test
           /tmp/dubstep-harmonic-lab-test
 
+      - name: Benchmark Harmonic Lab native reference cost
+        run: |
+          c++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Werror tests/harmonic_lab_benchmark.cpp -o /tmp/dubstep-harmonic-lab-benchmark
+          /tmp/dubstep-harmonic-lab-benchmark
+
       - name: Check out pinned MPC Plugin Builder SDK
         uses: actions/checkout@v4
         with:
