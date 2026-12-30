@@ -4,6 +4,30 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <new>
+
+// Count C++ heap allocations only while the real plugin callback is running.
+namespace {
+bool trackHeapAllocations = false;
+std::size_t callbackHeapAllocations = 0;
+}
+void* operator new(std::size_t size)
+{
+    if (trackHeapAllocations) ++callbackHeapAllocations;
+    if (void* p = std::malloc(size)) return p;
+    throw std::bad_alloc();
+}
+void* operator new[](std::size_t size)
+{
+    if (trackHeapAllocations) ++callbackHeapAllocations;
+    if (void* p = std::malloc(size)) return p;
+    throw std::bad_alloc();
+}
+void operator delete(void* p) noexcept { std::free(p); }
+void operator delete[](void* p) noexcept { std::free(p); }
+void operator delete(void* p, std::size_t) noexcept { std::free(p); }
+void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
 
 namespace {
 
@@ -383,6 +407,31 @@ int main()
                 }
             }
         }
+    }
+
+    // The steady-state audio callback must not allocate from the C++ heap.
+    // Preparation and parameter setup happen before tracking is enabled.
+    plugin.reset();
+    const mpc::MidiEvent allocationProbe = mpc::MidiEvent::noteOn(11, 48, 110, 0);
+    float allocationLeft[256] = {};
+    float allocationRight[256] = {};
+    float* allocationOutputs[2] = {allocationLeft, allocationRight};
+    mpc::ProcessContext allocationContext;
+    allocationContext.outputs = allocationOutputs;
+    allocationContext.numOutputs = 2;
+    allocationContext.numFrames = 256;
+    allocationContext.midi = &allocationProbe;
+    allocationContext.numMidiEvents = 1;
+    allocationContext.sampleRate = 44100.0;
+    callbackHeapAllocations = 0;
+    trackHeapAllocations = true;
+    plugin.process(allocationContext);
+    trackHeapAllocations = false;
+    if (callbackHeapAllocations != 0)
+    {
+        std::fprintf(stderr, "plugin audio callback allocated %zu C++ heap block(s)\\n",
+                     callbackHeapAllocations);
+        return 22;
     }
 
     std::puts("Plugin MIDI integration: sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing, CC123-under-sustain, variable block sizes, block-end events and same-sample ordering PASS");
