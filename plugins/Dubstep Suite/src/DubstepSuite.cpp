@@ -16,6 +16,7 @@
 #include "dsp/voice.h"
 #include "dsp/math.h"
 #include "../../../dsp/WavetableOsc.h"
+#include "../../../dsp/LFO.h"
 
 namespace {
 
@@ -31,6 +32,10 @@ enum ParamIndex
     kSubWave,
     kSubOct,
     kSubLevel,
+    kLfoRate,
+    kLfoDepth,
+    kLfoShape,
+    kLfoTarget,
     kAttack,
     kDecay,
     kSustain,
@@ -77,6 +82,10 @@ public:
         addParam(mpc::choiceParam("sub_wave", "Sub Wave", {"Sine", "Triangle"}, 0));
         addParam(mpc::intParam("sub_oct", "Sub Oct", -2, 0, -1, "st"));
         addParam(mpc::floatParam("sub_level", "Sub Level", 0.0f, 100.0f, 35.0f, "%", 0));
+        addParam(mpc::logParam("lfo_rate", "LFO Rate", 0.05f, 20.0f, 1.0f, "Hz", 2));
+        addParam(mpc::floatParam("lfo_depth", "LFO Depth", 0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::choiceParam("lfo_shape", "LFO Shape", {"Sine", "Triangle", "Saw", "Square"}, 0));
+        addParam(mpc::choiceParam("lfo_target", "LFO Target", {"Off", "Filter A", "Filter B", "A Morph", "B Morph"}, 0));
         addParam(mpc::logParam("attack", "Attack", 1.0f, 5000.0f, 5.0f, "ms", 0));
         addParam(mpc::logParam("decay", "Decay", 1.0f, 5000.0f, 200.0f, "ms", 0));
         addParam(mpc::floatParam("sustain", "Sustain", 0.0f, 100.0f, 70.0f, "%", 0));
@@ -94,13 +103,13 @@ public:
 
         // Factory programs are used for this prototype. Do not also add the
         // SDK's external presets/presets.json until one source is selected.
-        addProgram("Init", {-6, 2, 0, 100, 1, 0, 0, 0, -1, 35, 5, 200, 70, 300, 0, 4000, 20, 0, 8000, 0, 2});
-        addProgram("Deep Sub", {-6, 0, 0, 65, 1, 0, 10, 0, -1, 90, 8, 350, 85, 500, 0, 180, 25, 0, 8000, 0, 2});
-        addProgram("Classic Saw", {-6, 2, 0, 100, 2, 0, 22, 0, -1, 40, 4, 180, 65, 240, 0, 2200, 25, 0, 8000, 0, 2});
-        addProgram("Brostep Bite", {-8, 2, 0, 100, 3, 1, 55, 0, -1, 35, 1, 130, 0, 180, 1, 7200, 42, 1, 4800, 18, 2});
-        addProgram("Riddim Core", {-8, 3, 0, 100, 2, 0, 42, 0, -1, 45, 1, 95, 0, 140, 1, 1100, 48, 1, 4200, 22, 2});
-        addProgram("Melodic Lead", {-8, 1, 0, 80, 0, 1, 35, 0, -1, 20, 18, 450, 60, 650, 0, 5200, 12, 0, 8000, 0, 2});
-        addProgram("Soft Pad", {-10, 1, 0, 65, 0, 1, 35, 0, -1, 20, 35, 800, 75, 1200, 0, 3500, 8, 1, 8000, 0, 2});
+        addProgram("Init", {-6, 2, 0, 100, 1, 0, 0, 0, -1, 35, 1.0f, 0, 0, 0, 5, 200, 70, 300, 0, 4000, 20, 0, 8000, 0, 2});
+        addProgram("Deep Sub", {-6, 0, 0, 65, 1, 0, 10, 0, -1, 90, 1.2f, 15, 0, 1, 8, 350, 85, 500, 0, 180, 25, 0, 8000, 0, 2});
+        addProgram("Classic Saw", {-6, 2, 0, 100, 2, 0, 22, 0, -1, 40, 2.0f, 35, 0, 1, 4, 180, 65, 240, 0, 2200, 25, 0, 8000, 0, 2});
+        addProgram("Brostep Bite", {-8, 2, 0, 100, 3, 1, 55, 0, -1, 35, 3.5f, 55, 2, 1, 1, 130, 0, 180, 1, 7200, 42, 1, 4800, 18, 2});
+        addProgram("Riddim Core", {-8, 3, 0, 100, 2, 0, 42, 0, -1, 45, 1.5f, 70, 2, 1, 1, 95, 0, 140, 1, 1100, 48, 1, 4200, 22, 2});
+        addProgram("Melodic Lead", {-8, 1, 0, 80, 0, 1, 35, 0, -1, 20, 0.6f, 20, 0, 4, 18, 450, 60, 650, 0, 5200, 12, 0, 8000, 0, 2});
+        addProgram("Soft Pad", {-10, 1, 0, 65, 0, 1, 35, 0, -1, 20, 0.25f, 30, 0, 3, 35, 800, 75, 1200, 0, 3500, 8, 1, 8000, 0, 2});
     }
 
     void prepare(double sampleRate, int /*maxBlockSize*/) override
@@ -108,6 +117,7 @@ public:
         sampleRate_ = sampleRate;
         // Build shared tables during prepare(), never from the audio callback.
         wavetableBank_.build();
+        lfo_.attach(&wavetableBank_, static_cast<float>(sampleRate_));
         for (Voice& v : voices_)
         {
             v.oscA.attach(&wavetableBank_, static_cast<float>(sampleRate_));
@@ -124,6 +134,7 @@ public:
         oscALevel_.setTime(5.0f, sampleRate_);
         oscBLevel_.setTime(5.0f, sampleRate_);
         subLevel_.setTime(5.0f, sampleRate_);
+        lfoDepth_.setTime(5.0f, sampleRate_);
         reset();
     }
 
@@ -143,9 +154,12 @@ public:
             v.velocity = 0.0f;
         }
         allocator_.reset();
+        lfo_.resetPhase();
         cachedBendRange_ = get(kBendRange);
         allocator_.setBendRange(cachedBendRange_);
         cachedWaveA_ = cachedWaveB_ = cachedSubWave_ = -1;
+        cachedLfoRate_ = -1.0f;
+        cachedLfoShape_ = cachedLfoTarget_ = -1;
         cachedOctaveA_ = cachedOctaveB_ = cachedOctaveSub_ = 999;
         previousPitchBendRange_ = -1.0f;
         cachedAttack_ = cachedDecay_ = cachedSustain_ = cachedRelease_ = -1.0f;
@@ -156,6 +170,7 @@ public:
         oscALevel_.snap(get(kOscALevel) * 0.01f);
         oscBLevel_.snap(get(kOscBLevel) * 0.01f);
         subLevel_.snap(get(kSubLevel) * 0.01f);
+        lfoDepth_.snap(get(kLfoDepth) * 0.01f);
     }
 
     void process(mpc::ProcessContext& ctx) override
@@ -171,6 +186,10 @@ public:
         const float levelA = get(kOscALevel) * 0.01f;
         const float levelB = get(kOscBLevel) * 0.01f;
         const float levelSub = get(kSubLevel) * 0.01f;
+        const float lfoRate = get(kLfoRate);
+        const float lfoDepth = get(kLfoDepth) * 0.01f;
+        const int lfoShape = getInt(kLfoShape);
+        const int lfoTarget = getInt(kLfoTarget);
         const float attack = get(kAttack);
         const float decay = get(kDecay);
         const float sustain = get(kSustain) * 0.01f;
@@ -189,6 +208,17 @@ public:
         {
             allocator_.setBendRange(bendRange);
             cachedBendRange_ = bendRange;
+        }
+
+        if (lfoRate != cachedLfoRate_)
+        {
+            lfo_.setRate(lfoRate);
+            cachedLfoRate_ = lfoRate;
+        }
+        if (lfoShape != cachedLfoShape_)
+        {
+            lfo_.setShape(lfoShape);
+            cachedLfoShape_ = lfoShape;
         }
 
         if (waveA != cachedWaveA_)
@@ -248,10 +278,23 @@ public:
                 for (Voice& v : voices_) v.filterB.reset();
             cachedFilterBMode_ = filterBMode;
         }
+        if (lfoTarget != cachedLfoTarget_)
+        {
+            if (cachedLfoTarget_ == 1)
+                for (Voice& v : voices_) v.filterA.set(filterACutoff, filterAResonance);
+            else if (cachedLfoTarget_ == 2)
+                for (Voice& v : voices_) v.filterB.set(filterBCutoff, filterBResonance);
+            else if (cachedLfoTarget_ == 3)
+                for (Voice& v : voices_) v.oscA.setTablePosition(waveToTable(waveA));
+            else if (cachedLfoTarget_ == 4)
+                for (Voice& v : voices_) v.oscB.setTablePosition(waveToTable(waveB));
+            cachedLfoTarget_ = lfoTarget;
+        }
         master_.setTarget(mpc::dsp::dbToGain(get(kMaster)));
         oscALevel_.setTarget(levelA);
         oscBLevel_.setTarget(levelB);
         subLevel_.setTarget(levelSub);
+        lfoDepth_.setTarget(lfoDepth);
 
         // Split rendering at MIDI event offsets for sample-accurate note and
         // expression changes. Events are supplied sorted by the MPC host.
@@ -261,12 +304,12 @@ public:
             const mpc::MidiEvent& event = ctx.midi[e];
             const int offset = mpc::clamp(event.sampleOffset, pos, ctx.numFrames);
             if (offset > pos)
-                render(ctx, pos, offset, filterAMode, filterBMode);
+                render(ctx, pos, offset, filterAMode, filterBMode, lfoTarget, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
             handleMidi(event);
             pos = offset;
         }
         if (pos < ctx.numFrames)
-            render(ctx, pos, ctx.numFrames, filterAMode, filterBMode);
+            render(ctx, pos, ctx.numFrames, filterAMode, filterBMode, lfoTarget, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
     }
 
 private:
@@ -321,7 +364,9 @@ private:
         return info;
     }
 
-    void render(mpc::ProcessContext& ctx, int start, int end, int filterAMode, int filterBMode)
+    void render(mpc::ProcessContext& ctx, int start, int end, int filterAMode, int filterBMode,
+                int lfoTarget, float baseWaveA, float baseWaveB,
+                float baseCutoffA, float baseResA, float baseCutoffB, float baseResB)
     {
         float* outL = ctx.outputs[0];
         float* outR = ctx.numOutputs > 1 ? ctx.outputs[1] : nullptr;
@@ -332,6 +377,27 @@ private:
             const float levelA = oscALevel_.process();
             const float levelB = oscBLevel_.process();
             const float levelSub = subLevel_.process();
+            const float lfoValue = lfo_.process();
+            const float lfoDepth = lfoDepth_.process();
+            if ((lfoControlCounter_++ & 15u) == 0u)
+            {
+                if (lfoTarget == 1)
+                {
+                    const float cutoff = std::max(20.0f, std::min(18000.0f,
+                        baseCutoffA * std::exp2(lfoValue * lfoDepth * 4.0f)));
+                    for (Voice& v : voices_) v.filterA.set(cutoff, baseResA);
+                }
+                else if (lfoTarget == 2)
+                {
+                    const float cutoff = std::max(20.0f, std::min(18000.0f,
+                        baseCutoffB * std::exp2(lfoValue * lfoDepth * 4.0f)));
+                    for (Voice& v : voices_) v.filterB.set(cutoff, baseResB);
+                }
+                else if (lfoTarget == 3)
+                    for (Voice& v : voices_) v.oscA.setTablePosition(baseWaveA + lfoValue * lfoDepth * 1.5f);
+                else if (lfoTarget == 4)
+                    for (Voice& v : voices_) v.oscB.setTablePosition(baseWaveB + lfoValue * lfoDepth * 1.5f);
+            }
             float sum = 0.0f;
             for (int v = 0; v < kNumVoices; ++v)
             {
@@ -411,7 +477,11 @@ private:
     Voice voices_[kNumVoices];
     mpc::dsp::VoiceAllocator<kNumVoices> allocator_;
     mpc::dsp::Smoother master_;
-    mpc::dsp::Smoother oscALevel_, oscBLevel_, subLevel_;
+    mpc::dsp::Smoother oscALevel_, oscBLevel_, subLevel_, lfoDepth_;
+    dubstep::LFO lfo_;
+    float cachedLfoRate_ = -1.0f;
+    int cachedLfoShape_ = -1, cachedLfoTarget_ = -1;
+    unsigned int lfoControlCounter_ = 0;
 };
 
 MPC_PLUGIN_ENTRY(DubstepSuite)
