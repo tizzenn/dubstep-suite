@@ -32,7 +32,7 @@ The exact order of FM, filtering and nonlinear stages remains configurable where
 
 - Two band-limited wavetable oscillators.
 - One sub oscillator with selectable basic waveform and octave.
-- Basic frequency modulation with bounded modulation depth and stable ratio controls.
+- Basic two-operator phase/frequency modulation with a dedicated sine modulator, adjustable ratio and conservatively bounded modulation index.
 - Two filters with a small, high-quality initial mode set.
 - Two LFOs and two envelopes.
 - Monophonic bass voice with legato and glide as the initial performance mode; architecture should not prevent later polyphony.
