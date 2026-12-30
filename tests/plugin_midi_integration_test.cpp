@@ -167,6 +167,9 @@ int main()
     if (renderBlock(plugin, &beyondBlockNote, 1, 128) > 1.0e-8) return 42;
     if (renderBlock(plugin, nullptr, 0, 128) < 1.0e-3) return 43;
 
+    // Keep the following sample-offset assertion independent of these voices.
+    plugin.reset();
+
     // A MIDI event at sample 64 must not start the voice in the first half.
     const mpc::MidiEvent offsetNote = mpc::MidiEvent::noteOn(0, 60, 110, 64);
     float left[128] = {};
