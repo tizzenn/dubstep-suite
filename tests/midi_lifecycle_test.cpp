@@ -76,7 +76,9 @@ int main()
     midi.noteOff(allocator, 60, 7, release);
     if (!midi.deferred(older) || midi.deferred(newer) || releaseCount != 0) return 9;
     midi.noteOff(allocator, 60, 7, release);
-    if (releaseCount != 2 || allocator.slot(older).held || allocator.slot(newer).held) return 10;
+    if (releaseCount != 0 || !midi.deferred(newer)) return 10;
+    midi.controller(allocator, 7, 64, 0, release, kill);
+    if (releaseCount != 2 || allocator.slot(older).held || allocator.slot(newer).held) return 11;
 
     std::puts("MIDI lifecycle tests: channel sustain isolation, CC64 release, CC123 with/without sustain, channel-scoped CC120, overlapping same-pitch notes PASS");
     return 0;
