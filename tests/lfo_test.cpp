@@ -71,6 +71,18 @@ int main()
     lfo.syncPhase(-0.25, 1.0);
     if (std::fabs(lfo.phase() - 0.75f) > 1.0e-6f) return 10;
 
+    // A stopped tempo-synced transport must hold phase, not free-run.
+    lfo.syncPhase(2.375, 1.0);
+    const float stoppedPhase = lfo.phase();
+    for (int i = 0; i < 44100; ++i)
+    {
+        const float heldValue = lfo.process(false);
+        if (!std::isfinite(heldValue)) return 15;
+    }
+    if (std::fabs(lfo.phase() - stoppedPhase) > 1.0e-7f) return 16;
+    lfo.process(true);
+    if (!(lfo.phase() > stoppedPhase)) return 17;
+
     for (int shape = 0; shape < 4; ++shape)
     {
         lfo.setShape(shape);
@@ -85,6 +97,6 @@ int main()
         if (shapePeak < 0.95f) return 7;
     }
 
-    std::puts("LFO tests: free-rate phase advance, PPQ sync, musical divisions, tempo rate, phase continuity, four shapes and finite bounds PASS");
+    std::puts("LFO tests: free-rate phase advance, PPQ sync, musical divisions, tempo rate, phase continuity, four shapes, stopped-transport phase hold and finite bounds PASS");
     return 0;
 }
