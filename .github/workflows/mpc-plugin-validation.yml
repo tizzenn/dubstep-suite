@@ -195,7 +195,7 @@ jobs:
         run: |
           native_plugin="$(find "../plugins/Dubstep Suite/build/native" -maxdepth 1 -type f -name 'dubstep-suite.so' -print -quit)"
           test -n "$native_plugin"
-          common='--seconds 1.5 --set "A Level=100" --set "B Level=25" --set "Sub Level=20" --notes "0.1:48:100:0.8"'
+          common='--seconds 1.5 --set "A Level=100" --set "B Level=25" --set "Sub Level=20" --set "LFO Rate=3.0" --set "LFO Target=Filter A" --set "LFO 2 Rate=2.3" --set "LFO 2 Target=Filter B" --notes "0.1:48:100:0.8"'
           .sdk-tools/host_sim "$native_plugin" render $common --out "../plugins/Dubstep Suite/build/macro-base.wav"
           for macro in Weight Bite Motion Growl Space Grit Sub; do
             .sdk-tools/host_sim "$native_plugin" render $common --set "$macro=100" --out "../plugins/Dubstep Suite/build/macro-$macro.wav"
