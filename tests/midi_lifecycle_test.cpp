@@ -42,6 +42,23 @@ int main()
     if (releaseCount != 2 || allocator.slot(all1).held || allocator.slot(all2).held ||
         !allocator.slot(other).held) return 6;
 
+    // CC123 must also mark still-held duplicates when an older same-pitch
+    // instance was already deferred by an individual Note Off.
+    midi.reset();
+    allocator.reset();
+    releaseCount = 0;
+    const int duplicateOld = midi.noteOn(allocator, 60, 100, 12);
+    const int duplicateNew = midi.noteOn(allocator, 60, 90, 12);
+    midi.controller(allocator, 12, 64, 127, release, kill);
+    midi.noteOff(allocator, 60, 12, release);
+    if (!midi.deferred(duplicateOld) || midi.deferred(duplicateNew)) return 19;
+    midi.controller(allocator, 12, 123, 0, release, kill);
+    if (!midi.deferred(duplicateOld) || !midi.deferred(duplicateNew) ||
+        releaseCount != 0) return 20;
+    midi.controller(allocator, 12, 64, 0, release, kill);
+    if (releaseCount != 2 || allocator.slot(duplicateOld).held ||
+        allocator.slot(duplicateNew).held) return 21;
+
     // CC123 without sustain releases only the addressed channel.
     midi.reset();
     allocator.reset();
