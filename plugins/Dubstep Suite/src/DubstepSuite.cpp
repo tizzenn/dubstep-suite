@@ -40,6 +40,12 @@ enum ParamIndex
     kLfoTarget,
     kLfoSync,
     kLfoDivision,
+    kLfo2Rate,
+    kLfo2Depth,
+    kLfo2Shape,
+    kLfo2Target,
+    kLfo2Sync,
+    kLfo2Division,
     kFmAmount,
     kFmRatio,
     kAttack,
@@ -96,6 +102,12 @@ public:
         addParam(mpc::choiceParam("lfo_target", "LFO Target", {"Off", "Filter A", "Filter B", "A Morph", "B Morph"}, 0));
         addParam(mpc::boolParam("lfo_sync", "LFO Sync", false));
         addParam(mpc::choiceParam("lfo_division", "LFO Division", {"1/1", "1/2", "1/4", "1/8", "1/16", "1/8T", "1/16T", "1/4D", "1/8D"}, 2));
+        addParam(mpc::logParam("lfo2_rate", "LFO 2 Rate", 0.05f, 20.0f, 1.0f, "Hz", 2));
+        addParam(mpc::floatParam("lfo2_depth", "LFO 2 Depth", 0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::choiceParam("lfo2_shape", "LFO 2 Shape", {"Sine", "Triangle", "Saw", "Square"}, 0));
+        addParam(mpc::choiceParam("lfo2_target", "LFO 2 Target", {"Off", "Pitch", "Filter B", "B Morph"}, 0));
+        addParam(mpc::boolParam("lfo2_sync", "LFO 2 Sync", false));
+        addParam(mpc::choiceParam("lfo2_division", "LFO 2 Division", {"1/1", "1/2", "1/4", "1/8", "1/16", "1/8T", "1/16T", "1/4D", "1/8D"}, 2));
         addParam(mpc::floatParam("fm_amount", "FM Amount", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(mpc::logParam("fm_ratio", "FM Ratio", 0.25f, 8.0f, 1.0f, "x", 2));
         addParam(mpc::logParam("attack", "Attack", 1.0f, 5000.0f, 5.0f, "ms", 0));
@@ -115,13 +127,13 @@ public:
 
         // Factory programs are used for this prototype. Do not also add the
         // SDK's external presets/presets.json until one source is selected.
-        addProgram("Init", {-6, 2, 0, 100, 1, 0, 0, 0, -1, 35, 1.0f, 0, 0, 0, 0, 2, 0, 1.0f, 5, 200, 70, 300, 0, 4000, 20, 0, 8000, 0, 2});
-        addProgram("Deep Sub", {-6, 0, 0, 65, 1, 0, 10, 0, -1, 90, 1.2f, 15, 0, 1, 1, 2, 0, 1.0f, 8, 350, 85, 500, 0, 180, 25, 0, 8000, 0, 2});
-        addProgram("Classic Saw", {-6, 2, 0, 100, 2, 0, 22, 0, -1, 40, 2.0f, 35, 0, 1, 1, 3, 12, 1.5f, 4, 180, 65, 240, 0, 2200, 25, 0, 8000, 0, 2});
-        addProgram("Brostep Bite", {-8, 2, 0, 100, 3, 1, 55, 0, -1, 35, 3.5f, 55, 2, 1, 1, 3, 75, 2.0f, 1, 130, 0, 180, 1, 7200, 42, 1, 4800, 18, 2});
-        addProgram("Riddim Core", {-8, 3, 0, 100, 2, 0, 42, 0, -1, 45, 1.5f, 70, 2, 1, 1, 4, 85, 1.5f, 1, 95, 0, 140, 1, 1100, 48, 1, 4200, 22, 2});
-        addProgram("Melodic Lead", {-8, 1, 0, 80, 0, 1, 35, 0, -1, 20, 0.6f, 20, 0, 4, 1, 2, 18, 2.0f, 18, 450, 60, 650, 0, 5200, 12, 0, 8000, 0, 2});
-        addProgram("Soft Pad", {-10, 1, 0, 65, 0, 1, 35, 0, -1, 20, 0.25f, 30, 0, 3, 1, 1, 5, 1.0f, 35, 800, 75, 1200, 0, 3500, 8, 1, 8000, 0, 2});
+        addProgram("Init", {-6, 2, 0, 100, 1, 0, 0, 0, -1, 35, 1.0f, 0, 0, 0, 0, 2, 1.0f, 0, 0, 0, 0, 2, 0, 1.0f, 5, 200, 70, 300, 0, 4000, 20, 0, 8000, 0, 2});
+        addProgram("Deep Sub", {-6, 0, 0, 65, 1, 0, 10, 0, -1, 90, 1.2f, 15, 0, 1, 1, 2, 1.0f, 10, 0, 1, 1, 2, 0, 1.0f, 8, 350, 85, 500, 0, 180, 25, 0, 8000, 0, 2});
+        addProgram("Classic Saw", {-6, 2, 0, 100, 2, 0, 22, 0, -1, 40, 2.0f, 35, 0, 1, 1, 3, 3.0f, 25, 1, 3, 1, 3, 12, 1.5f, 4, 180, 65, 240, 0, 2200, 25, 0, 8000, 0, 2});
+        addProgram("Brostep Bite", {-8, 2, 0, 100, 3, 1, 55, 0, -1, 35, 3.5f, 55, 2, 1, 1, 3, 5.0f, 20, 2, 3, 1, 3, 75, 2.0f, 1, 130, 0, 180, 1, 7200, 42, 1, 4800, 18, 2});
+        addProgram("Riddim Core", {-8, 3, 0, 100, 2, 0, 42, 0, -1, 45, 1.5f, 70, 2, 1, 1, 4, 4.0f, 20, 3, 1, 1, 4, 85, 1.5f, 1, 95, 0, 140, 1, 1100, 48, 1, 4200, 22, 2});
+        addProgram("Melodic Lead", {-8, 1, 0, 80, 0, 1, 35, 0, -1, 20, 0.6f, 20, 0, 4, 1, 2, 5.0f, 15, 0, 1, 1, 4, 18, 2.0f, 18, 450, 60, 650, 0, 5200, 12, 0, 8000, 0, 2});
+        addProgram("Soft Pad", {-10, 1, 0, 65, 0, 1, 35, 0, -1, 20, 0.25f, 30, 0, 3, 1, 1, 0.5f, 15, 0, 2, 1, 2, 5, 1.0f, 35, 800, 75, 1200, 0, 3500, 8, 1, 8000, 0, 2});
     }
 
     void prepare(double sampleRate, int /*maxBlockSize*/) override
@@ -130,6 +142,7 @@ public:
         // Build shared tables during prepare(), never from the audio callback.
         wavetableBank_.build();
         lfo_.attach(&wavetableBank_, static_cast<float>(sampleRate_));
+        lfo2_.attach(&wavetableBank_, static_cast<float>(sampleRate_));
         for (Voice& v : voices_)
         {
             v.oscA.attach(&wavetableBank_, static_cast<float>(sampleRate_));
@@ -149,6 +162,7 @@ public:
         oscBLevel_.setTime(5.0f, sampleRate_);
         subLevel_.setTime(5.0f, sampleRate_);
         lfoDepth_.setTime(5.0f, sampleRate_);
+        lfo2Depth_.setTime(5.0f, sampleRate_);
         fmAmount_.setTime(5.0f, sampleRate_);
         polyGain_.setTime(10.0f, sampleRate_);
         reset();
@@ -173,13 +187,17 @@ public:
         }
         allocator_.reset();
         lfo_.resetPhase();
+        lfo2_.resetPhase();
+        pitchLfoOffset_ = 0.0f;
         lfoControlCounter_ = 0;
         cachedBendRange_ = get(kBendRange);
         allocator_.setBendRange(cachedBendRange_);
         cachedWaveA_ = cachedWaveB_ = cachedSubWave_ = -1;
         cachedLfoRate_ = -1.0f;
+        cachedLfo2Rate_ = -1.0f;
         cachedFmRatio_ = cachedFmSafetyAmount_ = -1.0f;
         cachedLfoShape_ = cachedLfoTarget_ = -1;
+        cachedLfo2Shape_ = cachedLfo2Target_ = -1;
         cachedOctaveA_ = cachedOctaveB_ = cachedOctaveSub_ = 999;
         previousPitchBendRange_ = -1.0f;
         cachedAttack_ = cachedDecay_ = cachedSustain_ = cachedRelease_ = -1.0f;
@@ -191,6 +209,7 @@ public:
         oscBLevel_.snap(get(kOscBLevel) * 0.01f);
         subLevel_.snap(get(kSubLevel) * 0.01f);
         lfoDepth_.snap(get(kLfoDepth) * 0.01f);
+        lfo2Depth_.snap(get(kLfo2Depth) * 0.01f);
         fmAmount_.snap(get(kFmAmount) * 0.01f);
         polyGain_.snap(dubstep::VoiceMix::polyphonyGain(1));
         fmAmountCurrent_ = fmSafetyAmount_ = get(kFmAmount) * 0.01f;
@@ -216,6 +235,12 @@ public:
         const int lfoTarget = getInt(kLfoTarget);
         const bool lfoSync = getInt(kLfoSync) != 0;
         const int lfoDivision = getInt(kLfoDivision);
+        const float lfo2Rate = get(kLfo2Rate);
+        const float lfo2Depth = get(kLfo2Depth) * 0.01f;
+        const int lfo2Shape = getInt(kLfo2Shape);
+        const int lfo2Target = getInt(kLfo2Target);
+        const bool lfo2Sync = getInt(kLfo2Sync) != 0;
+        const int lfo2Division = getInt(kLfo2Division);
         const float fmAmountTarget = get(kFmAmount) * 0.01f;
         const float fmRatio = get(kFmRatio);
         const float attack = get(kAttack);
@@ -255,6 +280,24 @@ public:
         {
             lfo_.setShape(lfoShape);
             cachedLfoShape_ = lfoShape;
+        }
+        const float cyclesPerQuarter2 = dubstep::LFO::cyclesPerQuarterForDivision(lfo2Division);
+        float effectiveLfo2Rate = lfo2Rate;
+        if (lfo2Sync && ctx.transport.valid && ctx.transport.tempoValid && ctx.transport.bpm > 0.0)
+        {
+            effectiveLfo2Rate = dubstep::LFO::tempoSyncedRate(static_cast<float>(ctx.transport.bpm), lfo2Division);
+            if (ctx.transport.ppqValid && ctx.transport.playing)
+                lfo2_.syncPhase(ctx.transport.ppqPos, cyclesPerQuarter2);
+        }
+        if (effectiveLfo2Rate != cachedLfo2Rate_)
+        {
+            lfo2_.setRate(effectiveLfo2Rate);
+            cachedLfo2Rate_ = effectiveLfo2Rate;
+        }
+        if (lfo2Shape != cachedLfo2Shape_)
+        {
+            lfo2_.setShape(lfo2Shape);
+            cachedLfo2Shape_ = lfo2Shape;
         }
 
         if (waveA != cachedWaveA_)
@@ -319,6 +362,19 @@ public:
                 for (Voice& v : voices_) v.filterB.reset();
             cachedFilterBMode_ = filterBMode;
         }
+        if (lfo2Target != cachedLfo2Target_)
+        {
+            if (cachedLfo2Target_ == 1)
+            {
+                pitchLfoOffset_ = 0.0f;
+                updateVoiceFrequencies();
+            }
+            else if (cachedLfo2Target_ == 2)
+                for (Voice& v : voices_) v.filterB.set(filterBCutoff, filterBResonance);
+            else if (cachedLfo2Target_ == 3)
+                for (Voice& v : voices_) v.oscB.setTablePosition(waveToTable(waveB));
+            cachedLfo2Target_ = lfo2Target;
+        }
         if (lfoTarget != cachedLfoTarget_)
         {
             if (cachedLfoTarget_ == 1)
@@ -336,6 +392,7 @@ public:
         oscBLevel_.setTarget(levelB);
         subLevel_.setTarget(levelSub);
         lfoDepth_.setTarget(lfoDepth);
+        lfo2Depth_.setTarget(lfo2Depth);
         fmAmount_.setTarget(fmAmountTarget);
 
         // Split rendering at MIDI event offsets for sample-accurate note and
@@ -346,12 +403,12 @@ public:
             const mpc::MidiEvent& event = ctx.midi[e];
             const int offset = mpc::clamp(event.sampleOffset, pos, ctx.numFrames);
             if (offset > pos)
-                render(ctx, pos, offset, filterAMode, filterBMode, lfoTarget, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
+                render(ctx, pos, offset, filterAMode, filterBMode, lfoTarget, lfo2Target, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
             handleMidi(event);
             pos = offset;
         }
         if (pos < ctx.numFrames)
-            render(ctx, pos, ctx.numFrames, filterAMode, filterBMode, lfoTarget, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
+            render(ctx, pos, ctx.numFrames, filterAMode, filterBMode, lfoTarget, lfo2Target, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
     }
 
 private:
@@ -381,9 +438,9 @@ private:
         if (index < 0 || index >= kNumVoices || !allocator_.isActive(index))
             return;
         const float note = static_cast<float>(allocator_.slot(index).note);
-        const float frequencyA = allocator_.noteToHz(note + 12.0f * getInt(kOscAOct));
-        const float frequencyB = allocator_.noteToHz(note + 12.0f * getInt(kOscBOct));
-        const float frequencySub = allocator_.noteToHz(note + 12.0f * getInt(kSubOct));
+        const float frequencyA = allocator_.noteToHz(note + 12.0f * getInt(kOscAOct) + pitchLfoOffset_);
+        const float frequencyB = allocator_.noteToHz(note + 12.0f * getInt(kOscBOct) + pitchLfoOffset_);
+        const float frequencySub = allocator_.noteToHz(note + 12.0f * getInt(kSubOct) + pitchLfoOffset_);
         const float modulatorHz = std::min(static_cast<float>(sampleRate_ * 0.49),
                                            frequencyA * get(kFmRatio));
         const float safeIndex = dubstep::PhaseMod::safeIndexRad(
@@ -418,7 +475,7 @@ private:
     }
 
     void render(mpc::ProcessContext& ctx, int start, int end, int filterAMode, int filterBMode,
-                int lfoTarget, float baseWaveA, float baseWaveB,
+                int lfoTarget, int lfo2Target, float baseWaveA, float baseWaveB,
                 float baseCutoffA, float baseResA, float baseCutoffB, float baseResB)
     {
         float* outL = ctx.outputs[0];
@@ -432,6 +489,8 @@ private:
             const float levelSub = subLevel_.process();
             const float lfoValue = lfo_.process();
             const float lfoDepth = lfoDepth_.process();
+            const float lfo2Value = lfo2_.process();
+            const float lfo2Depth = lfo2Depth_.process();
             const float fmAmount = fmAmount_.process();
             fmAmountCurrent_ = fmAmount;
             if ((lfoControlCounter_++ & 15u) == 0u)
@@ -442,16 +501,31 @@ private:
                         baseCutoffA * std::exp2(lfoValue * lfoDepth * 4.0f)));
                     for (Voice& v : voices_) v.filterA.set(cutoff, baseResA);
                 }
-                else if (lfoTarget == 2)
-                {
-                    const float cutoff = std::max(20.0f, std::min(18000.0f,
-                        baseCutoffB * std::exp2(lfoValue * lfoDepth * 4.0f)));
-                    for (Voice& v : voices_) v.filterB.set(cutoff, baseResB);
-                }
                 else if (lfoTarget == 3)
                     for (Voice& v : voices_) v.oscA.setTablePosition(baseWaveA + lfoValue * lfoDepth * 1.5f);
-                else if (lfoTarget == 4)
-                    for (Voice& v : voices_) v.oscB.setTablePosition(baseWaveB + lfoValue * lfoDepth * 1.5f);
+                float filterBMod = 0.0f;
+                if (lfoTarget == 2) filterBMod += lfoValue * lfoDepth;
+                if (lfo2Target == 2) filterBMod += lfo2Value * lfo2Depth;
+                if (lfoTarget == 2 || lfo2Target == 2)
+                {
+                    filterBMod = std::max(-1.0f, std::min(1.0f, filterBMod));
+                    const float cutoff = std::max(20.0f, std::min(18000.0f,
+                        baseCutoffB * std::exp2(filterBMod * 4.0f)));
+                    for (Voice& v : voices_) v.filterB.set(cutoff, baseResB);
+                }
+                float morphBMod = 0.0f;
+                if (lfoTarget == 4) morphBMod += lfoValue * lfoDepth;
+                if (lfo2Target == 3) morphBMod += lfo2Value * lfo2Depth;
+                if (lfoTarget == 4 || lfo2Target == 3)
+                {
+                    morphBMod = std::max(-1.0f, std::min(1.0f, morphBMod));
+                    for (Voice& v : voices_) v.oscB.setTablePosition(baseWaveB + morphBMod * 1.5f);
+                }
+                if (lfo2Target == 1)
+                {
+                    pitchLfoOffset_ = lfo2Value * lfo2Depth * 2.0f;
+                    updateVoiceFrequencies();
+                }
             }
             float sum = 0.0f;
             for (int v = 0; v < kNumVoices; ++v)
@@ -543,12 +617,16 @@ private:
     Voice voices_[kNumVoices];
     mpc::dsp::VoiceAllocator<kNumVoices> allocator_;
     mpc::dsp::Smoother master_;
-    mpc::dsp::Smoother oscALevel_, oscBLevel_, subLevel_, lfoDepth_, fmAmount_, polyGain_;
+    mpc::dsp::Smoother oscALevel_, oscBLevel_, subLevel_, lfoDepth_, lfo2Depth_, fmAmount_, polyGain_;
     dubstep::LFO lfo_;
+    dubstep::LFO lfo2_;
+    float pitchLfoOffset_ = 0.0f;
+    float cachedLfo2Rate_ = -1.0f;
     float cachedLfoRate_ = -1.0f;
     float cachedFmRatio_ = -1.0f, cachedFmSafetyAmount_ = -1.0f;
     float fmAmountCurrent_ = 0.0f, fmSafetyAmount_ = 0.0f;
     int cachedLfoShape_ = -1, cachedLfoTarget_ = -1;
+    int cachedLfo2Shape_ = -1, cachedLfo2Target_ = -1;
     unsigned int lfoControlCounter_ = 0;
 };
 
