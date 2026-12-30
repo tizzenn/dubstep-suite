@@ -1,6 +1,7 @@
 #include "../dsp/HarmonicLab.h"
 #include <cmath>
 #include <cstdio>
+#include <vector>
 
 int main()
 {
@@ -52,6 +53,46 @@ int main()
     }
     if (std::fabs(last) > 0.02f) return 7;
 
-    std::puts("Harmonic Lab tests: bypass, nonlinear drive, bounded peaks and DC blocking PASS");
+
+    // Compare folded upper harmonics against a point-sampled tanh reference.
+    // 5.625 kHz is exactly bin 960 at 48 kHz / 8192 samples; selected bins
+    // contain aliased 5th, 7th, 9th and 11th harmonics, not the first/third.
+    constexpr int n = 8192;
+    constexpr float toneHz = 5625.0f;
+    const float pole = std::exp(-6.2831853071795864769f * 10.0f / sr);
+    std::vector<float> raw(n), clean(n), naive(n), antialiased(n), window(n);
+    float previousDcIn = 0.0f, previousDcOut = 0.0f;
+    shaper.prepare(sr);
+    for (int i = 0; i < n; ++i)
+    {
+        raw[i] = 0.8f * std::sin(6.2831853071795864769f * toneHz * i / sr);
+        clean[i] = raw[i] - previousDcIn + pole * previousDcOut;
+        previousDcIn = raw[i];
+        previousDcOut = clean[i];
+        naive[i] = std::tanh(12.0f * clean[i]) / std::tanh(12.0f) * 0.85f;
+        antialiased[i] = shaper.process(raw[i], 1.0f);
+        window[i] = 0.5f - 0.5f * std::cos(6.2831853071795864769f * i / (n - 1));
+    }
+
+    const int aliasBins[] = {3392, 1472, 448, 2368};
+    double naiveAliasPower = 0.0, adaaAliasPower = 0.0;
+    for (int bin : aliasBins)
+    {
+        double naiveReal = 0.0, naiveImag = 0.0;
+        double adaaReal = 0.0, adaaImag = 0.0;
+        for (int i = 0; i < n; ++i)
+        {
+            const double angle = 6.2831853071795864769 * bin * i / n;
+            naiveReal += naive[i] * window[i] * std::cos(angle);
+            naiveImag -= naive[i] * window[i] * std::sin(angle);
+            adaaReal += antialiased[i] * window[i] * std::cos(angle);
+            adaaImag -= antialiased[i] * window[i] * std::sin(angle);
+        }
+        naiveAliasPower += naiveReal * naiveReal + naiveImag * naiveImag;
+        adaaAliasPower += adaaReal * adaaReal + adaaImag * adaaImag;
+    }
+    if (!(adaaAliasPower < naiveAliasPower * 0.5)) return 8;
+
+    std::puts("Harmonic Lab tests: bypass, drive, bounded peaks, DC blocking and ADAA alias reduction PASS");
     return 0;
 }
