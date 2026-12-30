@@ -1,6 +1,6 @@
 # MVP parameter contract
 
-This is the first proposed parameter map for the Bass Core instrument. It is a design contract for the first implementation, not a claim that the controls or DSP already exist. Once a released project can store these parameters, IDs and ordering must remain stable.
+This is the proposed final parameter map for the Bass Core instrument. It is a design target, not a claim that every control or DSP module already exists. The current executable prototype uses a smaller, temporary 18-parameter contract (listed below); it is not yet frozen for public project compatibility. Before the first public release, reconcile the implementation with the final map and then keep every released ID and index stable.
 
 ## Compatibility rules
 
@@ -9,6 +9,33 @@ This is the first proposed parameter map for the Bass Core instrument. It is a d
 - No MPE parameters are declared in the MVP. Do not call `enableMpe()`, do not set `supportsMPE` in `plugin.json`, and do not add an MPE page or badge. Standard MIDI note, velocity, note-off, pitch bend, sustain and modulation-wheel behaviour remain in scope.
 - Macros are normal automatable host parameters. Their mappings are deterministic and versioned in code; changing a mapping later must be treated as a sound-design compatibility change.
 - Expose only controls that have a working, tested audible effect. Do not create placeholder parameters for future modules.
+
+## Current executable prototype (temporary order)
+
+The current four-voice prototype exposes these real controls, all with audible DSP connections:
+
+| Index | Stable ID | Display name | Current behaviour |
+|---:|---|---|---|
+| 0 | `master` | Master | Smoothed output gain |
+| 1 | `osc_a_wave` | A Wave | Oscillator A waveform |
+| 2 | `osc_a_oct` | A Oct | Oscillator A octave, -2 to +2 |
+| 3 | `osc_a_level` | A Level | Smoothed oscillator A level |
+| 4 | `osc_b_wave` | B Wave | Oscillator B waveform |
+| 5 | `osc_b_oct` | B Oct | Oscillator B octave, -2 to +2 |
+| 6 | `osc_b_level` | B Level | Smoothed oscillator B level |
+| 7 | `sub_wave` | Sub Wave | Sine / triangle sub waveform |
+| 8 | `sub_oct` | Sub Oct | Sub octave, -2 to 0 |
+| 9 | `sub_level` | Sub Level | Smoothed sub level |
+| 10 | `attack` | Attack | Amp envelope attack |
+| 11 | `decay` | Decay | Amp envelope decay |
+| 12 | `sustain` | Sustain | Amp envelope sustain |
+| 13 | `release` | Release | Amp envelope release |
+| 14 | `cutoff` | Cutoff | SDK SVF cutoff |
+| 15 | `resonance` | Resonance | SDK SVF resonance |
+| 16 | `filter_mode` | Filter Mode | LP / BP / HP / Notch |
+| 17 | `bend_range` | Bend Range | Standard MIDI pitch-bend range |
+
+This prototype order is deliberately distinct from the final target table below. Do not copy the final target indices into code until the complete parameter migration is planned and tested.
 
 ## Initial parameter order
 
