@@ -80,6 +80,16 @@ int main()
     midi.controller(allocator, 7, 64, 0, release, kill);
     if (releaseCount != 2 || allocator.slot(older).held || allocator.slot(newer).held) return 11;
 
+    // Reset must clear both channel pedal state and any deferred key-up.
+    midi.reset();
+    allocator.reset();
+    const int resetVoice = midi.noteOn(allocator, 67, 100, 9);
+    midi.controller(allocator, 9, 64, 127, release, kill);
+    midi.noteOff(allocator, 67, 9, release);
+    if (!midi.deferred(resetVoice) || !midi.sustainDown(9)) return 12;
+    midi.reset();
+    if (midi.deferred(resetVoice) || midi.sustainDown(9)) return 13;
+
     std::puts("MIDI lifecycle tests: channel sustain isolation, CC64 release, CC123 with/without sustain, channel-scoped CC120, overlapping same-pitch notes PASS");
     return 0;
 }
