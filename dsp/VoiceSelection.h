@@ -79,8 +79,16 @@ int oldestReleasableDeferredVoiceForChannel(const Allocator& allocator, int chan
             continue;
         // VoiceAllocator::noteOff() releases the oldest still-held instance
         // of a pitch. Only call it when that is exactly this deferred voice.
-        if (oldestHeldVoiceForNote(allocator, slot.note, channel, deferredNoteOff) != i)
-            continue;
+        int oldestHeld = -1;
+        for (int j = 0; j < VoiceCount; ++j)
+        {
+            const auto& other = allocator.slot(j);
+            if (other.active && other.held && other.note == slot.note &&
+                other.channel == channel &&
+                (oldestHeld < 0 || other.order < allocator.slot(oldestHeld).order))
+                oldestHeld = j;
+        }
+        if (oldestHeld != i) continue;
         if (slot.order < oldestOrder)
         {
             oldestOrder = slot.order;
