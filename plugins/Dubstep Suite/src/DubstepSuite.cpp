@@ -264,7 +264,7 @@ public:
         macroSpace_.snap(get(kMacroSpace) * 0.01f);
         macroGrit_.snap(get(kMacroGrit) * 0.01f);
         macroSub_.snap(get(kMacroSub) * 0.01f);
-        macroShape_.snap((get(kMacroShape) - 50.0f) * 0.01f);
+        macroShape_.snap((get(kMacroShape) - 50.0f) * 0.005f);
         polyGain_.snap(dubstep::VoiceMix::polyphonyGain(1));
         fmAmountCurrent_ = fmSafetyAmount_ = get(kFmAmount) * 0.01f;
     }
@@ -327,7 +327,7 @@ public:
         macroSpace_.setTarget(get(kMacroSpace) * 0.01f);
         macroGrit_.setTarget(get(kMacroGrit) * 0.01f);
         macroSub_.setTarget(get(kMacroSub) * 0.01f);
-        macroShape_.setTarget((get(kMacroShape) - 50.0f) * 0.01f);
+        macroShape_.setTarget((get(kMacroShape) - 50.0f) * 0.005f);
 
         // Recompute expensive coefficients only when their parameters change.
         // This keeps tan()/exp() out of the steady-state audio callback blocks.
@@ -605,7 +605,7 @@ private:
                     for (Voice& v : voices_) v.filterA.set(cutoff, std::min(0.98f, baseResA + 0.20f * growl));
                 }
                 else if (lfoTarget == 3)
-                    for (Voice& v : voices_) v.oscA.setTablePosition(baseWaveA + lfoValue * lfoDepth * 1.5f);
+                    for (Voice& v : voices_) v.oscA.setTablePosition(baseWaveA + lfoValue * effectiveLfoDepth * 1.5f);
                 float filterBMod = 0.0f;
                 if (lfoTarget == 2) filterBMod += lfoValue * effectiveLfoDepth;
                 if (lfo2Target == 2) filterBMod += lfo2Value * effectiveLfo2Depth;
@@ -626,18 +626,21 @@ private:
                 }
                 if (lfo2Target == 1)
                 {
-                    pitchLfoOffset_ = lfo2Value * lfo2Depth * 2.0f;
+                    pitchLfoOffset_ = lfo2Value * effectiveLfo2Depth * 2.0f;
                     updateVoiceFrequencies();
                 }
+                if (lfoTarget != 1)
+                {
+                    const float cutoffA = std::max(20.0f, std::min(18000.0f,
+                        baseCutoffA * std::exp2(-0.50f * weight + 0.75f * bite)));
+                    for (Voice& v : voices_) v.filterA.set(cutoffA, std::min(0.98f, baseResA + 0.20f * growl));
+                }
+                if (lfoTarget != 2 && lfo2Target != 2)
+                {
+                    const float cutoffB = std::max(20.0f, std::min(18000.0f, baseCutoffB));
+                    for (Voice& v : voices_) v.filterB.set(cutoffB, std::min(0.98f, baseResB + 0.20f * growl));
+                }
             }
-            if (lfoTarget != 1)
-            {
-                const float cutoffA = std::max(20.0f, std::min(18000.0f,
-                    baseCutoffA * std::exp2(-0.50f * weight + 0.75f * bite)));
-                for (Voice& v : voices_) v.filterA.set(cutoffA, std::min(0.98f, baseResA + 0.20f * growl));
-            }
-            if (lfoTarget != 2 && lfo2Target != 2 && growl > 0.0f)
-                for (Voice& v : voices_) v.filterB.set(baseCutoffB, std::min(0.98f, baseResB + 0.20f * growl));
 
             float sum = 0.0f;
             for (int v = 0; v < kNumVoices; ++v)
