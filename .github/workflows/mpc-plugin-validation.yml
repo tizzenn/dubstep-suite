@@ -201,10 +201,9 @@ jobs:
           python3 -m pip install Pillow
           mkdir -p "$RUNNER_TEMP/dubstep-suite-ui-preview"
           python tools/preview_ui.py "$GITHUB_WORKSPACE/plugins/Dubstep Suite" --out "$RUNNER_TEMP/dubstep-suite-ui-preview" 2>&1 | tee "$RUNNER_TEMP/dubstep-suite-ui-preview.log"
-          grep -Eq '^0 problems
+          grep -Fq '0 problems' "$RUNNER_TEMP/dubstep-suite-ui-preview.log"
         working-directory: mpc-plugin-builder-sdk
         run: python tools/validate.py "../plugins/Dubstep Suite"
- "$RUNNER_TEMP/dubstep-suite-ui-preview.log"
 
       - name: Upload MPC touch UI preview
         uses: actions/upload-artifact@v4
