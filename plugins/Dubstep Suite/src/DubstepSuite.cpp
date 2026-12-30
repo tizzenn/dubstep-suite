@@ -599,7 +599,7 @@ private:
         // the allocator's oldest-note pairing semantics.
         for (int released = 0; released < kNumVoices; ++released)
         {
-            const int candidate = dubstep::oldestDeferredVoiceForChannel(
+            const int candidate = dubstep::oldestReleasableDeferredVoiceForChannel(
                 allocator_, channel, deferredNoteOff_);
             if (candidate < 0) break;
             const int note = allocator_.slot(candidate).note;
@@ -682,6 +682,8 @@ private:
             {
                 const int index = allocator_.noteOff(event.note(), channel);
                 if (index >= 0) voices_[index].amp.noteOff();
+                // A deferred same-pitch note may now be the oldest held instance.
+                releaseDeferredNotes(channel);
             }
         }
         else if (event.isController() && event.controller() == 123)
