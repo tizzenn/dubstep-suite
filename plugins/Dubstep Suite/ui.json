@@ -1,0 +1,24 @@
+{
+  "kit": "mpc-red",
+  "pages": [
+    {
+      "name": "MAIN",
+      "controls": [
+        { "param": "Volume", "widget": "fader" },
+        { "param": "Waveform", "widget": "switch" },
+        { "param": "Cutoff", "widget": "knob" },
+        "empty",
+        { "param": "Attack", "widget": "fader" },
+        { "param": "Decay", "widget": "fader" },
+        { "param": "Sustain", "widget": "fader" },
+        { "param": "Release", "widget": "fader" }
+      ]
+    }
+  ],
+  "style": {
+    "background": "ff1e1d1e",
+    "accent": "ffd31145",
+    "text": "ffffffff",
+    "muted": "ff9a9a9e"
+  }
+}
