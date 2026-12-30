@@ -2,44 +2,88 @@
 
 ## Target device
 
-- **Akai MPC Live II**
-- 32-bit ARM / ARMv7-A class target.
+- **Akai MPC Live II**.
+- 32-bit ARMv7-A / Cortex-A17-class processor with NEON.
 - MPC OS **3.10.1 or later**.
-- Enable both **Enable Enhancements** and **External Plugin Support** in Preferences → Enhancements (Beta).
+- In Preferences → Enhancements (Beta), enable **Enable Enhancements** and **External Plugin Support**.
 
-The official SDK documentation lists MPC Live II in its 32-bit MPC family. The plugin package must include the ARM32 library. The project will optimise for the 32-bit family even if the SDK can also produce builds for newer 64-bit MPC models.
+The official SDK 1.2 explicitly lists MPC Live II in its 32-bit MPC family. Its build produces an ARM32 shared library at `VST/<slug>-arm32.so`, referenced by `file32` in `plugin.json`. The same SDK can also produce ARM64 builds, but Dubstep Suite's acceptance target is the Live II ARM32 build. Performance must be designed and measured against the slower 32-bit target.
 
-## Official SDK
+## Official SDK and fixed pin
 
-Repository: https://github.com/inmusic-software/mpc-plugin-builder-sdk
+- Repository: https://github.com/inmusic-software/mpc-plugin-builder-sdk
+- Version: **1.2**
+- Commit: `0e1866d2bb7d7527b4a1bde532aa754516bd0544`
+- Upstream licence: MIT (separate from Dubstep Suite's GPL-3.0-only licence).
 
-The SDK provides the plugin framework, build tools, host simulator, validator, package generation and UI skin formats. Its own licence is MIT; it is a separate third-party component and must retain its copyright and licence notices. Do not copy SDK files into this repository until the exact version and required files have been reviewed.
+The SDK is not a generic VST3 target. It builds MPC external-plugin folders containing a Linux shared library using the VST 2.4-compatible host interface, a `plugin.json` manifest, version metadata, and UI skin data. Keep the SDK's own licence and notices intact. Do not copy SDK files into this repository without reviewing provenance and notices.
 
-**Pinning policy:** before implementation, record an exact SDK release/tag and commit SHA in `docs/SDK-VERSION.md`. Do not track a floating `main` branch as a build dependency.
+## Host contract verified against SDK 1.2
 
-## Host contract points that affect design
+- Audio sample rate: **44,100 Hz**.
+- Audio format: **32-bit float, non-interleaved**.
+- Processing is in-place; read each input sample before writing its output.
+- The host may deliver variable frame counts from **32 to 512**; the announced block size is a maximum, not a promise of an exact callback size.
+- Instrument plugins receive sample-offset MIDI events and transport information. Effects receive no MIDI.
+- Parameters are exposed as normalized host values; the framework maps them to useful ranges and choices.
+- The host may restore state, update automation and write parameter values while audio processing is active.
+- Parameter 0 is briefly nudged during each prepare cycle. It must be harmless and must not trigger expensive or audible side effects.
+- The plugin runs inside the MPC process without a sandbox. A plugin crash can crash the MPC.
 
-- MPC plugins are hosted through a VST 2.4-compatible interface.
-- The MPC does not open a conventional custom plugin editor; its UI comes from supported skin/data files.
-- Instruments receive MIDI; effects do not.
-- Parameters are the interface for touch controls, Q-Link mapping, automation and saved state.
-- The host may restore state and update automation while audio processing is active.
-- Audio processing is in-place; read each input frame before writing its output.
-- The audio callback must be real-time safe.
-- Third-party plugins execute inside the MPC process without a sandbox.
+The framework in `framework/mpc_plugin.h` provides the plugin class, parameter helpers, lifecycle, MIDI, transport and state handling. The SDK's `framework/dsp/` contains reusable DSP primitives. Use these APIs as documented in the pinned revision rather than inventing a separate host wrapper.
 
-The precise host contract must be rechecked against the pinned SDK revision before relying on any detail.
+## SDK build and test workflow
 
-## Validation sequence
+The pinned SDK documents this baseline workflow from the SDK checkout:
 
-1. Build an unmodified official SDK instrument example.
-2. Run the SDK validator and host simulator.
-3. Build the smallest Dubstep Suite instrument adapter.
-4. Run simulator tests for MIDI, parameters, automation, state and in-place audio.
-5. Profile the ARM32 binary and test edge cases.
-6. Only after a clean validation, ask before installing anything on the user's MPC.
-7. Hardware testing is opt-in and must never be treated as authorised by a successful build.
+```bash
+python tools/build.py examples/SimpleSynth
+```
+
+The build script creates a native build for simulator use, cross-compiles ARM32 and ARM64, generates/copies UI skins and content, creates version metadata, and runs validation. For the actual Dubstep Suite project, the intended command after scaffolding is:
+
+```bash
+python tools/new_plugin.py "Dubstep Suite" --vendor "Dubstep Suite" --kind instrument
+python tools/build.py plugins/Dubstep\ Suite --target arm32
+```
+
+The exact scaffold output path and generated project must be inspected before adopting those commands in automation. The SDK default build also creates the ARM64 output; it is harmless but not a deliverable requirement for this Live II-only project.
+
+The SDK's documented validation path includes:
+1. Build the unmodified official `examples/SimpleSynth`.
+2. Run the SDK validator and host simulator against the native build.
+3. Scaffold the smallest Dubstep Suite instrument.
+4. Verify MIDI note-on/off, parameter changes, automation, program/state recall and in-place output in the simulator.
+5. Build ARM32 and inspect the validator report.
+6. Profile CPU and memory on the ARM32 target.
+7. Only then offer an opt-in hardware test.
+
+No build or simulator test has been run yet. These are verified upstream commands and workflow notes, not a claim that Dubstep Suite already compiles.
+
+## UI implications
+
+The MPC does not open a conventional custom plugin editor. The screen UI is generated from SDK-supported JSON skin data. The SDK's simple `ui.json` generator creates `Plugin Skins/TUI.json` and `Q-Links.json`.
+
+Design rules from the SDK UI guide:
+- Pages are selected with the MPC function keys; keep page names short.
+- Each page has a 4×4 control grid and up to 16 controls.
+- Group related controls by task; 8–12 controls is typical, not a target to fill every slot.
+- Controls should be large enough for touch; the guide recommends 90 px knobs and comfortable 64 px fader height.
+- Use the SDK's `mpc-red` kit as the starting point for the project's dark/red direction.
+- Keep primary performance controls visible; put less-used detail on a clearly named advanced page.
+- Q-Link groups should be laid out in coherent blocks of four.
+
+## Real-time and performance rules
+
+- No allocation, locks, logging, file I/O or blocking in `process()`.
+- Allocate buffers and load content only in construction or `prepare()`.
+- Snapshot atomic parameters once per block; smooth audible changes.
+- Handle all supported frame counts, not only 128.
+- Use fixed-size scratch buffers and chunked rendering where needed.
+- Expensive transcendental calculations belong at control rate, not in every sample's inner loop.
+- The SDK guidance targets less than 15% of a 128-frame block for the whole plugin on Cortex-A17; use this as a ceiling during profiling, not as a substitute for measurements on hardware.
+- Test state changes and preset loading for thread safety.
 
 ## Installation safety
 
-A faulty third-party plugin can freeze or restart the MPC. Save projects before testing. Keep a known-good recovery path and remove only the test plugin folder if it prevents normal operation. Never automatically install, replace or remove a plugin on the user's device.
+Third-party plugins execute inside the MPC application. Save projects before testing. Do not install, replace, remove or restart anything on the user's MPC without explicit authorization. A successful build or simulator run is not permission to install.
