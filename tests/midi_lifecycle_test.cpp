@@ -79,7 +79,7 @@ int main()
     if (allocator.isActive(killedDeferred) || midi.deferred(killedDeferred) ||
         !midi.sustainDown(8) || !allocator.isActive(unaffected) || killCount != 1) return 13;
     midi.controller(allocator, 8, 64, 0, release, kill);
-    if (releaseCount != 0 || allocator.isActive(unaffected)) return 14;
+    if (releaseCount != 0 || !allocator.isActive(unaffected)) return 14;
 
     // A same-pitch deferred note cannot steal the Note Off belonging to an
     // older physical key; after that key-up, the deferred one becomes releasable.
