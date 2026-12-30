@@ -119,6 +119,7 @@ public:
     {
         bank_ = bank;
         sampleRate_ = std::max(1.0f, sampleRate);
+        positionSmoothing_ = 1.0f - std::exp(-1.0f / (0.005f * sampleRate_));
         setFrequency(frequency_);
     }
 
@@ -129,12 +130,17 @@ public:
         WavetableBank::mipSelection(sampleRate_, frequency_, mip_, mipBlend_);
     }
 
+    // Automated table scans are smoothed over 5 ms to avoid abrupt spectral jumps.
     void setTablePosition(float position)
     {
-        tablePosition_ = std::max(0.0f, std::min(3.0f, position));
-        tableA_ = static_cast<int>(tablePosition_);
-        tableB_ = std::min(WavetableBank::kTableCount - 1, tableA_ + 1);
-        tableBlend_ = tablePosition_ - static_cast<float>(tableA_);
+        targetTablePosition_ = std::max(0.0f, std::min(3.0f, position));
+    }
+
+    // Use for deterministic initialisation/preset restore when no sound is active.
+    void snapTablePosition(float position)
+    {
+        tablePosition_ = targetTablePosition_ = std::max(0.0f, std::min(3.0f, position));
+        updateTableSelection();
     }
 
     void resetPhase(float phase = 0.0f)
@@ -153,6 +159,9 @@ public:
         if (bank_ == nullptr || !bank_->ready())
             return 0.0f;
 
+        tablePosition_ += positionSmoothing_ * (targetTablePosition_ - tablePosition_);
+        updateTableSelection();
+
         const float lookupPhase = phase_ + phaseModCycles;
         const float a0 = bank_->sample(tableA_, mip_, lookupPhase);
         const float a1 = bank_->sample(tableA_, std::min(mip_ + 1, WavetableBank::kMipLevels - 1), lookupPhase);
@@ -169,12 +178,21 @@ public:
     }
 
 private:
+    void updateTableSelection()
+    {
+        tableA_ = static_cast<int>(tablePosition_);
+        tableB_ = std::min(WavetableBank::kTableCount - 1, tableA_ + 1);
+        tableBlend_ = tablePosition_ - static_cast<float>(tableA_);
+    }
+
     const WavetableBank* bank_ = nullptr;
     float sampleRate_ = 44100.0f;
     float frequency_ = 440.0f;
     float increment_ = 440.0f / 44100.0f;
     float phase_ = 0.0f;
     float tablePosition_ = 0.0f;
+    float targetTablePosition_ = 0.0f;
+    float positionSmoothing_ = 0.0045f;
     float tableBlend_ = 0.0f;
     int tableA_ = WavetableBank::Sine;
     int tableB_ = WavetableBank::Sine;
