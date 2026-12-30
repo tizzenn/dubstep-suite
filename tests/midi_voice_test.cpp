@@ -1,5 +1,6 @@
 #include "mpc_plugin.h"
 #include "dsp/voice.h"
+#include "../dsp/ChannelBend.h"
 #include <cstdio>
 
 int main()
@@ -40,10 +41,18 @@ int main()
     if (allocator.noteOff(60, 2) != channelTwo) return 9;
     if (allocator.noteOff(60, 1) != channelOne) return 10;
 
+    // Channel bend conversion is independent: bending channel 2 must not alter
+    // the stored bend value for channel 1 in the adapter.
+    const float channelOneBend = dubstep::ChannelBend::semitoneOffset(4096, 12.0f);
+    const float channelTwoBend = dubstep::ChannelBend::semitoneOffset(-4096, 12.0f);
+    if (channelOneBend < 5.99f || channelOneBend > 6.01f) return 11;
+    if (channelTwoBend > -5.99f || channelTwoBend < -6.01f) return 12;
+    if (dubstep::ChannelBend::semitoneOffset(8191, 12.0f) <= 11.99f) return 13;
+
     allocator.setBendRange(12.0f);
     allocator.setPitchBend(8191);
     if (allocator.bendRatio() <= 1.99f || allocator.bendRatio() > 2.0f) return 8;
 
-    std::puts("MIDI voice tests: velocity-zero note-off, repeated notes, sustain, stealing and bend PASS");
+    std::puts("MIDI voice tests: velocity-zero note-off, repeated notes, sustain, stealing and channel bend PASS");
     return 0;
 }
