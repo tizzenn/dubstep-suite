@@ -12,14 +12,14 @@ def read_wav(path):
         width = wav.getsampwidth()
         frames = wav.getnframes()
         raw = wav.readframes(frames)
-    if width != 4:
-        raise SystemExit(f"{path}: expected float32 WAV, got {width * 8}-bit samples")
-    count = len(raw) // 4
-    values = struct.unpack("<" + "f" * count, raw)
+    if width != 2 or channels != 2:
+        raise SystemExit(f"{path}: expected stereo 16-bit PCM, got {channels} channels / {width * 8}-bit")
+    count = len(raw) // 2
+    values = struct.unpack("<" + "h" * count, raw)
     mono = []
     for frame in range(frames):
         start = frame * channels
-        mono.append(sum(values[start:start + channels]) / channels)
+        mono.append(sum(values[start:start + channels]) / (channels * 32768.0))
     if not mono or not all(math.isfinite(x) for x in mono):
         raise SystemExit(f"{path}: empty or non-finite audio")
     return mono
