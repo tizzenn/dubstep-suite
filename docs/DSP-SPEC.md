@@ -76,9 +76,9 @@ The MPC SDK host contract currently documents 44.1 kHz, float32, non-interleaved
 Reference renders and numerical thresholds will be added with the first implementations.
 
 
-## First wavetable oscillator (integrated prototype; not production-qualified)
+## First dual-oscillator/sub prototype (integrated; not production-qualified)
 
-`dsp/WavetableOsc.h` contains the first fixed-memory wavetable oscillator, now connected to the prototype plugin's active audio path:
+`dsp/WavetableOsc.h` contains the fixed-memory wavetable bank and oscillator used by the prototype's active audio path. Each voice now has oscillator A, oscillator B and a dedicated sine/triangle sub oscillator:
 - Four additive waveform families: sine, saw, square and triangle.
 - Ten progressively band-limited mip levels per waveform.
 - Linear table interpolation and crossfade between adjacent safe mip levels.
@@ -89,4 +89,4 @@ Reference renders and numerical thresholds will be added with the first implemen
 
 The standalone regression test is in `tests/wavetable_test.cpp` and runs in CI. It checks finite/bounded output, DC balance, mip progression and transition continuity, 440 Hz pitch, phase continuity under pitch changes, RMS, phase modulation and suppression of a high-frequency square-wave harmonic that would otherwise alias. A polarity check guards the rising saw waveform. The audio path also avoids redundant table/mip lookups when the waveform position is static.
 
-**Important limitations:** this is the first active wavetable path, not the finished production oscillator engine. It remains a single oscillator per voice with one waveform selector; oscillator B, sub, FM, filters beyond the SDK SVF, and the modulation system are not implemented. The current tests are numerical gates, not a complete spectral, listening or ARM32 performance qualification. Add pitch-sweep, DC, phase-continuity, multi-frequency spectral, parameter-stress and device profiling before calling it production-ready.
+**Important limitations:** this is the first active dual-oscillator/sub path, not the finished production engine. It has discrete waveform selection and octave/level controls, but no continuous per-oscillator table scan controls, FM, dual filters or modulation matrix yet. The current tests and host renders are numerical/sanity gates, not a complete spectral, listening or ARM32 performance qualification. Add pitch-sweep, multi-frequency spectral, parameter-stress and device profiling before calling it production-ready.
