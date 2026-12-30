@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Assert a stopped, tempo-synced LFO holds its phase and leaves the render static."""
+"""Verify tempo-synced LFOs remain phase-locked while host transport is stopped.
+
+Two renders use identical notes and parameters but different host BPM values.
+A stopped, PPQ-synchronised LFO must hold its phase, so the resulting audio
+must be the same. A free-running LFO would advance and produce a different
+filter trajectory.
+"""
 import math
 import sys
 import wave
@@ -20,23 +26,23 @@ def read(path):
 
 
 if len(sys.argv) != 3:
-    raise SystemExit("usage: assert_lfo_stopped.py NO_MODULATION.wav STOPPED_SYNC.wav")
+    raise SystemExit("usage: assert_lfo_stopped.py STOPPED_100_BPM.wav STOPPED_140_BPM.wav")
 
-fmt_a, reference = read(sys.argv[1])
-fmt_b, stopped = read(sys.argv[2])
+fmt_a, slow = read(sys.argv[1])
+fmt_b, fast = read(sys.argv[2])
 if fmt_a != fmt_b:
-    raise SystemExit("FAIL: reference and stopped-transport WAV formats differ")
+    raise SystemExit("FAIL: stopped-transport WAV formats differ")
 
 diff_sq = 0.0
 ref_sq = 0.0
-for a, b in zip(reference, stopped):
+for a, b in zip(slow, fast):
     x, y = a / 32768.0, b / 32768.0
     diff_sq += (x - y) ** 2
     ref_sq += x * x
-difference = math.sqrt(diff_sq / len(reference))
-reference_rms = math.sqrt(ref_sq / len(reference))
-if not math.isfinite(difference) or reference_rms < 1.0e-4:
-    raise SystemExit(f"FAIL: invalid/silent reference (RMS={reference_rms:.6g})")
+difference = math.sqrt(diff_sq / len(slow))
+signal_rms = math.sqrt(ref_sq / len(slow))
+if not math.isfinite(difference) or signal_rms < 1.0e-4:
+    raise SystemExit(f"FAIL: invalid/silent reference (RMS={signal_rms:.6g})")
 if difference > 2.0e-4:
-    raise SystemExit(f"FAIL: stopped synced LFO changed the static render (difference RMS={difference:.6g})")
-print(f"PASS: stopped synced LFO holds its initial phase (difference RMS={difference:.7g}, signal RMS={reference_rms:.5f})")
+    raise SystemExit(f"FAIL: stopped synced LFO changed with host tempo (difference RMS={difference:.6g})")
+print(f"PASS: stopped synced LFO holds phase across tempo changes (difference RMS={difference:.7g}, signal RMS={signal_rms:.5f})")
