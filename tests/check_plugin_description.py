@@ -10,7 +10,9 @@ EXPECTED_PARAMS = [
     "osc_b_wave", "osc_b_oct", "osc_b_level",
     "sub_wave", "sub_oct", "sub_level",
     "attack", "decay", "sustain", "release",
-    "cutoff", "resonance", "filter_mode", "bend_range",
+    "filter_a_mode", "filter_a_cutoff", "filter_a_res",
+    "filter_b_mode", "filter_b_cutoff", "filter_b_res",
+    "bend_range",
 ]
 EXPECTED_PROGRAMS = [
     "Init", "Deep Sub", "Classic Saw", "Brostep Bite",
