@@ -21,15 +21,19 @@ int main()
     {
         dubstep::HarmonicLab shaper;
         shaper.prepare(sampleRate);
+        double warmup = 0.0;
         for (int i = 0; i < samples; ++i)
-            sink += shaper.process(input[i], 1.0f, mode);
+            warmup += shaper.process(input[i], 1.0f, mode);
+        sink += warmup;
 
         const auto start = std::chrono::steady_clock::now();
         for (int pass = 0; pass < passes; ++pass)
         {
             shaper.reset();
+            double passSum = 0.0;
             for (int i = 0; i < samples; ++i)
-                sink += shaper.process(input[i], 1.0f, mode);
+                passSum += shaper.process(input[i], 1.0f, mode);
+            sink += passSum;
         }
         const auto stop = std::chrono::steady_clock::now();
         const double elapsedNs = std::chrono::duration<double, std::nano>(stop - start).count();
