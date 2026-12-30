@@ -232,6 +232,7 @@ public:
         spaceDelay_.fill(0.0f);
         spaceWriteIndex_ = 0;
         spaceHighpassInput_ = spaceHighpassOutput_ = 0.0f;
+        spaceHighpassStageInput_ = spaceHighpassStageOutput_ = 0.0f;
         lfoAdvance_ = lfo2Advance_ = true;
         pitchLfoOffset_ = 0.0f;
         lfoControlCounter_ = 0;
@@ -671,11 +672,15 @@ private:
             // Normalise polyphony and keep a final smooth safety stage for
             // resonant filters and the three-source oscillator mix.
             const float output = mpc::dsp::fastTanh(sum * polyGain_.process() * master_.process());
-            const float highpass = spaceHighpassAlpha_ *
+            const float highpass1 = spaceHighpassAlpha_ *
                 (spaceHighpassOutput_ + output - spaceHighpassInput_);
             spaceHighpassInput_ = output;
-            spaceHighpassOutput_ = highpass;
-            spaceDelay_[spaceWriteIndex_] = highpass;
+            spaceHighpassOutput_ = highpass1;
+            const float highpass2 = spaceHighpassAlpha_ *
+                (spaceHighpassStageOutput_ + highpass1 - spaceHighpassStageInput_);
+            spaceHighpassStageInput_ = highpass1;
+            spaceHighpassStageOutput_ = highpass2;
+            spaceDelay_[spaceWriteIndex_] = highpass2;
             const unsigned int readIndex = (spaceWriteIndex_ + 256u - static_cast<unsigned int>(spaceDelaySamples_)) & 255u;
             const float side = spaceDelay_[readIndex] * (0.15f * space);
             spaceWriteIndex_ = (spaceWriteIndex_ + 1u) & 255u;
@@ -771,6 +776,7 @@ private:
     int spaceDelaySamples_ = 176;
     float spaceHighpassAlpha_ = 0.98f;
     float spaceHighpassInput_ = 0.0f, spaceHighpassOutput_ = 0.0f;
+    float spaceHighpassStageInput_ = 0.0f, spaceHighpassStageOutput_ = 0.0f;
     dubstep::LFO lfo_;
     dubstep::LFO lfo2_;
     bool lfoAdvance_ = true, lfo2Advance_ = true;
