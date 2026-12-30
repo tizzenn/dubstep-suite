@@ -65,6 +65,22 @@ int main()
         allocator.isActive(soundA) || allocator.isActive(soundB) ||
         !allocator.isActive(soundOther) || killed[0] == killed[1]) return 8;
 
+    // CC120 cuts deferred notes immediately but leaves the pedal state
+    // intact; lifting the pedal afterwards must not release a killed voice.
+    midi.reset();
+    allocator.reset();
+    releaseCount = killCount = 0;
+    const int killedDeferred = midi.noteOn(allocator, 41, 100, 8);
+    const int unaffected = midi.noteOn(allocator, 45, 100, 9);
+    midi.controller(allocator, 8, 64, 127, release, kill);
+    midi.noteOff(allocator, 41, 8, release);
+    if (!midi.deferred(killedDeferred) || !allocator.slot(killedDeferred).held) return 12;
+    midi.controller(allocator, 8, 120, 0, release, kill);
+    if (allocator.isActive(killedDeferred) || midi.deferred(killedDeferred) ||
+        !midi.sustainDown(8) || !allocator.isActive(unaffected) || killCount != 1) return 13;
+    midi.controller(allocator, 8, 64, 0, release, kill);
+    if (releaseCount != 0 || allocator.isActive(unaffected)) return 14;
+
     // A same-pitch deferred note cannot steal the Note Off belonging to an
     // older physical key; after that key-up, the deferred one becomes releasable.
     midi.reset();
@@ -86,9 +102,9 @@ int main()
     const int resetVoice = midi.noteOn(allocator, 67, 100, 9);
     midi.controller(allocator, 9, 64, 127, release, kill);
     midi.noteOff(allocator, 67, 9, release);
-    if (!midi.deferred(resetVoice) || !midi.sustainDown(9)) return 12;
+    if (!midi.deferred(resetVoice) || !midi.sustainDown(9)) return 15;
     midi.reset();
-    if (midi.deferred(resetVoice) || midi.sustainDown(9)) return 13;
+    if (midi.deferred(resetVoice) || midi.sustainDown(9)) return 16;
 
     std::puts("MIDI lifecycle tests: channel sustain isolation, CC64 release, CC123 with/without sustain, channel-scoped CC120, overlapping same-pitch notes PASS");
     return 0;
