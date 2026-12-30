@@ -39,6 +39,9 @@ if not isinstance(params, list) or not isinstance(programs, list):
 
 actual_ids = [item.get("id") for item in params]
 actual_names = [item.get("name") for item in params]
+if any(not isinstance(name, str) or len(name) > 12 for name in actual_names):
+    long_names = [name for name in actual_names if not isinstance(name, str) or len(name) > 12]
+    raise SystemExit(f"FAIL: MPC parameter names must be <=12 characters: {long_names!r}")
 if actual_ids != EXPECTED_PARAMS:
     raise SystemExit(f"FAIL: parameter ID/order mismatch: {actual_ids!r}")
 if vst.get("numParams") != len(EXPECTED_PARAMS):
