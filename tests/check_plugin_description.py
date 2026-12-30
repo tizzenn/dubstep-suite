@@ -10,6 +10,7 @@ EXPECTED_PARAMS = [
     "osc_b_wave", "osc_b_oct", "osc_b_level",
     "sub_wave", "sub_oct", "sub_level",
     "lfo_rate", "lfo_depth", "lfo_shape", "lfo_target",
+    "fm_amount", "fm_ratio",
     "attack", "decay", "sustain", "release",
     "filter_a_mode", "filter_a_cutoff", "filter_a_res",
     "filter_b_mode", "filter_b_cutoff", "filter_b_res",
@@ -60,6 +61,10 @@ if abs(by_id["lfo_rate"].get("min", 0) - 0.05) > 1e-6 or abs(by_id["lfo_rate"].g
     raise SystemExit("FAIL: LFO Rate range must be 0.05–20 Hz")
 if by_id["lfo_depth"].get("min") != 0 or by_id["lfo_depth"].get("max") != 100:
     raise SystemExit("FAIL: LFO Depth range must be 0–100%")
+if by_id["fm_amount"].get("min") != 0 or by_id["fm_amount"].get("max") != 100:
+    raise SystemExit("FAIL: FM Amount range must be 0–100%")
+if abs(by_id["fm_ratio"].get("min", 0) - 0.25) > 1e-6 or abs(by_id["fm_ratio"].get("max", 0) - 8.0) > 1e-6:
+    raise SystemExit("FAIL: FM Ratio range must be 0.25–8.0x")
 
 actual_programs = [item.get("name") for item in programs]
 if actual_programs != EXPECTED_PROGRAMS:
