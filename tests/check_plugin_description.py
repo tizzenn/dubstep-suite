@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Check the MPC SDK's own parameter/program description against the prototype contract."""
+
+import json
+import sys
+
+EXPECTED_PARAMS = [
+    "master",
+    "osc_a_wave", "osc_a_oct", "osc_a_level",
+    "osc_b_wave", "osc_b_oct", "osc_b_level",
+    "sub_wave", "sub_oct", "sub_level",
+    "attack", "decay", "sustain", "release",
+    "cutoff", "resonance", "filter_mode", "bend_range",
+]
+EXPECTED_PROGRAMS = [
+    "Init", "Deep Sub", "Classic Saw", "Brostep Bite",
+    "Riddim Core", "Melodic Lead", "Soft Pad",
+]
+
+if len(sys.argv) != 2:
+    raise SystemExit("usage: check_plugin_description.py <description.json>")
+
+with open(sys.argv[1], "r", encoding="utf-8") as handle:
+    data = json.load(handle)
+
+params = data.get("params")
+programs = data.get("programs")
+vst = data.get("vst", {})
+if not isinstance(params, list) or not isinstance(programs, list):
+    raise SystemExit("FAIL: SDK description is missing params/programs arrays")
+
+actual_ids = [item.get("id") for item in params]
+if actual_ids != EXPECTED_PARAMS:
+    raise SystemExit(f"FAIL: parameter ID/order mismatch: {actual_ids!r}")
+if vst.get("numParams") != len(EXPECTED_PARAMS):
+    raise SystemExit(f"FAIL: host sees {vst.get('numParams')} params, expected {len(EXPECTED_PARAMS)}")
+
+actual_programs = [item.get("name") for item in programs]
+if actual_programs != EXPECTED_PROGRAMS:
+    raise SystemExit(f"FAIL: factory program list mismatch: {actual_programs!r}")
+if vst.get("numPrograms") != len(EXPECTED_PROGRAMS):
+    raise SystemExit(f"FAIL: host sees {vst.get('numPrograms')} programs, expected {len(EXPECTED_PROGRAMS)}")
+
+for program in programs:
+    values = program.get("values")
+    if not isinstance(values, list) or len(values) != len(EXPECTED_PARAMS):
+        raise SystemExit(
+            f"FAIL: program {program.get('name')!r} has "
+            f"{len(values) if isinstance(values, list) else 'no'} values"
+        )
+
+if data.get("mpe") is not False:
+    raise SystemExit("FAIL: MPE must remain disabled in the MVP")
+
+print(
+    f"PASS: SDK reports {len(params)} ordered parameters, "
+    f"{len(programs)} complete factory programs, and MPE disabled"
+)
