@@ -17,6 +17,8 @@ EXPECTED_PARAMS = [
     "filter_a_mode", "filter_a_cutoff", "filter_a_res",
     "filter_b_mode", "filter_b_cutoff", "filter_b_res",
     "bend_range", "drive", "drive_character",
+    "macro_weight", "macro_bite", "macro_motion", "macro_growl",
+    "macro_space", "macro_grit", "macro_sub", "macro_shape",
 ]
 EXPECTED_PROGRAMS = [
     "Init", "Deep Sub", "Classic Saw", "Brostep Bite",
@@ -153,6 +155,11 @@ expected_layout = {
     "TONE": [
         ["FM Amount", "FM Ratio", "empty", "empty"],
         ["Drive", "Drive Char", "empty", "empty"],
+        empty_column, empty_column,
+    ],
+    "PLAY": [
+        ["Weight", "Bite", "Motion", "Growl"],
+        ["Space", "Grit", "Sub", "Shape"],
         empty_column, empty_column,
     ],
 }
