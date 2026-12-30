@@ -46,7 +46,8 @@ public:
                                 coefficient = (h == 1) ? 1.0f : 0.0f;
                                 break;
                             case Saw:
-                                coefficient = (2.0f / pi) * ((h & 1) ? 1.0f : -1.0f) / static_cast<float>(h);
+                                // Rising saw: -1 at phase 0, +1 at phase 1.
+                                coefficient = -(2.0f / pi) / static_cast<float>(h);
                                 break;
                             case Square:
                                 coefficient = (h & 1) ? (4.0f / (pi * static_cast<float>(h))) : 0.0f;
