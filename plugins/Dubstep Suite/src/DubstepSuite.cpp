@@ -9,6 +9,7 @@
 // No MPE API, MPE parameters, MPE badge or MPE processing are enabled.
 
 #include "mpc_plugin.h"
+#include <array>
 #include "dsp/oscillator.h"
 #include "dsp/adsr.h"
 #include "dsp/svf.h"
@@ -64,6 +65,14 @@ enum ParamIndex
     kBendRange,
     kDrive,
     kDriveCharacter,
+    kMacroWeight,
+    kMacroBite,
+    kMacroMotion,
+    kMacroGrowl,
+    kMacroSpace,
+    kMacroGrit,
+    kMacroSub,
+    kMacroShape,
     kNumParams
 };
 
@@ -130,6 +139,14 @@ public:
         addParam(mpc::floatParam("drive", "Drive", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(mpc::choiceParam("drive_character", "Drive Char",
                                   {"Smooth", "Tube", "Round", "Hard"}, 0));
+        addParam(mpc::floatParam("macro_weight", "Weight", 0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::floatParam("macro_bite", "Bite", 0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::floatParam("macro_motion", "Motion", 0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::floatParam("macro_growl", "Growl", 0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::floatParam("macro_space", "Space", 0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::floatParam("macro_grit", "Grit", 0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::floatParam("macro_sub", "Sub", 0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::floatParam("macro_shape", "Shape", 0.0f, 100.0f, 50.0f, "%", 0));
 
         if (numParams() != kNumParams)
             mpc::log("Dubstep Suite: parameter count mismatch (%d vs %d)", numParams(), kNumParams);
@@ -175,6 +192,16 @@ public:
         lfo2Depth_.setTime(5.0f, sampleRate_);
         fmAmount_.setTime(5.0f, sampleRate_);
         drive_.setTime(10.0f, sampleRate_);
+        macroWeight_.setTime(10.0f, sampleRate_);
+        macroBite_.setTime(10.0f, sampleRate_);
+        macroMotion_.setTime(10.0f, sampleRate_);
+        macroGrowl_.setTime(10.0f, sampleRate_);
+        macroSpace_.setTime(10.0f, sampleRate_);
+        macroGrit_.setTime(10.0f, sampleRate_);
+        macroSub_.setTime(10.0f, sampleRate_);
+        macroShape_.setTime(10.0f, sampleRate_);
+        spaceHighpassAlpha_ = std::exp(-6.28318530718f * 160.0f / static_cast<float>(sampleRate_));
+        spaceDelaySamples_ = std::max(1, std::min(255, static_cast<int>(sampleRate_ * 0.004f + 0.5f)));
         polyGain_.setTime(10.0f, sampleRate_);
         reset();
     }
@@ -202,6 +229,9 @@ public:
         for (int& bend : channelPitchBend_) bend = 0;
         lfo_.resetPhase();
         lfo2_.resetPhase();
+        spaceDelay_.fill(0.0f);
+        spaceWriteIndex_ = 0;
+        spaceHighpassInput_ = spaceHighpassOutput_ = 0.0f;
         lfoAdvance_ = lfo2Advance_ = true;
         pitchLfoOffset_ = 0.0f;
         lfoControlCounter_ = 0;
@@ -227,6 +257,14 @@ public:
         lfo2Depth_.snap(get(kLfo2Depth) * 0.01f);
         fmAmount_.snap(get(kFmAmount) * 0.01f);
         drive_.snap(get(kDrive) * 0.01f);
+        macroWeight_.snap(get(kMacroWeight) * 0.01f);
+        macroBite_.snap(get(kMacroBite) * 0.01f);
+        macroMotion_.snap(get(kMacroMotion) * 0.01f);
+        macroGrowl_.snap(get(kMacroGrowl) * 0.01f);
+        macroSpace_.snap(get(kMacroSpace) * 0.01f);
+        macroGrit_.snap(get(kMacroGrit) * 0.01f);
+        macroSub_.snap(get(kMacroSub) * 0.01f);
+        macroShape_.snap((get(kMacroShape) - 50.0f) * 0.01f);
         polyGain_.snap(dubstep::VoiceMix::polyphonyGain(1));
         fmAmountCurrent_ = fmSafetyAmount_ = get(kFmAmount) * 0.01f;
     }
@@ -269,6 +307,7 @@ public:
         const bool lfo2Sync = getInt(kLfo2Sync) != 0;
         const int lfo2Division = getInt(kLfo2Division);
         const float fmAmountTarget = get(kFmAmount) * 0.01f;
+        const float macroBiteTarget = get(kMacroBite) * 0.01f;
         const float fmRatio = get(kFmRatio);
         const float attack = get(kAttack);
         const float decay = get(kDecay);
@@ -281,6 +320,14 @@ public:
         const float filterBCutoff = get(kFilterBCutoff);
         const float filterBResonance = get(kFilterBResonance) * 0.01f;
         const float bendRange = get(kBendRange);
+        macroWeight_.setTarget(get(kMacroWeight) * 0.01f);
+        macroBite_.setTarget(macroBiteTarget);
+        macroMotion_.setTarget(get(kMacroMotion) * 0.01f);
+        macroGrowl_.setTarget(get(kMacroGrowl) * 0.01f);
+        macroSpace_.setTarget(get(kMacroSpace) * 0.01f);
+        macroGrit_.setTarget(get(kMacroGrit) * 0.01f);
+        macroSub_.setTarget(get(kMacroSub) * 0.01f);
+        macroShape_.setTarget((get(kMacroShape) - 50.0f) * 0.01f);
 
         // Recompute expensive coefficients only when their parameters change.
         // This keeps tan()/exp() out of the steady-state audio callback blocks.
@@ -349,7 +396,8 @@ public:
             cachedSubWave_ = subWave;
         }
 
-        const float fmSafetyAmount = std::max(fmAmountCurrent_, fmAmountTarget);
+        const float fmSafetyAmount = std::max(fmAmountCurrent_ + 0.30f * macroBiteCurrent_,
+                                               fmAmountTarget + 0.30f * macroBiteTarget);
         if (octaveA != cachedOctaveA_ || octaveB != cachedOctaveB_ ||
             octaveSub != cachedOctaveSub_ || bendRange != previousPitchBendRange_ ||
             fmRatio != cachedFmRatio_ || fmSafetyAmount != cachedFmSafetyAmount_)
@@ -529,32 +577,48 @@ private:
             const float lfoDepth = lfoDepth_.process();
             const float lfo2Value = lfo2_.process(lfo2Advance_);
             const float lfo2Depth = lfo2Depth_.process();
-            const float fmAmount = fmAmount_.process();
-            const float drive = drive_.process();
-            fmAmountCurrent_ = fmAmount;
+            const float fmAmountBase = fmAmount_.process();
+            const float driveBase = drive_.process();
+            const float weight = macroWeight_.process();
+            const float bite = macroBite_.process();
+            const float motion = macroMotion_.process();
+            const float growl = macroGrowl_.process();
+            const float space = macroSpace_.process();
+            const float grit = macroGrit_.process();
+            const float subMacro = macroSub_.process();
+            const float shape = macroShape_.process();
+            const float fmAmount = std::min(1.0f, fmAmountBase + 0.30f * bite);
+            const float drive = std::min(1.0f, driveBase + 0.35f * grit);
+            const float effectiveLfoDepth = std::min(1.0f, lfoDepth + 0.35f * motion);
+            const float effectiveLfo2Depth = std::min(1.0f, lfo2Depth + 0.35f * motion);
+            const float effectiveSubLevel = std::min(1.0f, levelSub + 0.35f * subMacro);
+            const float effectiveA = levelA * (1.0f - shape) * (1.0f + 0.20f * weight);
+            const float effectiveB = levelB * (1.0f + shape) * (1.0f + 0.20f * weight);
+            fmAmountCurrent_ = fmAmountBase;
+            macroBiteCurrent_ = bite;
             if ((lfoControlCounter_++ & 15u) == 0u)
             {
                 if (lfoTarget == 1)
                 {
                     const float cutoff = std::max(20.0f, std::min(18000.0f,
-                        baseCutoffA * std::exp2(lfoValue * lfoDepth * 4.0f)));
-                    for (Voice& v : voices_) v.filterA.set(cutoff, baseResA);
+                        baseCutoffA * std::exp2(-0.50f * weight + 0.75f * bite + lfoValue * effectiveLfoDepth * 4.0f)));
+                    for (Voice& v : voices_) v.filterA.set(cutoff, std::min(0.98f, baseResA + 0.20f * growl));
                 }
                 else if (lfoTarget == 3)
                     for (Voice& v : voices_) v.oscA.setTablePosition(baseWaveA + lfoValue * lfoDepth * 1.5f);
                 float filterBMod = 0.0f;
-                if (lfoTarget == 2) filterBMod += lfoValue * lfoDepth;
-                if (lfo2Target == 2) filterBMod += lfo2Value * lfo2Depth;
+                if (lfoTarget == 2) filterBMod += lfoValue * effectiveLfoDepth;
+                if (lfo2Target == 2) filterBMod += lfo2Value * effectiveLfo2Depth;
                 if (lfoTarget == 2 || lfo2Target == 2)
                 {
                     filterBMod = std::max(-1.0f, std::min(1.0f, filterBMod));
                     const float cutoff = std::max(20.0f, std::min(18000.0f,
                         baseCutoffB * std::exp2(filterBMod * 4.0f)));
-                    for (Voice& v : voices_) v.filterB.set(cutoff, baseResB);
+                    for (Voice& v : voices_) v.filterB.set(cutoff, std::min(0.98f, baseResB + 0.20f * growl));
                 }
                 float morphBMod = 0.0f;
-                if (lfoTarget == 4) morphBMod += lfoValue * lfoDepth;
-                if (lfo2Target == 3) morphBMod += lfo2Value * lfo2Depth;
+                if (lfoTarget == 4) morphBMod += lfoValue * effectiveLfoDepth;
+                if (lfo2Target == 3) morphBMod += lfo2Value * effectiveLfo2Depth;
                 if (lfoTarget == 4 || lfo2Target == 3)
                 {
                     morphBMod = std::max(-1.0f, std::min(1.0f, morphBMod));
@@ -566,6 +630,15 @@ private:
                     updateVoiceFrequencies();
                 }
             }
+            if (lfoTarget != 1)
+            {
+                const float cutoffA = std::max(20.0f, std::min(18000.0f,
+                    baseCutoffA * std::exp2(-0.50f * weight + 0.75f * bite)));
+                for (Voice& v : voices_) v.filterA.set(cutoffA, std::min(0.98f, baseResA + 0.20f * growl));
+            }
+            if (lfoTarget != 2 && lfo2Target != 2 && growl > 0.0f)
+                for (Voice& v : voices_) v.filterB.set(baseCutoffB, std::min(0.98f, baseResB + 0.20f * growl));
+
             float sum = 0.0f;
             for (int v = 0; v < kNumVoices; ++v)
             {
@@ -577,12 +650,12 @@ private:
                 const float phaseModCycles = dubstep::PhaseMod::phaseCycles(
                     modulator, voice.fmIndexMaxRad * fmAmount);
                 const float oscillatorAB =
-                    voice.oscA.process(phaseModCycles) * levelA +
-                    voice.oscB.process() * levelB;
+                    voice.oscA.process(phaseModCycles) * effectiveA +
+                    voice.oscB.process() * effectiveB;
                 // Harmonic Lab shapes only the mid/high oscillator layer.
                 // The dedicated sub is added afterwards and stays undistorted.
                 const float oscillatorMix = voice.harmonics.process(oscillatorAB, drive, driveCharacter) +
-                    voice.subOsc.process() * levelSub;
+                    voice.subOsc.process() * effectiveSubLevel;
                 float sample = voice.filterA.process(oscillatorMix, filterAMode);
                 if (filterBMode > 0)
                     sample = voice.filterB.process(sample, filterBMode - 1);
@@ -595,9 +668,17 @@ private:
             // Normalise polyphony and keep a final smooth safety stage for
             // resonant filters and the three-source oscillator mix.
             const float output = mpc::dsp::fastTanh(sum * polyGain_.process() * master_.process());
-            outL[i] = output;
+            const float highpass = spaceHighpassAlpha_ *
+                (spaceHighpassOutput_ + output - spaceHighpassInput_);
+            spaceHighpassInput_ = output;
+            spaceHighpassOutput_ = highpass;
+            spaceDelay_[spaceWriteIndex_] = highpass;
+            const unsigned int readIndex = (spaceWriteIndex_ + 256u - static_cast<unsigned int>(spaceDelaySamples_)) & 255u;
+            const float side = spaceDelay_[readIndex] * (0.15f * space);
+            spaceWriteIndex_ = (spaceWriteIndex_ + 1u) & 255u;
+            outL[i] = outR ? output + side : output;
             if (outR)
-                outR[i] = output;
+                outR[i] = output - side;
         }
     }
 
@@ -680,6 +761,13 @@ private:
     mpc::dsp::VoiceAllocator<kNumVoices> allocator_;
     mpc::dsp::Smoother master_;
     mpc::dsp::Smoother oscALevel_, oscBLevel_, subLevel_, lfoDepth_, lfo2Depth_, fmAmount_, drive_, polyGain_;
+    mpc::dsp::Smoother macroWeight_, macroBite_, macroMotion_, macroGrowl_;
+    mpc::dsp::Smoother macroSpace_, macroGrit_, macroSub_, macroShape_;
+    std::array<float, 256> spaceDelay_{};
+    unsigned int spaceWriteIndex_ = 0;
+    int spaceDelaySamples_ = 176;
+    float spaceHighpassAlpha_ = 0.98f;
+    float spaceHighpassInput_ = 0.0f, spaceHighpassOutput_ = 0.0f;
     dubstep::LFO lfo_;
     dubstep::LFO lfo2_;
     bool lfoAdvance_ = true, lfo2Advance_ = true;
@@ -688,6 +776,7 @@ private:
     float cachedLfoRate_ = -1.0f;
     float cachedFmRatio_ = -1.0f, cachedFmSafetyAmount_ = -1.0f;
     float fmAmountCurrent_ = 0.0f, fmSafetyAmount_ = 0.0f;
+    float macroBiteCurrent_ = 0.0f;
     int cachedLfoShape_ = -1, cachedLfoTarget_ = -1;
     int cachedLfo2Shape_ = -1, cachedLfo2Target_ = -1;
     unsigned int lfoControlCounter_ = 0;
