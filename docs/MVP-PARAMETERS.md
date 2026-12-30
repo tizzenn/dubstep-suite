@@ -32,19 +32,25 @@ The current four-voice prototype exposes these real controls, all with audible D
 | 13 | `lfo_target` | LFO Target | Off / Filter A / Filter B / A Morph / B Morph |
 | 14 | `lfo_sync` | LFO Sync | Follow host tempo and PPQ position |
 | 15 | `lfo_division` | LFO Division | 1/1 through 1/16, triplets and dotted divisions |
-| 16 | `fm_amount` | FM Amount | Smoothed phase-modulation index, conservatively limited |
-| 17 | `fm_ratio` | FM Ratio | Dedicated sine modulator ratio, 0.25–8.0x |
-| 18 | `attack` | Attack | Amp envelope attack |
-| 19 | `decay` | Decay | Amp envelope decay |
-| 20 | `sustain` | Sustain | Amp envelope sustain |
-| 21 | `release` | Release | Amp envelope release |
-| 22 | `filter_a_mode` | A Mode | Filter A: LP / BP / HP / Notch |
-| 23 | `filter_a_cutoff` | A Cutoff | Filter A cutoff |
-| 24 | `filter_a_res` | A Res | Filter A resonance |
-| 25 | `filter_b_mode` | B Mode | Filter B: Off / LP / BP / HP / Notch |
-| 26 | `filter_b_cutoff` | B Cutoff | Filter B cutoff |
-| 27 | `filter_b_res` | B Res | Filter B resonance |
-| 28 | `bend_range` | Bend Range | Standard MIDI pitch-bend range |
+| 16 | `lfo2_rate` | LFO 2 Rate | Independent free-running speed, 0.05–20 Hz |
+| 17 | `lfo2_depth` | LFO 2 Depth | Smoothed second modulation depth |
+| 18 | `lfo2_shape` | LFO 2 Shape | Sine / Triangle / Saw / Square |
+| 19 | `lfo2_target` | LFO 2 Target | Off / Pitch / Filter B / B Morph |
+| 20 | `lfo2_sync` | LFO 2 Sync | Independent host tempo and PPQ sync |
+| 21 | `lfo2_division` | LFO 2 Division | Independent straight/triplet/dotted division |
+| 22 | `fm_amount` | FM Amount | Smoothed phase-modulation index, conservatively limited |
+| 23 | `fm_ratio` | FM Ratio | Dedicated sine modulator ratio, 0.25–8.0x |
+| 24 | `attack` | Attack | Amp envelope attack |
+| 25 | `decay` | Decay | Amp envelope decay |
+| 26 | `sustain` | Sustain | Amp envelope sustain |
+| 27 | `release` | Release | Amp envelope release |
+| 28 | `filter_a_mode` | A Mode | Filter A: LP / BP / HP / Notch |
+| 29 | `filter_a_cutoff` | A Cutoff | Filter A cutoff |
+| 30 | `filter_a_res` | A Res | Filter A resonance |
+| 31 | `filter_b_mode` | B Mode | Filter B: Off / LP / BP / HP / Notch |
+| 32 | `filter_b_cutoff` | B Cutoff | Filter B cutoff |
+| 33 | `filter_b_res` | B Res | Filter B resonance |
+| 34 | `bend_range` | Bend Range | Standard MIDI pitch-bend range |
 
 This prototype order is deliberately distinct from the final target table below. Do not copy the final target indices into code until the complete parameter migration is planned and tested.
 
