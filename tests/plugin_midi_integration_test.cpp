@@ -409,6 +409,79 @@ int main()
         }
     }
 
+    // Exercise the pinned SDK VST adapter, not only direct ProcessContext calls.
+    // The SDK contract clamps negative offsets to zero and offsets at/after the
+    // block end to the final valid sample before dispatching to the plugin.
+    {
+        DubstepSuite adapterNegative;
+        configure(adapterNegative);
+        adapterNegative.internalSetSampleRate(44100.0);
+        adapterNegative.internalSetBlockSize(128);
+        adapterNegative.internalResume();
+
+        VstMidiEvent negativeEvent{};
+        negativeEvent.type = kVstMidiType;
+        negativeEvent.byteSize = sizeof(VstMidiEvent);
+        negativeEvent.deltaFrames = -16;
+        negativeEvent.midiData[0] = static_cast<char>(0x90);
+        negativeEvent.midiData[1] = 60;
+        negativeEvent.midiData[2] = 110;
+        VstEvents negativeEvents{};
+        negativeEvents.numEvents = 1;
+        negativeEvents.events[0] = reinterpret_cast<VstEvent*>(&negativeEvent);
+        adapterNegative.internalAddMidi(&negativeEvents);
+
+        float negativeLeft[128] = {};
+        float negativeRight[128] = {};
+        float* negativeOutputs[2] = {negativeLeft, negativeRight};
+        adapterNegative.internalProcess(nullptr, negativeOutputs, 128);
+        if (rms(negativeLeft, 128) < 1.0e-3)
+        {
+            std::fprintf(stderr, "SDK adapter did not clamp negative MIDI offset to block start\\n");
+            return 23;
+        }
+    }
+
+    {
+        DubstepSuite adapterPastEnd;
+        configure(adapterPastEnd);
+        adapterPastEnd.internalSetSampleRate(44100.0);
+        adapterPastEnd.internalSetBlockSize(128);
+        adapterPastEnd.internalResume();
+
+        VstMidiEvent lateEvent{};
+        lateEvent.type = kVstMidiType;
+        lateEvent.byteSize = sizeof(VstMidiEvent);
+        lateEvent.deltaFrames = 128;
+        lateEvent.midiData[0] = static_cast<char>(0x90);
+        lateEvent.midiData[1] = 60;
+        lateEvent.midiData[2] = 110;
+        VstEvents lateEvents{};
+        lateEvents.numEvents = 1;
+        lateEvents.events[0] = reinterpret_cast<VstEvent*>(&lateEvent);
+        adapterPastEnd.internalAddMidi(&lateEvents);
+
+        float lateLeft[128] = {};
+        float lateRight[128] = {};
+        float* lateOutputs[2] = {lateLeft, lateRight};
+        adapterPastEnd.internalProcess(nullptr, lateOutputs, 128);
+        if (rms(lateLeft, 127) > 1.0e-8)
+        {
+            std::fprintf(stderr, "SDK adapter dispatched a block-end event before its clamped sample\\n");
+            return 24;
+        }
+
+        float nextLeft[128] = {};
+        float nextRight[128] = {};
+        float* nextOutputs[2] = {nextLeft, nextRight};
+        adapterPastEnd.internalProcess(nullptr, nextOutputs, 128);
+        if (rms(nextLeft, 128) < 1.0e-3)
+        {
+            std::fprintf(stderr, "SDK adapter did not dispatch an out-of-range event at the final valid sample\\n");
+            return 25;
+        }
+    }
+
     // The steady-state audio callback must not allocate from the C++ heap.
     // Preparation and parameter setup happen before tracking is enabled.
     plugin.reset();
@@ -434,6 +507,6 @@ int main()
         return 22;
     }
 
-    std::puts("Plugin MIDI integration: sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing, CC123-under-sustain, variable block sizes, block-end events and same-sample ordering PASS");
+    std::puts("Plugin MIDI integration: sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing, CC123-under-sustain, variable block sizes, block-end events, SDK adapter offset clamping and same-sample ordering PASS");
     return 0;
 }
