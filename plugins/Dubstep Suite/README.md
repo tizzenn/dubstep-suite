@@ -13,7 +13,7 @@ This is **not** the Dubstep Suite MVP. It does not yet contain FM, dual filters,
 - MPC Plugin Builder SDK 1.2, pinned in the repository documentation.
 - The package also contains an ARM64 library because SDK 1.2 requires both `file32` and `file64` in the manifest; ARM64 is not the Live II target.
 - MPE is excluded from the MVP: no MPE controls, parameters, badge or processing.
-- The initial 10-parameter prototype is temporary. The long-term parameter IDs and page plan are defined in [MVP-PARAMETERS.md](../../docs/MVP-PARAMETERS.md); freeze that contract before the first public release.
+- The current prototype has 18 working parameters and seven starter factory programs: Init, Deep Sub, Classic Saw, Brostep Bite, Riddim Core, Melodic Lead and Soft Pad. The long-term parameter IDs and page plan are defined in [MVP-PARAMETERS.md](../../docs/MVP-PARAMETERS.md); reconcile and freeze that contract before the first public release.
 
 ## Build (from a checkout of the pinned SDK)
 
