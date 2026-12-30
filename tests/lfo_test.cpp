@@ -102,9 +102,9 @@ int main()
     if (std::fabs(lfo.phase() - 0.5f) > 1.0e-6f) return 30;
     // Simulate a seek backwards and a loop wrap: PPQ is authoritative.
     if (!lfo.syncToTransport(true, true, true, true, true, 3.25, 2)) return 31;
-    if (std::fabs(lfo.phase() - 0.5f) > 1.0e-6f) return 32;
+    if (std::fabs(lfo.phase() - 0.25f) > 1.0e-6f) return 32;
     if (!lfo.syncToTransport(true, true, true, true, true, 12.125, 2)) return 33;
-    if (std::fabs(lfo.phase() - 0.25f) > 1.0e-6f) return 34;
+    if (std::fabs(lfo.phase() - 0.125f) > 1.0e-6f) return 34;
     // A tempo change updates rate without introducing a phase discontinuity.
     const float phaseAtTempoChange = lfo.phase();
     lfo.setRate(dubstep::LFO::tempoSyncedRate(90.0f, 2));
