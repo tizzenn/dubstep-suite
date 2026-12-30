@@ -33,7 +33,7 @@ Exit criteria: deterministic tests for MIDI/voice lifecycle and state, no saniti
 
 ## Stage 1 — oscillator and sub foundation
 
-**Progress:** the first fixed-memory wavetable bank/oscillator in `dsp/WavetableOsc.h` is now connected to the prototype's active audio path. The current plugin uses four MIDI voices, a shared table bank built in `prepare()`, four waveform families, ten band-limited mip levels, 5 ms table-position smoothing, an ADSR, the SDK SVF and smoothed master gain. CI runs the standalone DSP test before building native/ARM32/ARM64 packages and running the host simulator. The verified integration run is 31; later saw-polarity and lookup-cost changes are being checked in subsequent runs.
+**Progress:** the first fixed-memory wavetable bank/oscillator in `dsp/WavetableOsc.h` is now connected to the prototype's active audio path. The current plugin uses four MIDI voices, a shared table bank built in `prepare()`, four waveform families, ten band-limited mip levels, 5 ms table-position smoothing, an ADSR, the SDK SVF and smoothed master gain. CI runs the standalone DSP test before building native/ARM32/ARM64 packages and running the host simulator. The verified integration run is 31. The saw-polarity correction and its regression test passed in runs 33–34; the lookup-cost optimisation and expanded DC/phase-continuity gates are being checked in subsequent runs.
 
 Remaining work: broaden spectral and transition tests, measure table-build cost and memory on physical ARM32, review level normalisation and modulation limits, then add oscillator B and a dedicated sub path. Phase modulation is only an oscillator input at this stage; do not treat it as a complete, alias-qualified FM engine.
 
