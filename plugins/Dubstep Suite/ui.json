@@ -27,7 +27,9 @@
         { "param": "LFO Rate", "widget": "knob" },
         { "param": "LFO Depth", "widget": "knob" },
         { "param": "LFO Shape", "widget": "switch" },
-        { "param": "LFO Target", "widget": "switch" }
+        { "param": "LFO Target", "widget": "switch" },
+        { "param": "FM Amount", "widget": "knob" },
+        { "param": "FM Ratio", "widget": "knob" }
       ]
     },
     {
