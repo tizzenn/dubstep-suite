@@ -29,6 +29,26 @@ int main()
         previousMip = mip;
     }
 
+    // Mip crossfades must remain continuous around every octave boundary.
+    // Probe the same phase just below and above each harmonic-budget threshold.
+    dubstep::WavetableOsc transitionOsc;
+    transitionOsc.attach(&bank, 44100.0f);
+    transitionOsc.snapTablePosition(dubstep::WavetableBank::Saw);
+    for (int level = 0; level < dubstep::WavetableBank::kMipLevels - 1; ++level)
+    {
+        const float boundary = static_cast<float>(512 >> level);
+        const float fBelow = 0.45f * 44100.0f / (boundary * (1.0f - 0.0001f));
+        const float fAbove = 0.45f * 44100.0f / (boundary * (1.0f + 0.0001f));
+        transitionOsc.setFrequency(fBelow);
+        transitionOsc.resetPhase(0.137f);
+        const float below = transitionOsc.process();
+        transitionOsc.setFrequency(fAbove);
+        transitionOsc.resetPhase(0.137f);
+        const float above = transitionOsc.process();
+        if (!std::isfinite(below) || !std::isfinite(above) ||
+            std::fabs(below - above) > 0.02f) return 11;
+    }
+
     dubstep::WavetableOsc osc;
     osc.attach(&bank, 44100.0f);
     osc.snapTablePosition(dubstep::WavetableBank::Sine);
