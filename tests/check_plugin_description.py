@@ -144,18 +144,9 @@ expected_layout = {
     ],
     "MOTION": [
         ["LFO Rate", "LFO Depth", "LFO Shape", "LFO Target"],
-        ["LFO Sync", "LFO Division", "empty", "empty"],
-        empty_column, empty_column,
-    ],
-    "LFO 2": [
         ["LFO 2 Rate", "LFO 2 Depth", "LFO 2 Shape", "LFO 2 Target"],
-        ["LFO 2 Sync", "LFO2 Div", "empty", "empty"],
-        empty_column, empty_column,
-    ],
-    "TONE": [
-        ["FM Amount", "FM Ratio", "empty", "empty"],
-        ["Drive", "Drive Char", "empty", "empty"],
-        empty_column, empty_column,
+        ["FM Amount", "FM Ratio", "Drive", "Drive Char"],
+        ["LFO Sync", "LFO Division", "LFO 2 Sync", "LFO2 Div"],
     ],
     "PLAY": [
         ["Weight", "Bite", "Motion", "Growl"],
