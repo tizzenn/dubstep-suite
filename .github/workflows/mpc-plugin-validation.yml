@@ -20,6 +20,11 @@ jobs:
       - name: Check out Dubstep Suite
         uses: actions/checkout@v4
 
+      - name: Test fixed-memory stereo Space side processor
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/space_side_test.cpp -o /tmp/dubstep-space-side-test
+          /tmp/dubstep-space-side-test
+
       - name: Test Dubstep Suite performance macro mapping contract
         run: |
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/macro_mapping_test.cpp -o /tmp/dubstep-macro-mapping-test
