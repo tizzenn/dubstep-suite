@@ -14,6 +14,7 @@
 #include "dsp/smoother.h"
 #include "dsp/voice.h"
 #include "dsp/math.h"
+#include "../../../dsp/WavetableOsc.h"
 
 namespace {
 
@@ -36,7 +37,7 @@ constexpr int kNumVoices = 4;
 
 struct Voice
 {
-    mpc::dsp::PolyBlepOsc osc;
+    dubstep::WavetableOsc osc;
     mpc::dsp::ADSR amp;
     mpc::dsp::SVF filter;
     float velocity = 0.0f;
@@ -75,9 +76,12 @@ public:
     void prepare(double sampleRate, int /*maxBlockSize*/) override
     {
         sampleRate_ = sampleRate;
+        // Build shared tables during prepare(), never from the audio callback.
+        wavetableBank_.build();
         for (Voice& v : voices_)
         {
-            v.osc.setSampleRate(sampleRate_);
+            v.osc.attach(&wavetableBank_, static_cast<float>(sampleRate_));
+            v.osc.snapTablePosition(waveToTable(getInt(kWaveform)));
             v.amp.setSampleRate(sampleRate_);
             v.filter.setSampleRate(sampleRate_);
         }
@@ -92,6 +96,7 @@ public:
             v.amp.reset();
             v.filter.reset();
             v.osc.resetPhase();
+            v.osc.snapTablePosition(waveToTable(getInt(kWaveform)));
             v.velocity = 0.0f;
         }
         allocator_.reset();
@@ -133,7 +138,7 @@ public:
         if (wave != cachedWave_)
         {
             for (Voice& v : voices_)
-                v.osc.setWave(wave);
+                v.osc.setTablePosition(waveToTable(wave));
             cachedWave_ = wave;
         }
 
@@ -174,6 +179,20 @@ public:
     }
 
 private:
+    static float waveToTable(int choice)
+    {
+        // Host choice order is Sine, Triangle, Saw, Square; wavetable bank
+        // order is Sine, Saw, Square, Triangle.
+        switch (choice)
+        {
+            case 0: return static_cast<float>(dubstep::WavetableBank::Sine);
+            case 1: return static_cast<float>(dubstep::WavetableBank::Triangle);
+            case 2: return static_cast<float>(dubstep::WavetableBank::Saw);
+            case 3: return static_cast<float>(dubstep::WavetableBank::Square);
+            default: return static_cast<float>(dubstep::WavetableBank::Saw);
+        }
+    }
+
     static mpc::PluginInfo makeInfo()
     {
         mpc::PluginInfo info;
@@ -254,6 +273,7 @@ private:
     }
 
     double sampleRate_ = 44100.0;
+    dubstep::WavetableBank wavetableBank_;
     int cachedWave_ = -1;
     float cachedAttack_ = -1.0f, cachedDecay_ = -1.0f;
     float cachedSustain_ = -1.0f, cachedRelease_ = -1.0f;
