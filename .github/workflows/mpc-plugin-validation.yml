@@ -30,6 +30,11 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/lfo_test.cpp -o /tmp/dubstep-lfo-test
           /tmp/dubstep-lfo-test
 
+      - name: Test phase modulation safety helpers
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/phase_mod_test.cpp -o /tmp/dubstep-phase-mod-test
+          /tmp/dubstep-phase-mod-test
+
       - name: Check out pinned MPC Plugin Builder SDK
         uses: actions/checkout@v4
         with:
