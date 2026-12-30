@@ -600,8 +600,15 @@ private:
         // semantics without invoking the SDK allocator's global sustain.
         if (event.isController() && (event.controller() == 120 ||
                                      event.controller() == 123 ||
+                                     event.controller() == 121 ||
                                      event.controller() == 64))
         {
+            if (event.controller() == 121)
+            {
+                // Reset All Controllers centres pitch bend on this channel.
+                channelPitchBend_[channel] = 0;
+                updateVoiceFrequencies();
+            }
             midiLifecycle_.controller(
                 allocator_, channel, event.controller(), event.controllerValue(),
                 [this](int index) { voices_[index].amp.noteOff(); },
