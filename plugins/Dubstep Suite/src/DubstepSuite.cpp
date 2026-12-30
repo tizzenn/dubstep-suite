@@ -193,6 +193,8 @@ public:
             v.velocity = 0.0f;
         }
         allocator_.reset();
+        for (bool& down : sustainDown_) down = false;
+        for (bool& deferred : deferredNoteOff_) deferred = false;
         lfo_.resetPhase();
         lfo2_.resetPhase();
         pitchLfoOffset_ = 0.0f;
@@ -572,21 +574,79 @@ private:
         }
     }
 
+    void releaseDeferredNotes(int channel)
+    {
+        // Release in allocation order so repeated same-pitch notes retain
+        // the allocator's oldest-note pairing semantics.
+        for (int released = 0; released < kNumVoices; ++released)
+        {
+            int candidate = -1;
+            uint32_t oldest = 0xffffffffu;
+            for (int i = 0; i < kNumVoices; ++i)
+            {
+                const auto& slot = allocator_.slot(i);
+                if (deferredNoteOff_[i] && slot.active &&
+                    slot.channel == channel && slot.order < oldest)
+                {
+                    oldest = slot.order;
+                    candidate = i;
+                }
+            }
+            if (candidate < 0) break;
+            const auto& slot = allocator_.slot(candidate);
+            const int note = slot.note;
+            const int index = allocator_.noteOff(note, channel);
+            deferredNoteOff_[candidate] = false;
+            if (index >= 0) voices_[index].amp.noteOff();
+        }
+    }
+
+    void releaseChannelNotes(int channel)
+    {
+        for (int released = 0; released < kNumVoices; ++released)
+        {
+            int candidate = -1;
+            uint32_t oldest = 0xffffffffu;
+            for (int i = 0; i < kNumVoices; ++i)
+            {
+                const auto& slot = allocator_.slot(i);
+                if (slot.active && slot.held && slot.channel == channel &&
+                    slot.order < oldest)
+                {
+                    oldest = slot.order;
+                    candidate = i;
+                }
+            }
+            if (candidate < 0) break;
+            const auto& slot = allocator_.slot(candidate);
+            if (sustainDown_[channel])
+                deferredNoteOff_[candidate] = true;
+            else
+            {
+                const int index = allocator_.noteOff(slot.note, channel);
+                if (index >= 0) voices_[index].amp.noteOff();
+            }
+        }
+    }
+
     void handleMidi(const mpc::MidiEvent& event)
     {
-        // MIDI CC 120 (All Sound Off) is an immediate kill, unlike CC 123
-        // (All Notes Off), which should let the amp envelopes release.
+        const int channel = event.channel();
+
+        // All Sound Off and All Notes Off are channel-scoped. The SDK helper
+        // treats CC120/123 globally, so handle their channel semantics here.
         if (event.isController() && event.controller() == 120)
         {
             for (int i = 0; i < kNumVoices; ++i)
             {
-                if (!allocator_.isActive(i))
-                    continue;
+                const auto& slot = allocator_.slot(i);
+                if (!slot.active || slot.channel != channel) continue;
                 voices_[i].amp.reset();
                 voices_[i].filterA.reset();
                 voices_[i].filterB.reset();
                 voices_[i].harmonics.reset();
                 voices_[i].velocity = 0.0f;
+                deferredNoteOff_[i] = false;
                 allocator_.voiceFinished(i);
             }
             return;
@@ -595,11 +655,9 @@ private:
         if (event.isNoteOn())
         {
             bool stolen = false;
-            const int index = allocator_.noteOn(event.note(), event.velocity(), &stolen, event.channel());
+            const int index = allocator_.noteOn(event.note(), event.velocity(), &stolen, channel);
             Voice& voice = voices_[index];
-            // A stolen voice may still be audible. Preserve its oscillator
-            // phases so the ADSR's click-free retrigger is not defeated by
-            // an abrupt phase reset. Fresh/free voices start deterministically.
+            deferredNoteOff_[index] = false;
             if (!stolen)
             {
                 voice.oscA.resetPhase();
@@ -613,25 +671,45 @@ private:
         }
         else if (event.isNoteOff())
         {
-            const int index = allocator_.noteOff(event.note(), event.channel());
-            if (index >= 0)
-                voices_[index].amp.noteOff();
+            // Keep the key registered as held while its channel pedal is down;
+            // this avoids the SDK allocator's single global sustain state.
+            if (sustainDown_[channel])
+            {
+                for (int i = 0; i < kNumVoices; ++i)
+                {
+                    const auto& slot = allocator_.slot(i);
+                    if (slot.active && slot.held && slot.note == event.note() &&
+                        slot.channel == channel && !deferredNoteOff_[i])
+                    {
+                        deferredNoteOff_[i] = true;
+                        break;
+                    }
+                }
+            }
+            else
+            {
+                const int index = allocator_.noteOff(event.note(), channel);
+                if (index >= 0) voices_[index].amp.noteOff();
+            }
         }
-        else if (event.isAllNotesOff())
+        else if (event.isController() && event.controller() == 123)
         {
-            allocator_.allNotesOff([this](int index) { voices_[index].amp.noteOff(); });
+            releaseChannelNotes(channel);
         }
         else if (event.isController() && event.controller() == 64)
         {
-            allocator_.setSustain(event.controllerValue() >= 64,
-                [this](int index) { voices_[index].amp.noteOff(); });
+            const bool down = event.controllerValue() >= 64;
+            if (sustainDown_[channel] && !down)
+                releaseDeferredNotes(channel);
+            sustainDown_[channel] = down;
         }
         else if (event.isPitchBend())
         {
+            // The SDK allocator exposes one global bend. Per-channel bend is
+            // deliberately not advertised until the engine has channel state.
             allocator_.setPitchBend(event.pitchBend());
             updateVoiceFrequencies();
         }
-        // Mod-wheel routing will be added with the first modulation engine.
     }
 
     double sampleRate_ = 44100.0;
@@ -645,6 +723,8 @@ private:
     float cachedFilterBCutoff_ = -1.0f, cachedFilterBResonance_ = -1.0f;
     int cachedFilterBMode_ = -1;
     float cachedBendRange_ = -1.0f;
+    bool sustainDown_[16] = {};
+    bool deferredNoteOff_[kNumVoices] = {};
     Voice voices_[kNumVoices];
     mpc::dsp::VoiceAllocator<kNumVoices> allocator_;
     mpc::dsp::Smoother master_;
