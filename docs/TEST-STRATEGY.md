@@ -4,6 +4,18 @@
 
 The SDK host simulator validates the generic plugin ABI and several host behaviours. It does not prove that the instrument's DSP is musically useful, alias-free, stable under every event sequence, or fast enough on the MPC Live II CPU. Keep these test layers separate.
 
+## Current CI coverage
+
+The current prototype workflow runs these concrete checks before package validation:
+
+- Wavetable DSP: finite/bounded output, DC balance, pitch/RMS, phase continuity, mip progression and octave-boundary continuity, saw polarity, phase modulation and one coherent alias-suppression case.
+- LFO DSP: 1 Hz and 2 Hz phase advance, phase continuity after rate changes, all four shapes and finite output bounds.
+- SDK description contract: ordered parameter IDs, choice lists, numeric ranges, all factory-program value arrays, UI-to-parameter mapping and MPE disabled.
+- Host audio: four-note chord render, WAV silence/clipping/DC analysis, isolated oscillator A/B/sub renders, filter-B-in-series render, and LFO filter/morph renders.
+- Build/package: native, ARM32, ARM64, host simulator and SDK package validator.
+
+These are initial numerical and integration gates, not full spectral qualification or physical MPC performance certification.
+
 ## Required test layers
 
 ### 1. Compile and package
