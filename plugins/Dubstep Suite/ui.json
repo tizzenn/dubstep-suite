@@ -1,25 +1,78 @@
 {
   "kit": "mpc-red",
-  "qlinkGroups": "rows",
+  "qlinkGroups": "columns",
   "pages": [
     {
       "name": "MIX",
       "controls": [
-        { "param": "Master", "widget": "fader" },
-        { "param": "A Level", "widget": "fader" },
-        { "param": "B Level", "widget": "fader" },
-        { "param": "Sub Level", "widget": "fader" }
+        {
+          "param": "Master",
+          "widget": "fader"
+        },
+        "empty",
+        "empty",
+        "empty",
+        {
+          "param": "A Level",
+          "widget": "fader"
+        },
+        "empty",
+        "empty",
+        "empty",
+        {
+          "param": "B Level",
+          "widget": "fader"
+        },
+        "empty",
+        "empty",
+        "empty",
+        {
+          "param": "Sub Level",
+          "widget": "fader"
+        },
+        "empty",
+        "empty",
+        "empty"
       ]
     },
     {
       "name": "OSC",
       "controls": [
-        { "param": "A Wave", "widget": "switch" },
-        { "param": "A Oct", "widget": "knob", "overlay": "menu" },
-        { "param": "B Wave", "widget": "switch" },
-        { "param": "B Oct", "widget": "knob", "overlay": "menu" },
-        { "param": "Sub Wave", "widget": "switch" },
-        { "param": "Sub Oct", "widget": "knob", "overlay": "menu" },
+        {
+          "param": "A Wave",
+          "widget": "switch"
+        },
+        {
+          "param": "Sub Wave",
+          "widget": "switch"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "A Oct",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        {
+          "param": "Sub Oct",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "B Wave",
+          "widget": "switch"
+        },
+        "empty",
+        "empty",
+        "empty",
+        {
+          "param": "B Oct",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        "empty",
         "empty",
         "empty"
       ]
@@ -27,24 +80,75 @@
     {
       "name": "FILTER",
       "controls": [
-        { "param": "A Mode", "widget": "switch" },
-        { "param": "A Cutoff", "widget": "knob" },
-        { "param": "A Res", "widget": "knob" },
+        {
+          "param": "A Mode",
+          "widget": "switch"
+        },
+        {
+          "param": "B Mode",
+          "widget": "knob",
+          "overlay": "menu"
+        },
         "empty",
-        { "param": "B Mode", "widget": "knob", "overlay": "menu" },
-        { "param": "B Cutoff", "widget": "knob" },
-        { "param": "B Res", "widget": "knob" },
+        "empty",
+        {
+          "param": "A Cutoff",
+          "widget": "knob"
+        },
+        {
+          "param": "B Cutoff",
+          "widget": "knob"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "A Res",
+          "widget": "knob"
+        },
+        {
+          "param": "B Res",
+          "widget": "knob"
+        },
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
         "empty"
       ]
     },
     {
       "name": "ENV",
       "controls": [
-        { "param": "Attack", "widget": "fader" },
-        { "param": "Decay", "widget": "fader" },
-        { "param": "Sustain", "widget": "fader" },
-        { "param": "Release", "widget": "fader" },
-        { "param": "Bend Range", "widget": "knob", "overlay": "menu" },
+        {
+          "param": "Attack",
+          "widget": "fader"
+        },
+        {
+          "param": "Bend Range",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "Decay",
+          "widget": "fader"
+        },
+        "empty",
+        "empty",
+        "empty",
+        {
+          "param": "Sustain",
+          "widget": "fader"
+        },
+        "empty",
+        "empty",
+        "empty",
+        {
+          "param": "Release",
+          "widget": "fader"
+        },
         "empty",
         "empty",
         "empty"
@@ -53,12 +157,40 @@
     {
       "name": "MOTION",
       "controls": [
-        { "param": "LFO Rate", "widget": "knob" },
-        { "param": "LFO Depth", "widget": "knob" },
-        { "param": "LFO Shape", "widget": "switch" },
-        { "param": "LFO Target", "widget": "knob", "overlay": "menu" },
-        { "param": "LFO Sync", "widget": "switch" },
-        { "param": "LFO Division", "widget": "knob", "overlay": "menu" },
+        {
+          "param": "LFO Rate",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO Sync",
+          "widget": "switch"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "LFO Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO Division",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "LFO Shape",
+          "widget": "switch"
+        },
+        "empty",
+        "empty",
+        "empty",
+        {
+          "param": "LFO Target",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        "empty",
         "empty",
         "empty"
       ]
@@ -66,12 +198,39 @@
     {
       "name": "LFO 2",
       "controls": [
-        { "param": "LFO 2 Rate", "widget": "knob" },
-        { "param": "LFO 2 Depth", "widget": "knob" },
-        { "param": "LFO 2 Shape", "widget": "switch" },
-        { "param": "LFO 2 Target", "widget": "switch" },
-        { "param": "LFO 2 Sync", "widget": "switch" },
-        { "param": "LFO2 Div", "widget": "knob", "overlay": "menu" },
+        {
+          "param": "LFO 2 Rate",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO 2 Sync",
+          "widget": "switch"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "LFO 2 Depth",
+          "widget": "knob"
+        },
+        {
+          "param": "LFO2 Div",
+          "widget": "knob",
+          "overlay": "menu"
+        },
+        "empty",
+        "empty",
+        {
+          "param": "LFO 2 Shape",
+          "widget": "switch"
+        },
+        "empty",
+        "empty",
+        "empty",
+        {
+          "param": "LFO 2 Target",
+          "widget": "switch"
+        },
+        "empty",
         "empty",
         "empty"
       ]
@@ -79,8 +238,26 @@
     {
       "name": "FM",
       "controls": [
-        { "param": "FM Amount", "widget": "knob" },
-        { "param": "FM Ratio", "widget": "knob" },
+        {
+          "param": "FM Amount",
+          "widget": "knob"
+        },
+        "empty",
+        "empty",
+        "empty",
+        {
+          "param": "FM Ratio",
+          "widget": "knob"
+        },
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
         "empty",
         "empty"
       ]
@@ -88,8 +265,26 @@
     {
       "name": "HARMONIC",
       "controls": [
-        { "param": "Drive", "widget": "knob" },
-        { "param": "Drive Char", "widget": "switch" },
+        {
+          "param": "Drive",
+          "widget": "knob"
+        },
+        "empty",
+        "empty",
+        "empty",
+        {
+          "param": "Drive Char",
+          "widget": "switch"
+        },
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
+        "empty",
         "empty",
         "empty"
       ]
