@@ -68,7 +68,7 @@ Exit criteria: stable output across the complete parameter range, repeatable rat
 
 ## Stage 3 — filters and harmonics
 
-**Progress:** the prototype now has two per-voice SDK SVF stages in series, with independent A/B mode, cutoff and resonance controls; filter B can be bypassed. The parameter IDs, factory programs and MPC page mapping are covered by CI. This is a working foundation, not yet a full harmonic lab or a final filter design.
+**Progress:** the prototype now has two per-voice SDK SVF stages in series, with independent A/B mode, cutoff and resonance controls; filter B can be bypassed. The parameter IDs, factory programs and MPC page mapping are covered by CI. This is a working foundation, not yet a full harmonic lab or a final filter design.\n\n**Harmonic Lab first pass:** a per-voice ADAA tanh shaper with a 0–100% Drive control is now integrated on the A/B oscillator layer before the filter chain. The dedicated sub oscillator is added after this nonlinear stage, so Drive does not create harmonics from or clamp the sub signal. The shaper uses fixed per-voice state and a DC blocker; native regression tests cover bypass level, driven response, bounded peaks and DC settling. This is an initial character stage, not a finished multistage/multiband distortion suite. Oversampling and ARM32 CPU/alias measurements remain open qualification work.
 
 - Retain the SDK SVF as the initial reference filter, then benchmark alternatives only where audible quality warrants it.
 - Add two filter stages with independent modes and series/parallel routing.
