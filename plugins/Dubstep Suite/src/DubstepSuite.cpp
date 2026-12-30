@@ -9,7 +9,6 @@
 // No MPE API, MPE parameters, MPE badge or MPE processing are enabled.
 
 #include "mpc_plugin.h"
-#include <array>
 #include "dsp/oscillator.h"
 #include "dsp/adsr.h"
 #include "dsp/svf.h"
@@ -24,6 +23,7 @@
 #include "../../../dsp/ChannelBend.h"
 #include "../../../dsp/MidiVoiceLifecycle.h"
 #include "../../../dsp/MacroMapping.h"
+#include "../../../dsp/SpaceSide.h"
 
 namespace {
 
@@ -201,8 +201,7 @@ public:
         macroGrit_.setTime(10.0f, sampleRate_);
         macroSub_.setTime(10.0f, sampleRate_);
         macroShape_.setTime(10.0f, sampleRate_);
-        spaceHighpassAlpha_ = std::exp(-6.28318530718f * 160.0f / static_cast<float>(sampleRate_));
-        spaceDelaySamples_ = std::max(1, std::min(255, static_cast<int>(sampleRate_ * 0.004f + 0.5f)));
+        spaceSide_.prepare(static_cast<float>(sampleRate_));
         polyGain_.setTime(10.0f, sampleRate_);
         reset();
     }
@@ -230,10 +229,7 @@ public:
         for (int& bend : channelPitchBend_) bend = 0;
         lfo_.resetPhase();
         lfo2_.resetPhase();
-        spaceDelay_.fill(0.0f);
-        spaceWriteIndex_ = 0;
-        spaceHighpassInput_ = spaceHighpassOutput_ = 0.0f;
-        spaceHighpassStageInput_ = spaceHighpassStageOutput_ = 0.0f;
+        spaceSide_.reset();
         lfoAdvance_ = lfo2Advance_ = true;
         pitchLfoOffset_ = 0.0f;
         lfoControlCounter_ = 0;
@@ -683,21 +679,11 @@ private:
             // Normalise polyphony and keep a final smooth safety stage for
             // resonant filters and the three-source oscillator mix.
             const float output = mpc::dsp::fastTanh(sum * polyGain_.process() * master_.process());
-            const float highpass1 = spaceHighpassAlpha_ *
-                (spaceHighpassOutput_ + output - spaceHighpassInput_);
-            spaceHighpassInput_ = output;
-            spaceHighpassOutput_ = highpass1;
-            const float highpass2 = spaceHighpassAlpha_ *
-                (spaceHighpassStageOutput_ + highpass1 - spaceHighpassStageInput_);
-            spaceHighpassStageInput_ = highpass1;
-            spaceHighpassStageOutput_ = highpass2;
-            spaceDelay_[spaceWriteIndex_] = highpass2;
-            const unsigned int readIndex = (spaceWriteIndex_ + 256u - static_cast<unsigned int>(spaceDelaySamples_)) & 255u;
-            const float side = spaceDelay_[readIndex] * macro.spaceWidth;
-            spaceWriteIndex_ = (spaceWriteIndex_ + 1u) & 255u;
-            outL[i] = outR ? output + side : output;
+            float spacedLeft = output, spacedRight = output;
+            spaceSide_.process(output, macro.spaceWidth, spacedLeft, spacedRight);
+            outL[i] = outR ? spacedLeft : output;
             if (outR)
-                outR[i] = output - side;
+                outR[i] = spacedRight;
         }
     }
 
@@ -782,12 +768,7 @@ private:
     mpc::dsp::Smoother oscALevel_, oscBLevel_, subLevel_, lfoDepth_, lfo2Depth_, fmAmount_, drive_, polyGain_;
     mpc::dsp::Smoother macroWeight_, macroBite_, macroMotion_, macroGrowl_;
     mpc::dsp::Smoother macroSpace_, macroGrit_, macroSub_, macroShape_;
-    std::array<float, 256> spaceDelay_{};
-    unsigned int spaceWriteIndex_ = 0;
-    int spaceDelaySamples_ = 176;
-    float spaceHighpassAlpha_ = 0.98f;
-    float spaceHighpassInput_ = 0.0f, spaceHighpassOutput_ = 0.0f;
-    float spaceHighpassStageInput_ = 0.0f, spaceHighpassStageOutput_ = 0.0f;
+    dubstep::SpaceSide spaceSide_;
     dubstep::LFO lfo_;
     dubstep::LFO lfo2_;
     bool lfoAdvance_ = true, lfo2Advance_ = true;
