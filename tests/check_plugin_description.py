@@ -199,11 +199,14 @@ for param in params:
         if control.get("widget") != "switch":
             raise SystemExit(f"FAIL: {name} has {len(choices)} choices and must use labelled segments")
 
-# The first four controls are the main performance block and must be directly
-# adjustable, not discrete switches.
-first_group = pages[0]["controls"][:4]
-if any(item.get("widget") not in ("knob", "fader") for item in first_group):
-    raise SystemExit("FAIL: first Q-Link row must use continuous knobs/faders")
+# The first Q-Link column is the main performance block and must be
+# directly adjustable, not discrete switches.
+first_group = expected_layout[pages[0]["name"]][0]
+if any(
+    name != "empty" and widgets[name].get("widget") not in ("knob", "fader")
+    for name in first_group
+):
+    raise SystemExit("FAIL: first Q-Link column must use continuous knobs/faders")
 
 print(
     f"PASS: SDK reports {len(params)} ordered parameters, "
