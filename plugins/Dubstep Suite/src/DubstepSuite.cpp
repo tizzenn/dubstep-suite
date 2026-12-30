@@ -18,6 +18,7 @@
 #include "../../../dsp/WavetableOsc.h"
 #include "../../../dsp/LFO.h"
 #include "../../../dsp/PhaseMod.h"
+#include "../../../dsp/VoiceMix.h"
 
 namespace {
 
@@ -149,6 +150,7 @@ public:
         subLevel_.setTime(5.0f, sampleRate_);
         lfoDepth_.setTime(5.0f, sampleRate_);
         fmAmount_.setTime(5.0f, sampleRate_);
+        polyGain_.setTime(10.0f, sampleRate_);
         reset();
     }
 
@@ -190,6 +192,7 @@ public:
         subLevel_.snap(get(kSubLevel) * 0.01f);
         lfoDepth_.snap(get(kLfoDepth) * 0.01f);
         fmAmount_.snap(get(kFmAmount) * 0.01f);
+        polyGain_.snap(dubstep::VoiceMix::polyphonyGain(1));
         fmAmountCurrent_ = fmSafetyAmount_ = get(kFmAmount) * 0.01f;
     }
 
@@ -421,7 +424,7 @@ private:
         float* outL = ctx.outputs[0];
         float* outR = ctx.numOutputs > 1 ? ctx.outputs[1] : nullptr;
         const int activeVoices = std::max(1, allocator_.numActive());
-        const float polyGain = 0.25f / static_cast<float>(activeVoices);
+        polyGain_.setTarget(dubstep::VoiceMix::polyphonyGain(activeVoices));
         for (int i = start; i < end; ++i)
         {
             const float levelA = oscALevel_.process();
@@ -475,7 +478,7 @@ private:
 
             // Normalise polyphony and keep a final smooth safety stage for
             // resonant filters and the three-source oscillator mix.
-            const float output = mpc::dsp::fastTanh(sum * polyGain * master_.process());
+            const float output = mpc::dsp::fastTanh(sum * polyGain_.process() * master_.process());
             outL[i] = output;
             if (outR)
                 outR[i] = output;
@@ -533,7 +536,7 @@ private:
     Voice voices_[kNumVoices];
     mpc::dsp::VoiceAllocator<kNumVoices> allocator_;
     mpc::dsp::Smoother master_;
-    mpc::dsp::Smoother oscALevel_, oscBLevel_, subLevel_, lfoDepth_, fmAmount_;
+    mpc::dsp::Smoother oscALevel_, oscBLevel_, subLevel_, lfoDepth_, fmAmount_, polyGain_;
     dubstep::LFO lfo_;
     float cachedLfoRate_ = -1.0f;
     float cachedFmRatio_ = -1.0f, cachedFmSafetyAmount_ = -1.0f;
