@@ -4,7 +4,7 @@ This roadmap turns the approved Dubstep Suite design into small, testable milest
 
 ## Current baseline — evolving MPC instrument prototype
 
-**Verified core (latest CI run 217, commit `724b18b2b1d0680af07fae6bf8e2946ae4fb7177`):** dual wavetable oscillators, dedicated sub, dual filters, two independently tempo/PPQ-synchronised LFOs, phase-modulation/FM path, per-voice ADAA Harmonic Lab with four selectable curves, seven factory programs and 37 parameter IDs. CI builds the native simulator plus ARM32 and ARM64 packages, runs host audio/render checks, validates parameter/state contracts, and validates the package. Earlier milestones remain recorded below for history; the current baseline is the implementation described here.
+**Verified core (latest CI run 236, commit `98cdc7c67cf28b2258eac0bdb506e181fc39a3e4`):** dual wavetable oscillators, dedicated sub, dual filters, two independently tempo/PPQ-synchronised LFOs, phase-modulation/FM path, per-voice ADAA Harmonic Lab with four selectable curves, seven factory programs and 37 parameter IDs. CI builds the native simulator plus ARM32 and ARM64 packages, runs host audio/render checks, validates parameter/state contracts, and validates the package. Earlier milestones remain recorded below for history; the current baseline is the implementation described here.
 
 The current plugin contains:
 - Four MIDI voices; two independent band-limited wavetable oscillators plus a sine/triangle sub per voice.
@@ -14,7 +14,7 @@ The current plugin contains:
 - Smoothed source levels, master gain, table morph and polyphony gain; constant-power voice-count compensation with a 10 ms transition and a soft safety stage.
 - Sample-offset MIDI note events, sustain, all-notes-off and pitch bend.
 - Seven factory programs and 37 working parameters across PLAY/OSC/MOTION/LFO 2/FILTER/AMP/HARMONIC pages.
-- CI checks for wavetable/LFO/phase-mod DSP, four-character ADAA and alias reduction, parameter/program/UI mapping, MPE disabled, audio WAV sanity, isolated A/B/sub, filter B, both LFO destinations, FM on/off comparison, host simulator, native state round-trip and package validation. The latest run 217 passed every step, including native, ARM32 and ARM64 builds.
+- CI checks for wavetable/LFO/phase-mod DSP, four-character ADAA and alias reduction, parameter/program/UI mapping, MPE disabled, audio WAV sanity, isolated A/B/sub, filter B, both LFO destinations, FM on/off comparison, host simulator, native state round-trip and package validation. The latest run 236 passed every step, including native, ARM32 and ARM64 builds. Since run 217, channel-aware voice-selection helpers and regression coverage for repeated-note pairing after voice-slot reuse, per-channel deferred releases and per-channel All Notes Off selection have also passed.
 
 Earlier verified baseline: GitHub Actions run 88, commit `a9f3e4de42ea5849ada73e6ff01a27ae328cbace`. The FM integration, high-note spectral regression and 27-parameter contract passed run 117, commit `a2f98dd6812545ff625f6d5d1f8b09a22e362d70`. Host-tempo/PPQ LFO sync and the expanded 29-parameter contract passed run 137, commit `ea9f01e21779959535ba55506f0a0e7a7a22fea7`. Do not treat queued or in-progress Actions runs as fully passing.
 
@@ -24,7 +24,7 @@ This remains a prototype, not the finished Bass Engine MVP. It has not been inst
 
 Before adding more synthesis features:
 1. Compare lifecycle, event handling, output clearing, state/preset handling and voice stealing against the pinned SDK SimpleSynth example.
-2. Expand plugin-specific MIDI adapter tests: repeated note-on/off and overlapping same-note voices are covered at allocator level, and channel-aware bend conversion is covered by helper tests. Per-channel sustain, CC120/CC123 and adapter-to-envelope behaviour still need direct tests.
+2. Expand plugin-specific MIDI adapter tests: allocator-level tests now cover repeated note-on/off, overlapping same-note voices, slot reuse, oldest-held/deferred selection by MIDI channel and channel-aware bend conversion. These tests exercise the selection helpers, not the complete plugin event adapter. Direct end-to-end tests for CC64 pedal transitions, CC120 sound-off, CC123 all-notes-off and envelope release/reset behaviour remain open.
 3. Exercise event offsets at 0, block end, multiple events on one sample, and variable block sizes; these event-boundary cases are not yet covered by dedicated adapter tests.
 4. Test sample rates and frame counts supported by the actual pinned SDK contract; do not assume the desktop simulator's one test configuration covers hardware.
 5. Check every output sample for finite values and bounded peaks under extreme legal parameter values.
