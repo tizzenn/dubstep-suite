@@ -7,7 +7,7 @@
 - MPC OS **3.10.1 or later**.
 - In Preferences → Enhancements (Beta), enable **Enable Enhancements** and **External Plugin Support**.
 
-The official SDK 1.2 explicitly lists MPC Live II in its 32-bit MPC family. Its build produces an ARM32 shared library at `VST/<slug>-arm32.so`, referenced by `file32` in `plugin.json`. The same SDK can also produce ARM64 builds, but Dubstep Suite's acceptance target is the Live II ARM32 build. Performance must be designed and measured against the slower 32-bit target.
+The official SDK 1.2 lists MPC Live II in its 32-bit MPC family. The Live II loads the ARM32 shared library at `VST/dubstep-suite-arm32.so`, referenced by `file32` in `plugin.json`. SDK 1.2's validator nevertheless requires both `file32` and `file64` to be present and non-empty, and the default build creates both libraries. ARM64 is built to satisfy the manifest and SDK validation contract; it is not the hardware acceptance target for this project. Performance acceptance remains focused on ARM32.
 
 ## Official SDK and fixed pin
 
@@ -16,7 +16,7 @@ The official SDK 1.2 explicitly lists MPC Live II in its 32-bit MPC family. Its 
 - Commit: `0e1866d2bb7d7527b4a1bde532aa754516bd0544`
 - Upstream licence: MIT (separate from Dubstep Suite's GPL-3.0-only licence).
 
-The SDK is not a generic VST3 target. It builds MPC external-plugin folders containing a Linux shared library using the VST 2.4-compatible host interface, a `plugin.json` manifest, version metadata, and UI skin data. Keep the SDK's own licence and notices intact. Do not copy SDK files into this repository without reviewing provenance and notices.
+The SDK is not a generic VST3 target. It builds MPC external-plugin folders containing Linux shared libraries using the VST 2.4-compatible host interface, a `plugin.json` manifest, version metadata, and UI skin data. Keep the SDK's own licence and notices intact. Do not copy SDK files into this repository without reviewing provenance and notices.
 
 ## Host contract verified against SDK 1.2
 
@@ -32,33 +32,24 @@ The SDK is not a generic VST3 target. It builds MPC external-plugin folders cont
 
 The framework in `framework/mpc_plugin.h` provides the plugin class, parameter helpers, lifecycle, MIDI, transport and state handling. The SDK's `framework/dsp/` contains reusable DSP primitives. Use these APIs as documented in the pinned revision rather than inventing a separate host wrapper.
 
-## SDK build and test workflow
+## Build and validation workflow
 
-The pinned SDK documents this baseline workflow from the SDK checkout:
-
-```bash
-python tools/build.py examples/SimpleSynth
-```
-
-The build script creates a native build for simulator use, cross-compiles ARM32 and ARM64, generates/copies UI skins and content, creates version metadata, and runs validation. For the actual Dubstep Suite project, the intended command after scaffolding is:
+From the pinned SDK checkout, the default command builds the native simulator target and both standalone MPC architectures, assembles the plugin folder, and runs validation:
 
 ```bash
-python tools/new_plugin.py "Dubstep Suite" --vendor "Dubstep Suite" --kind instrument
-python tools/build.py plugins/Dubstep\ Suite --target arm32
+python tools/build.py "../plugins/Dubstep Suite"
 ```
 
-The exact scaffold output path and generated project must be inspected before adopting those commands in automation. The SDK default build also creates the ARM64 output; it is harmless but not a deliverable requirement for this Live II-only project.
+The manifest must declare both `file32` and `file64` because SDK 1.2's validator treats both as required keys and checks their referenced binaries. The ARM64 build is retained for SDK manifest completeness; the MPC Live II acceptance target is ARM32.
 
-The SDK's documented validation path includes:
-1. Build the unmodified official `examples/SimpleSynth`.
-2. Run the SDK validator and host simulator against the native build.
-3. Scaffold the smallest Dubstep Suite instrument.
-4. Verify MIDI note-on/off, parameter changes, automation, program/state recall and in-place output in the simulator.
-5. Build ARM32 and inspect the validator report.
-6. Profile CPU and memory on the ARM32 target.
-7. Only then offer an opt-in hardware test.
+The validation path is:
+1. Build native, ARM32 and ARM64 using the pinned SDK.
+2. Run the SDK host simulator against the native binary.
+3. Validate the assembled package, including architecture, dynamic libraries, GLIBC requirements, exported entry point, manifest identity and UI parameter handles.
+4. Profile CPU and memory on the ARM32 target.
+5. Only then offer an opt-in hardware test.
 
-No build or simulator test has been run yet. These are verified upstream commands and workflow notes, not a claim that Dubstep Suite already compiles.
+The first recorded CI run on commit `e129b21c34be613194b87175fbd37a93d9775b61` passed the native build and host simulator (19 checks), and compiled ARM32 successfully. Package validation then failed because `file64` had been removed from the manifest. The CI correction is to restore the ARM64 manifest entry and use the SDK's default all-target build. A new CI run must confirm that correction; it is not yet considered passed.
 
 ## UI implications
 
