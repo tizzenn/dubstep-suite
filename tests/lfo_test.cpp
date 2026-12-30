@@ -7,6 +7,23 @@ int main()
     dubstep::WavetableBank bank;
     bank.build();
 
+    // Musical division table and tempo-to-rate conversion.
+    const float expectedCycles[] = {0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 3.0f, 6.0f, 2.0f / 3.0f, 4.0f / 3.0f};
+    for (int division = 0; division < 9; ++division)
+        if (std::fabs(dubstep::LFO::cyclesPerQuarterForDivision(division) - expectedCycles[division]) > 1.0e-6f)
+            return 11;
+    if (std::fabs(dubstep::LFO::cyclesPerQuarterForDivision(-1) - 0.25f) > 1.0e-6f ||
+        std::fabs(dubstep::LFO::cyclesPerQuarterForDivision(99) - 4.0f / 3.0f) > 1.0e-6f)
+        return 12;
+    if (std::fabs(dubstep::LFO::tempoSyncedRate(120.0f, 2) - 2.0f) > 1.0e-6f ||
+        std::fabs(dubstep::LFO::tempoSyncedRate(120.0f, 4) - 8.0f) > 1.0e-6f ||
+        std::fabs(dubstep::LFO::tempoSyncedRate(120.0f, 5) - 6.0f) > 1.0e-6f ||
+        std::fabs(dubstep::LFO::tempoSyncedRate(120.0f, 7) - 4.0f / 3.0f) > 1.0e-6f)
+        return 13;
+    if (std::fabs(dubstep::LFO::tempoSyncedRate(300.0f, 4) - 20.0f) > 1.0e-6f ||
+        std::fabs(dubstep::LFO::tempoSyncedRate(600.0f, 4) - 20.0f) > 1.0e-6f)
+        return 14;
+
     dubstep::LFO lfo;
     lfo.attach(&bank, 44100.0f);
     lfo.setRate(1.0f);
@@ -68,6 +85,6 @@ int main()
         if (shapePeak < 0.95f) return 7;
     }
 
-    std::puts("LFO tests: free-rate phase advance, PPQ sync, phase continuity, four shapes and finite bounds PASS");
+    std::puts("LFO tests: free-rate phase advance, PPQ sync, musical divisions, tempo rate, phase continuity, four shapes and finite bounds PASS");
     return 0;
 }
