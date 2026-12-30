@@ -4,7 +4,7 @@
 
 Dubstep Suite is an original, local-first instrument project focused on helping producers create, understand and shape dubstep sounds and arrangements directly on the **Akai MPC Live II**.
 
-> **Project status:** foundation / pre-alpha. No plugin binary has been built or tested on hardware yet.
+> **Project status:** foundation / pre-alpha. Native simulator builds and MPC ARM32/ARM64 packages compile and pass CI validation. No build has been installed or tested on a physical MPC Live II yet.
 
 ## Identity
 
@@ -80,7 +80,7 @@ The documentation under `docs/` defines the architecture and constraints before 
 
 ## Build and test
 
-The SDK pin, actual host contract, implementation patterns and simulator workflow are documented in [SDK-IMPLEMENTATION.md](docs/SDK-IMPLEMENTATION.md). The first Harmonic Lab adapter revision has built for native, ARM32 and ARM64 and passed the SDK host simulator (run 179). DSP regression coverage includes ADAA alias-energy comparison, MIDI voice lifecycle, channel-scoped sustain/all-notes handling and independent pitch-bend conversion. Tempo-synced LFO stop/phase-hold behaviour is also covered. No physical MPC Live II test has been performed.
+The SDK pin, actual host contract, implementation patterns and simulator workflow are documented in [SDK-IMPLEMENTATION.md](docs/SDK-IMPLEMENTATION.md). The current prototype builds for native, ARM32 and ARM64 and passes the SDK host simulator, render checks and package validation (run 261). DSP regression coverage includes ADAA alias-energy comparison, channel-aware MIDI voice lifecycle, CC64/CC120/CC121/CC123 handling and independent pitch-bend conversion. Tempo-synced LFO stop/phase-hold is tested in the host simulator by comparing stopped renders at different BPM values. No physical MPC Live II test has been performed.
 
 ## Licence
 
