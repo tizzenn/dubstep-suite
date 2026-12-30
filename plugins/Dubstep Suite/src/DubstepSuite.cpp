@@ -22,6 +22,7 @@
 #include "../../../dsp/HarmonicLab.h"
 #include "../../../dsp/ChannelBend.h"
 #include "../../../dsp/VoiceSelection.h"
+#include "../../../dsp/ChannelSustain.h"
 
 namespace {
 
@@ -198,7 +199,7 @@ public:
             v.velocity = 0.0f;
         }
         allocator_.reset();
-        for (bool& down : sustainDown_) down = false;
+        sustain_.reset();
         for (bool& deferred : deferredNoteOff_) deferred = false;
         for (int& bend : channelPitchBend_) bend = 0;
         lfo_.resetPhase();
@@ -616,7 +617,7 @@ private:
                 allocator_, channel, deferredNoteOff_);
             if (candidate < 0) break;
             const int note = allocator_.slot(candidate).note;
-            if (sustainDown_[channel])
+            if (sustain_.isDown(channel))
                 deferredNoteOff_[candidate] = true;
             else
             {
@@ -670,7 +671,7 @@ private:
         {
             // Keep the key registered as held while its channel pedal is down;
             // this avoids the SDK allocator's single global sustain state.
-            if (sustainDown_[channel])
+            if (sustain_.isDown(channel))
             {
                 const int candidate = dubstep::oldestHeldVoiceForNote(
                     allocator_, event.note(), channel, deferredNoteOff_);
@@ -689,10 +690,8 @@ private:
         }
         else if (event.isController() && event.controller() == 64)
         {
-            const bool down = event.controllerValue() >= 64;
-            if (sustainDown_[channel] && !down)
+            if (sustain_.update(channel, event.controllerValue()))
                 releaseDeferredNotes(channel);
-            sustainDown_[channel] = down;
         }
         else if (event.isPitchBend())
         {
@@ -713,7 +712,7 @@ private:
     float cachedFilterBCutoff_ = -1.0f, cachedFilterBResonance_ = -1.0f;
     int cachedFilterBMode_ = -1;
     float cachedBendRange_ = -1.0f;
-    bool sustainDown_[16] = {};
+    dubstep::ChannelSustain sustain_;
     int channelPitchBend_[16] = {};
     bool deferredNoteOff_[kNumVoices] = {};
     Voice voices_[kNumVoices];
