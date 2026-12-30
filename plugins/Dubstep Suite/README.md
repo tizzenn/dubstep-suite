@@ -1,6 +1,6 @@
 # Dubstep Suite — first executable prototype
 
-This is the first host-integration smoke-test instrument for Akai MPC standalone hardware. It is intentionally small: four MIDI voices, a band-limited basic oscillator, a simple low-pass stage and an amplitude envelope.
+This is the first host-integration smoke-test instrument for Akai MPC standalone hardware. It is intentionally small: four MIDI voices, the SDK's band-limited PolyBLEP oscillator, an ADSR amplitude envelope, a state-variable filter and smoothed master gain. It handles sample-offset note events, pitch bend, sustain pedal and all-notes-off.
 
 It is **not** the Dubstep Suite MVP and does not yet contain the planned wavetable/FM bass engine, harmonic lab, modulation system, production tools or learning modes.
 
@@ -9,7 +9,8 @@ It is **not** the Dubstep Suite MVP and does not yet contain the planned wavetab
 - Akai MPC Live II, ARM32.
 - MPC OS 3.10.1 or later with External Plugin Support enabled.
 - MPC Plugin Builder SDK 1.2, pinned in the repository documentation.
-- MPE is excluded from the MVP: no MPE controls, parameters, badge or processing. Voice records retain MIDI channel identity to leave a clean extension point for future per-note expression.
+- MPE is excluded from the MVP: no MPE controls, parameters, badge or processing.
+- The initial 10-parameter prototype is temporary. The long-term parameter IDs and page plan are defined in [MVP-PARAMETERS.md](../../docs/MVP-PARAMETERS.md); freeze that contract before the first public release.
 
 ## Build (from a checkout of the pinned SDK)
 
