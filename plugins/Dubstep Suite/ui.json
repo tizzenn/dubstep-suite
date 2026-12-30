@@ -8,9 +8,10 @@
         { "param": "A Level", "widget": "fader" },
         { "param": "B Level", "widget": "fader" },
         { "param": "Sub Level", "widget": "fader" },
-        { "param": "Cutoff", "widget": "knob" },
-        { "param": "Resonance", "widget": "knob" },
-        { "param": "Filter Mode", "widget": "switch" }
+        { "param": "A Cutoff", "widget": "knob" },
+        { "param": "A Res", "widget": "knob" },
+        { "param": "B Cutoff", "widget": "knob" },
+        { "param": "B Res", "widget": "knob" }
       ]
     },
     {
@@ -22,6 +23,17 @@
         { "param": "B Oct", "widget": "knob" },
         { "param": "Sub Wave", "widget": "switch" },
         { "param": "Sub Oct", "widget": "knob" }
+      ]
+    },
+    {
+      "name": "FILTER",
+      "controls": [
+        { "param": "A Mode", "widget": "switch" },
+        { "param": "A Cutoff", "widget": "knob" },
+        { "param": "A Res", "widget": "knob" },
+        { "param": "B Mode", "widget": "switch" },
+        { "param": "B Cutoff", "widget": "knob" },
+        { "param": "B Res", "widget": "knob" }
       ]
     },
     {
