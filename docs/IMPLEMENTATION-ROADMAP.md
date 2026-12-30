@@ -4,7 +4,7 @@ This roadmap turns the approved Dubstep Suite design into small, testable milest
 
 ## Current baseline — evolving MPC instrument prototype
 
-**Verified core:** dual wavetable oscillators, dedicated sub, dual filters, one tempo-synchronised LFO, first phase-modulation/FM path, seven factory programs and the 29-parameter/UI contract passed run 137 (commit `ea9f01e21779959535ba55506f0a0e7a7a22fea7`). A second independent LFO with pitch/Filter B/B Morph destinations and a 35-parameter UI is now implemented in the branch and awaiting CI verification. The high-note spectral regression and full ARM/package validation also passed in run 117, commit `a2f98dd6812545ff625f6d5d1f8b09a22e362d70`.
+**Verified core:** dual wavetable oscillators, dedicated sub, dual filters, one tempo-synchronised LFO, first phase-modulation/FM path, seven factory programs and the 29-parameter/UI contract passed run 137 (commit `ea9f01e21779959535ba55506f0a0e7a7a22fea7`). A second independent LFO with pitch/Filter B/B Morph destinations and a 35-parameter UI passed run 159, commit `f7be73fdb5e83f94f7365cb0edf5c97acbe1af59`. The high-note spectral regression and full ARM/package validation also passed in run 117, commit `a2f98dd6812545ff625f6d5d1f8b09a22e362d70`.
 
 The current plugin contains:
 - Four MIDI voices; two independent band-limited wavetable oscillators plus a sine/triangle sub per voice.
@@ -14,7 +14,7 @@ The current plugin contains:
 - Smoothed source levels, master gain, table morph and polyphony gain; constant-power voice-count compensation with a 10 ms transition and a soft safety stage.
 - Sample-offset MIDI note events, sustain, all-notes-off and pitch bend.
 - Seven factory programs and 35 working parameters across PLAY/OSC/MOTION/LFO 2/FILTER/AMP pages.
-- CI checks for wavetable/LFO/phase-mod DSP, parameter/program/UI mapping, MPE disabled, audio WAV sanity, isolated A/B/sub, filter B, LFO destinations, FM on/off comparison, host simulator and package validation. The second LFO's pitch/filter/morph routing and 35-parameter contract are being validated in the newest CI revision.
+- CI checks for wavetable/LFO/phase-mod DSP, parameter/program/UI mapping, MPE disabled, audio WAV sanity, isolated A/B/sub, filter B, LFO destinations, FM on/off comparison, host simulator and package validation. The second LFO's pitch/filter/morph routing, tempo sync and 35-parameter contract passed run 159; host renders include a measured audible difference for pitch modulation.
 
 Earlier verified baseline: GitHub Actions run 88, commit `a9f3e4de42ea5849ada73e6ff01a27ae328cbace`. The FM integration, high-note spectral regression and 27-parameter contract passed run 117, commit `a2f98dd6812545ff625f6d5d1f8b09a22e362d70`. Host-tempo/PPQ LFO sync and the expanded 29-parameter contract passed run 137, commit `ea9f01e21779959535ba55506f0a0e7a7a22fea7`. Do not treat queued or in-progress Actions runs as fully passing.
 
