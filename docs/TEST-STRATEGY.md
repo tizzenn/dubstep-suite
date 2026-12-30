@@ -12,7 +12,7 @@ The current prototype workflow runs these concrete checks before package validat
 - FM integration and spectrum: phase-modulation safety helper bounds, ratio/index parameter contract, high-note PM spectral render with out-of-band energy limited to the regression threshold, and an MPC host-simulator FM-off/FM-on render comparison that must show a measurable output difference without clipping or silence.
 - LFO DSP: free-rate phase advance, host PPQ phase alignment across straight/triplet/dotted divisions, phase continuity after rate changes, all four shapes and finite output bounds; both LFO instances use the same tested core.
 - SDK description contract: ordered parameter IDs, choice lists, numeric ranges, all factory-program value arrays, UI-to-parameter mapping and MPE disabled.
-- Host audio: four-note chord render, WAV silence/clipping/DC analysis, isolated oscillator A/B/sub renders, filter-B-in-series render, LFO filter/morph renders an audible phase-modulation render host-tempo-synchronised LFO1 and LFO2 renders, and a second-LFO pitch/filter/morph routing render.
+- Host audio: four-note chord render, WAV silence/clipping/DC analysis, isolated oscillator A/B/sub renders, filter-B-in-series render, LFO filter/morph renders an audible phase-modulation render host-tempo-synchronised LFO1 and LFO2 renders, second-LFO pitch/filter/morph routing renders, and a pitch-on/pitch-off WAV comparison that must exceed a minimum difference RMS.
 - Build/package: native, ARM32, ARM64, host simulator and SDK package validator.
 
 These are initial numerical and integration gates, not full spectral qualification or physical MPC performance certification.
