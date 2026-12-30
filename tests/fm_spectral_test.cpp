@@ -80,7 +80,6 @@ int main()
     fft(spectrum);
     double totalEnergy = 0.0;
     double aboveBandEnergy = 0.0;
-    const int safeBin = static_cast<int>(std::floor(0.45 * kSize));
     for (int bin = 1; bin < kSize / 2; ++bin)
     {
         const double energy = std::norm(spectrum[bin]);
