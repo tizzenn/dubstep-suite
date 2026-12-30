@@ -3,6 +3,21 @@
 #include <cstdio>
 #include <vector>
 
+namespace {
+float referenceLogCosh(float x)
+{
+    const float a = std::fabs(x);
+    return a + std::log1p(std::exp(-2.0f * a)) - 0.6931471805599453f;
+}
+
+float referenceTubeAntiderivative(float x)
+{
+    constexpr float bias = 0.35f;
+    return referenceLogCosh(x + bias) - referenceLogCosh(bias) -
+           x * std::tanh(bias);
+}
+} // namespace
+
 int main()
 {
     constexpr float sr = 48000.0f;
@@ -74,6 +89,50 @@ int main()
         std::fabs(modeRms[0] - modeRms[2]) < 0.001 ||
         std::fabs(modeRms[0] - modeRms[3]) < 0.001) return 14;
 
+    // The saturated log-cosh fast path must remain numerically equivalent
+    // to the exact antiderivative for Smooth and Tube characters.
+    for (int mode = 0; mode < 2; ++mode)
+    {
+        dubstep::HarmonicLab fast;
+        fast.prepare(sr);
+        float previousDcIn = 0.0f, previousDcOut = 0.0f, previousX = 0.0f;
+        bool primed = false;
+        const float pole = std::exp(-6.2831853071795864769f * 10.0f / sr);
+        const auto transfer = [mode](float x) {
+            return mode == 0 ? std::tanh(x)
+                             : std::tanh(x + 0.35f) - std::tanh(0.35f);
+        };
+        const auto anti = [mode](float x) {
+            return mode == 0 ? referenceLogCosh(x)
+                             : referenceTubeAntiderivative(x);
+        };
+        const float normaliser = std::fmax(std::fabs(transfer(12.0f)),
+                                            std::fabs(transfer(-12.0f)));
+        for (int i = 0; i < 48000; ++i)
+        {
+            const float raw = 0.8f * std::sin(6.2831853071795864769f * 997.0f * i / sr);
+            const float clean = raw - previousDcIn + pole * previousDcOut;
+            previousDcIn = raw;
+            previousDcOut = clean;
+            const float x = std::max(-8.0f, std::min(8.0f, clean)) * 12.0f;
+            float expected = transfer(x);
+            if (primed)
+            {
+                const float delta = x - previousX;
+                if (std::fabs(delta) > 1.0e-4f)
+                    expected = (anti(x) - anti(previousX)) / delta;
+                else
+                    expected = transfer(0.5f * (x + previousX));
+            }
+            previousX = x;
+            primed = true;
+            expected = expected / std::fmax(1.0e-4f, normaliser) * 0.85f;
+            const float actual = fast.process(raw, 1.0f, mode);
+            if (!std::isfinite(actual) || std::fabs(actual - expected) > 2.0e-4f)
+                return 37 + mode;
+        }
+    }
+
     // Switching nonlinear characters must discard ADAA history from the
     // previous transfer curve instead of averaging unrelated antiderivatives.
     shaper.reset();
@@ -144,6 +203,6 @@ int main()
             return 20 + mode;
     }
 
-    std::puts("Harmonic Lab tests: exact bypass, four ADAA curves, bounded peaks, DC blocking and alias reduction PASS");
+    std::puts("Harmonic Lab tests: exact bypass, four ADAA curves, bounded peaks, DC blocking, saturated log-cosh accuracy and alias reduction PASS");
     return 0;
 }
