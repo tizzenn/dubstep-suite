@@ -1,0 +1,83 @@
+#include "mpc_plugin.h"
+#include "dsp/voice.h"
+#include "../dsp/MidiVoiceLifecycle.h"
+#include <cstdio>
+
+int main()
+{
+    using Allocator = mpc::dsp::VoiceAllocator<4>;
+    Allocator allocator;
+    dubstep::MidiVoiceLifecycle<Allocator, 4> midi;
+    int released[4] = {};
+    int releaseCount = 0;
+    int killed[4] = {};
+    int killCount = 0;
+    const auto release = [&](int voice) { released[releaseCount++] = voice; };
+    const auto kill = [&](int voice) { killed[killCount++] = voice; };
+
+    // Sustain is channel-local: channel 1 defers, channel 2 releases immediately.
+    const int ch1 = midi.noteOn(allocator, 60, 100, 1);
+    const int ch2 = midi.noteOn(allocator, 60, 100, 2);
+    midi.controller(allocator, 1, 64, 127, release, kill);
+    if (!midi.sustainDown(1) || midi.sustainDown(2)) return 1;
+    midi.noteOff(allocator, 60, 1, release);
+    if (!midi.deferred(ch1) || !allocator.slot(ch1).held || releaseCount != 0) return 2;
+    midi.noteOff(allocator, 60, 2, release);
+    if (releaseCount != 1 || released[0] != ch2 || allocator.slot(ch2).held) return 3;
+    midi.controller(allocator, 1, 64, 0, release, kill);
+    if (releaseCount != 2 || released[1] != ch1 || allocator.slot(ch1).held) return 4;
+
+    // CC123 acts like key-up for every held note and honours that channel's pedal.
+    midi.reset();
+    allocator.reset();
+    releaseCount = 0;
+    const int all1 = midi.noteOn(allocator, 48, 100, 1);
+    const int all2 = midi.noteOn(allocator, 52, 100, 1);
+    const int other = midi.noteOn(allocator, 55, 100, 2);
+    midi.controller(allocator, 1, 64, 127, release, kill);
+    midi.controller(allocator, 1, 123, 0, release, kill);
+    if (!midi.deferred(all1) || !midi.deferred(all2) || !allocator.slot(all1).held ||
+        !allocator.slot(all2).held || !allocator.slot(other).held || releaseCount != 0) return 5;
+    midi.controller(allocator, 1, 64, 0, release, kill);
+    if (releaseCount != 2 || allocator.slot(all1).held || allocator.slot(all2).held ||
+        !allocator.slot(other).held) return 6;
+
+    // CC123 without sustain releases only the addressed channel.
+    midi.reset();
+    allocator.reset();
+    releaseCount = 0;
+    const int notesA = midi.noteOn(allocator, 60, 100, 3);
+    const int notesB = midi.noteOn(allocator, 62, 100, 3);
+    const int notesOther = midi.noteOn(allocator, 64, 100, 4);
+    midi.controller(allocator, 3, 123, 0, release, kill);
+    if (releaseCount != 2 || allocator.slot(notesA).held || allocator.slot(notesB).held ||
+        !allocator.slot(notesOther).held) return 7;
+
+    // CC120 kills only sounding voices on its channel and does not issue releases.
+    midi.reset();
+    allocator.reset();
+    releaseCount = killCount = 0;
+    const int soundA = midi.noteOn(allocator, 36, 100, 5);
+    const int soundB = midi.noteOn(allocator, 40, 100, 5);
+    const int soundOther = midi.noteOn(allocator, 43, 100, 6);
+    midi.controller(allocator, 5, 120, 0, release, kill);
+    if (killCount != 2 || releaseCount != 0 || allocator.numActive() != 1 ||
+        allocator.isActive(soundA) || allocator.isActive(soundB) ||
+        !allocator.isActive(soundOther) || killed[0] == killed[1]) return 8;
+
+    // A same-pitch deferred note cannot steal the Note Off belonging to an
+    // older physical key; after that key-up, the deferred one becomes releasable.
+    midi.reset();
+    allocator.reset();
+    releaseCount = 0;
+    const int older = midi.noteOn(allocator, 60, 100, 7);
+    const int newer = midi.noteOn(allocator, 60, 90, 7);
+    midi.controller(allocator, 7, 64, 127, release, kill);
+    midi.noteOff(allocator, 60, 7, release);
+    if (!midi.deferred(older) || midi.deferred(newer) || releaseCount != 0) return 9;
+    midi.noteOff(allocator, 60, 7, release);
+    if (releaseCount != 2 || allocator.slot(older).held || allocator.slot(newer).held) return 10;
+
+    std::puts("MIDI lifecycle tests: channel sustain isolation, CC64 release, CC123 with/without sustain, channel-scoped CC120, overlapping same-pitch notes PASS");
+    return 0;
+}
