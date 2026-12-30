@@ -621,6 +621,48 @@ int main()
         return 22;
     }
 
+    // Exercise the SDK's real MPCP state chunk on the actual plugin. Save
+    // all 37 parameters, switch to a factory program, then restore by stable ID.
+    DubstepSuite statePlugin;
+    float stateValues[kNumParams] = {
+        -12.0f, 3.0f, -1.0f, 73.0f, 2.0f, 1.0f, 42.0f, 1.0f, -2.0f, 61.0f,
+        4.2f, 37.0f, 2.0f, 4.0f, 1.0f, 5.0f, 6.1f, 44.0f, 3.0f, 2.0f,
+        1.0f, 7.0f, 68.0f, 3.5f, 23.0f, 420.0f, 51.0f, 780.0f, 2.0f,
+        1600.0f, 33.0f, 4.0f, 7200.0f, 62.0f, 7.0f, 81.0f, 3.0f
+    };
+    for (int i = 0; i < kNumParams; ++i)
+        statePlugin.set(i, stateValues[i]);
+    float stateLeft[64] = {};
+    float stateRight[64] = {};
+    float* stateOutputs[2] = {stateLeft, stateRight};
+    statePlugin.internalProcess(nullptr, stateOutputs, 64);
+    const std::vector<uint8_t> savedState = statePlugin.internalSaveState();
+    if (savedState.size() < 12 ||
+        savedState[0] != 'M' || savedState[1] != 'P' ||
+        savedState[2] != 'C' || savedState[3] != 'P')
+    {
+        std::fprintf(stderr, "SDK state save did not produce an MPCP chunk\\n");
+        return 37;
+    }
+    statePlugin.setProgram(3); // Brostep Bite must replace the saved custom values.
+    if (std::fabs(statePlugin.get(kFmAmount) - 75.0f) > 1.0e-5f)
+        return 38;
+    if (!statePlugin.internalLoadState(savedState.data(), savedState.size()))
+    {
+        std::fprintf(stderr, "SDK rejected the plugin's own saved MPCP chunk\\n");
+        return 39;
+    }
+    statePlugin.internalProcess(nullptr, stateOutputs, 64);
+    for (int i = 0; i < kNumParams; ++i)
+    {
+        if (std::fabs(statePlugin.get(i) - stateValues[i]) > 1.0e-4f)
+        {
+            std::fprintf(stderr, "MPCP state round-trip mismatch at parameter %d: %g != %g\\n",
+                         i, statePlugin.get(i), stateValues[i]);
+            return 40;
+        }
+    }
+
     std::puts("Plugin MIDI integration: C++ and C heap allocation guard, sample offsets, channel-scoped CC120, CC121 ADSR/pitch reset, velocity-zero Note On, CC123 ADSR release and channel-isolated pitch bend, duplicate-note sustain pairing, CC123-under-sustain, variable block sizes, block-end events, SDK adapter offset clamping and same-sample ordering PASS");
     return 0;
 }
