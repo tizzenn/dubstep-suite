@@ -63,6 +63,8 @@ Exit criteria: stable output across the complete parameter range, repeatable rat
 
 ## Stage 3 — filters and harmonics
 
+**Progress:** the prototype now has two per-voice SDK SVF stages in series, with independent A/B mode, cutoff and resonance controls; filter B can be bypassed. The parameter IDs, factory programs and MPC page mapping are covered by CI. This is a working foundation, not yet a full harmonic lab or a final filter design.
+
 - Retain the SDK SVF as the initial reference filter, then benchmark alternatives only where audible quality warrants it.
 - Add two filter stages with independent modes and series/parallel routing.
 - Add a custom nonlinear stage with oversampling and DC management.
