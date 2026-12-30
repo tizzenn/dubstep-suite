@@ -129,7 +129,9 @@ public:
         allocator_.reset();
         cachedBendRange_ = get(kBendRange);
         allocator_.setBendRange(cachedBendRange_);
-        cachedWave_ = -1;
+        cachedWaveA_ = cachedWaveB_ = cachedSubWave_ = -1;
+        cachedOctaveA_ = cachedOctaveB_ = cachedOctaveSub_ = 999;
+        previousPitchBendRange_ = -1.0f;
         cachedAttack_ = cachedDecay_ = cachedSustain_ = cachedRelease_ = -1.0f;
         cachedCutoff_ = cachedResonance_ = -1.0f;
         master_.snap(mpc::dsp::dbToGain(get(kMaster)));
