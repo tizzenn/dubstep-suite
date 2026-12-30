@@ -10,6 +10,7 @@ EXPECTED_PARAMS = [
     "osc_b_wave", "osc_b_oct", "osc_b_level",
     "sub_wave", "sub_oct", "sub_level",
     "lfo_rate", "lfo_depth", "lfo_shape", "lfo_target",
+    "lfo_sync", "lfo_division",
     "fm_amount", "fm_ratio",
     "attack", "decay", "sustain", "release",
     "filter_a_mode", "filter_a_cutoff", "filter_a_res",
@@ -49,6 +50,7 @@ expected_choices = {
     "sub_wave": ["Sine", "Triangle"],
     "lfo_shape": ["Sine", "Triangle", "Saw", "Square"],
     "lfo_target": ["Off", "Filter A", "Filter B", "A Morph", "B Morph"],
+    "lfo_division": ["1/1", "1/2", "1/4", "1/8", "1/16", "1/8T", "1/16T", "1/4D", "1/8D"],
     "filter_a_mode": ["LP", "BP", "HP", "Notch"],
     "filter_b_mode": ["Off", "LP", "BP", "HP", "Notch"],
 }
