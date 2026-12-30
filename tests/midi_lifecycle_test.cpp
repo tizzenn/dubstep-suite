@@ -102,6 +102,24 @@ int main()
     midi.controller(allocator, 7, 64, 0, release, kill);
     if (releaseCount != 2 || allocator.slot(older).held || allocator.slot(newer).held) return 11;
 
+    // CC121 resets sustain on its channel only and releases its deferred notes.
+    midi.reset();
+    allocator.reset();
+    releaseCount = killCount = 0;
+    const int resetA = midi.noteOn(allocator, 50, 100, 10);
+    const int resetB = midi.noteOn(allocator, 53, 100, 11);
+    midi.controller(allocator, 10, 64, 127, release, kill);
+    midi.controller(allocator, 11, 64, 127, release, kill);
+    midi.noteOff(allocator, 50, 10, release);
+    midi.noteOff(allocator, 53, 11, release);
+    midi.controller(allocator, 10, 121, 0, release, kill);
+    if (releaseCount != 1 || released[0] != resetA || midi.sustainDown(10) ||
+        !midi.sustainDown(11) || allocator.slot(resetA).held ||
+        !allocator.slot(resetB).held || !midi.deferred(resetB)) return 17;
+    midi.controller(allocator, 11, 121, 0, release, kill);
+    if (releaseCount != 2 || released[1] != resetB || midi.sustainDown(11) ||
+        allocator.slot(resetB).held) return 18;
+
     // Reset must clear both channel pedal state and any deferred key-up.
     midi.reset();
     allocator.reset();
