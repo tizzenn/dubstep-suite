@@ -95,7 +95,11 @@ public:
             v.velocity = 0.0f;
         }
         allocator_.reset();
-        allocator_.setBendRange(get(kBendRange));
+        cachedBendRange_ = get(kBendRange);
+        allocator_.setBendRange(cachedBendRange_);
+        cachedWave_ = -1;
+        cachedAttack_ = cachedDecay_ = cachedSustain_ = cachedRelease_ = -1.0f;
+        cachedCutoff_ = cachedResonance_ = -1.0f;
         master_.snap(mpc::dsp::dbToGain(get(kMaster)));
     }
 
@@ -113,21 +117,43 @@ public:
         const int filterMode = getInt(kFilterMode);
         const float bendRange = get(kBendRange);
 
-        allocator_.setBendRange(bendRange);
-        // Bend range is automatable. Recalculate active voices here as well
-        // as on pitch-bend events, so changing the range affects held notes.
-        for (int i = 0; i < kNumVoices; ++i)
+        // Recompute expensive coefficients only when their parameters change.
+        // This keeps tan()/exp() out of the steady-state audio callback blocks.
+        if (bendRange != cachedBendRange_)
         {
-            if (allocator_.isActive(i))
-                voices_[i].osc.setFrequency(
-                    allocator_.noteToHz(static_cast<float>(allocator_.slot(i).note)));
+            allocator_.setBendRange(bendRange);
+            cachedBendRange_ = bendRange;
+            // Bend range is automatable: update already-held voices as well.
+            for (int i = 0; i < kNumVoices; ++i)
+                if (allocator_.isActive(i))
+                    voices_[i].osc.setFrequency(
+                        allocator_.noteToHz(static_cast<float>(allocator_.slot(i).note)));
         }
 
-        for (Voice& v : voices_)
+        if (wave != cachedWave_)
         {
-            v.osc.setWave(wave);
-            v.amp.set(attack, decay, sustain, release);
-            v.filter.set(cutoff, resonance);
+            for (Voice& v : voices_)
+                v.osc.setWave(wave);
+            cachedWave_ = wave;
+        }
+
+        if (attack != cachedAttack_ || decay != cachedDecay_ ||
+            sustain != cachedSustain_ || release != cachedRelease_)
+        {
+            for (Voice& v : voices_)
+                v.amp.set(attack, decay, sustain, release);
+            cachedAttack_ = attack;
+            cachedDecay_ = decay;
+            cachedSustain_ = sustain;
+            cachedRelease_ = release;
+        }
+
+        if (cutoff != cachedCutoff_ || resonance != cachedResonance_)
+        {
+            for (Voice& v : voices_)
+                v.filter.set(cutoff, resonance);
+            cachedCutoff_ = cutoff;
+            cachedResonance_ = resonance;
         }
         master_.setTarget(mpc::dsp::dbToGain(get(kMaster)));
 
@@ -228,6 +254,11 @@ private:
     }
 
     double sampleRate_ = 44100.0;
+    int cachedWave_ = -1;
+    float cachedAttack_ = -1.0f, cachedDecay_ = -1.0f;
+    float cachedSustain_ = -1.0f, cachedRelease_ = -1.0f;
+    float cachedCutoff_ = -1.0f, cachedResonance_ = -1.0f;
+    float cachedBendRange_ = -1.0f;
     Voice voices_[kNumVoices];
     mpc::dsp::VoiceAllocator<kNumVoices> allocator_;
     mpc::dsp::Smoother master_;
