@@ -30,7 +30,12 @@ int main()
     }
     const double mean = sum / 44100.0;
     const double rms = std::sqrt(sumSq / 44100.0);
-    if (fallingCrossings != 1 || std::fabs(mean) > 1.0e-3 || rms < 0.65 || peak < 0.98f) return 2;
+    if (fallingCrossings != 1 || std::fabs(mean) > 1.0e-3 || rms < 0.65 || peak < 0.98f)
+    {
+        std::fprintf(stderr, "LFO sine check: crossings=%d mean=%.6f rms=%.6f peak=%.6f\\n",
+                     fallingCrossings, mean, rms, peak);
+        return 2;
+    }
 
     lfo.setRate(2.0f);
     lfo.resetPhase();
