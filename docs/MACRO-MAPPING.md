@@ -1,12 +1,12 @@
 # Performance macro mapping contract
 
-Status: design contract for the next implementation milestone. These mappings are not yet implemented; no macro parameters are exposed in the current plugin.
+Status: initial integration in progress. Eight macro parameters and a dedicated PLAY page have been added; DSP regression and MPC package validation are pending.
 
 ## Compatibility and defaults
 
 - The current plugin has 37 real parameters with stable IDs and a tested SDK MPCP round-trip. Preserve their order and IDs.
 - Append the eight macro parameters after the existing parameters, in this order: `macro_weight`, `macro_bite`, `macro_motion`, `macro_growl`, `macro_space`, `macro_grit`, `macro_sub`, `macro_shape`.
-- All macros use a 0–100% range and default to 0%. Zero is a neutral offset: existing factory programs and user patches must sound unchanged when macros are at zero.
+- All macros use a 0–100% range. Weight, Bite, Motion, Growl, Space, Grit and Sub default to 0%; Shape defaults to 50% and is bipolar around that midpoint. Those defaults are neutral: existing factory programs and user patches must sound unchanged.
 - Macro processing is additive/bounded over the existing core parameters. Core parameters remain directly editable and automatable.
 - Smooth every macro contribution. Do not allocate, lock, log, rebuild tables or perform I/O in the audio callback.
 - Update all factory program vectors with eight trailing zero values when the parameters are introduced. Extend the MPCP state round-trip test to cover all 45 parameters, including non-default macro values.
