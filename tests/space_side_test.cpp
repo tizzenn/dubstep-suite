@@ -12,10 +12,11 @@ int main()
     side.prepare(sampleRate);
 
     double midError = 0.0;
-    double highSidePower = 0.0;
-    double lowSidePower = 0.0;
-    double highInputPower = 0.0;
-    double lowInputPower = 0.0;
+    double highSideSin = 0.0, highSideCos = 0.0;
+    double lowSideSin = 0.0, lowSideCos = 0.0;
+    double highInputSin = 0.0, highInputCos = 0.0;
+    double lowInputSin = 0.0, lowInputCos = 0.0;
+    int measuredSamples = 0;
     float peak = 0.0f;
     for (int i = 0; i < samples; ++i)
     {
@@ -31,23 +32,27 @@ int main()
         if (time > 0.1)
         {
             midError += static_cast<double>(mid - input) * (mid - input);
-            const float hp = sideSignal;
-            // Correlate the side signal against each source tone using
-            // quadrature projections; this isolates low-frequency leakage.
-            const float highSin = std::sin(6.28318530718f * 1000.0f * t);
-            const float highCos = std::cos(6.28318530718f * 1000.0f * t);
-            const float lowSin = std::sin(6.28318530718f * 40.0f * t);
-            const float lowCos = std::cos(6.28318530718f * 40.0f * t);
-            (void)highCos; (void)lowCos;
-            highSidePower += static_cast<double>(hp * highSin) * (hp * highSin);
-            lowSidePower += static_cast<double>(hp * lowSin) * (hp * lowSin);
-            highInputPower += static_cast<double>(high * highSin) * (high * highSin);
-            lowInputPower += static_cast<double>(low * lowSin) * (low * lowSin);
+            const double highPhase = 6.28318530718 * 1000.0 * time;
+            const double lowPhase = 6.28318530718 * 40.0 * time;
+            highSideSin += sideSignal * std::sin(highPhase);
+            highSideCos += sideSignal * std::cos(highPhase);
+            lowSideSin += sideSignal * std::sin(lowPhase);
+            lowSideCos += sideSignal * std::cos(lowPhase);
+            highInputSin += high * std::sin(highPhase);
+            highInputCos += high * std::cos(highPhase);
+            lowInputSin += low * std::sin(lowPhase);
+            lowInputCos += low * std::cos(lowPhase);
+            ++measuredSamples;
         }
         peak = std::max(peak, std::max(std::fabs(left), std::fabs(right)));
     }
-    const double highRatio = std::sqrt(highSidePower / std::max(1.0e-20, highInputPower));
-    const double lowRatio = std::sqrt(lowSidePower / std::max(1.0e-20, lowInputPower));
+    const double scale = 2.0 / std::max(1, measuredSamples);
+    const double highSideAmplitude = scale * std::sqrt(highSideSin * highSideSin + highSideCos * highSideCos);
+    const double lowSideAmplitude = scale * std::sqrt(lowSideSin * lowSideSin + lowSideCos * lowSideCos);
+    const double highInputAmplitude = scale * std::sqrt(highInputSin * highInputSin + highInputCos * highInputCos);
+    const double lowInputAmplitude = scale * std::sqrt(lowInputSin * lowInputSin + lowInputCos * lowInputCos);
+    const double highRatio = highSideAmplitude / std::max(1.0e-12, highInputAmplitude);
+    const double lowRatio = lowSideAmplitude / std::max(1.0e-12, lowInputAmplitude);
     if (std::sqrt(midError / samples) > 1.0e-6)
     {
         std::fprintf(stderr, "Space side did not cancel in mono fold-down\n");
