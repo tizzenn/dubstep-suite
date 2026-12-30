@@ -55,7 +55,7 @@ UK / Deep Dubstep, Classic Dubstep, Brostep / Heavy Dubstep, Riddim, Melodic Dub
 - First style profiles: Deep, Brostep, Riddim and Melodic.
 - First guided lessons and laboratory experiments.
 
-The MVP is a target, not a claim that these features already exist.
+The MVP is a target, not a claim that these features already exist. The initial parameter order and UI page plan are recorded in [MVP-PARAMETERS.md](docs/MVP-PARAMETERS.md).
 
 ## Engineering principles
 
