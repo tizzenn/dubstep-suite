@@ -78,6 +78,11 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Werror -Impc-plugin-builder-sdk/framework tests/midi_lifecycle_test.cpp -o /tmp/dubstep-midi-lifecycle-test
           /tmp/dubstep-midi-lifecycle-test
 
+      - name: Test real plugin MIDI dispatch and ADSR integration
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror -DDUBSTEP_SUITE_NO_ENTRY -Impc-plugin-builder-sdk/framework "tests/plugin_midi_integration_test.cpp" -o /tmp/dubstep-plugin-midi-integration-test
+          /tmp/dubstep-plugin-midi-integration-test
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
