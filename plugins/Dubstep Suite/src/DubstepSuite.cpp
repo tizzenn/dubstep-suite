@@ -235,11 +235,11 @@ public:
             cachedBendRange_ = bendRange;
         }
 
-        const float cyclesPerQuarter = lfoCyclesPerQuarter(lfoDivision);
+        const float cyclesPerQuarter = dubstep::LFO::cyclesPerQuarterForDivision(lfoDivision);
         float effectiveLfoRate = lfoRate;
         if (lfoSync && ctx.transport.valid && ctx.transport.tempoValid && ctx.transport.bpm > 0.0)
         {
-            effectiveLfoRate = static_cast<float>((ctx.transport.bpm / 60.0) * cyclesPerQuarter);
+            effectiveLfoRate = dubstep::LFO::tempoSyncedRate(static_cast<float>(ctx.transport.bpm), lfoDivision);
             if (ctx.transport.ppqValid && ctx.transport.playing)
                 lfo_.syncPhase(ctx.transport.ppqPos, cyclesPerQuarter);
         }
@@ -364,13 +364,6 @@ private:
             case 3: return static_cast<float>(dubstep::WavetableBank::Square);
             default: return static_cast<float>(dubstep::WavetableBank::Saw);
         }
-    }
-
-    static float lfoCyclesPerQuarter(int division)
-    {
-        static const float cycles[] = {0.25f, 0.5f, 1.0f, 2.0f, 4.0f, 3.0f, 6.0f, 2.0f / 3.0f, 4.0f / 3.0f};
-        const int index = std::max(0, std::min(8, division));
-        return cycles[index];
     }
 
     static float subWaveToTable(int choice)
