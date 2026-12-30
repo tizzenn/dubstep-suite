@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   mpc-live-ii:
-    name: Native simulator and ARM32 validation
+    name: Native simulator and MPC ARM validation
     runs-on: ubuntu-latest
     steps:
       - name: Check out Dubstep Suite
@@ -32,9 +32,11 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Build native plugin
+      # SDK 1.2's manifest validator requires both file32 and file64.
+      # Build both ARM variants; ARM32 remains the MPC Live II acceptance target.
+      - name: Build native, ARM32 and ARM64 plugin package
         working-directory: mpc-plugin-builder-sdk
-        run: python tools/build.py "../plugins/Dubstep Suite" --target native
+        run: python tools/build.py "../plugins/Dubstep Suite"
 
       - name: Run host simulator
         working-directory: mpc-plugin-builder-sdk
@@ -44,10 +46,6 @@ jobs:
           test -n "$native_plugin"
           .sdk-tools/host_sim "$native_plugin" test --wav "../plugins/Dubstep Suite/build/test.wav"
 
-      - name: Build MPC Live II ARM32 plugin
-        working-directory: mpc-plugin-builder-sdk
-        run: python tools/build.py "../plugins/Dubstep Suite" --target arm32
-
-      - name: Validate plugin package
+      - name: Validate complete plugin package
         working-directory: mpc-plugin-builder-sdk
         run: python tools/validate.py "../plugins/Dubstep Suite"
