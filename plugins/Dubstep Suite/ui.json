@@ -251,7 +251,7 @@
           "widget": "knob"
         },
         {
-          "param": "Drive Character",
+          "param": "Drive Char",
           "widget": "switch"
         },
         "empty",
