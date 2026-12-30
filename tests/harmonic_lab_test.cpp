@@ -85,44 +85,64 @@ int main()
         if (!std::isfinite(y) || std::fabs(y) > 1.1f) return 15;
     }
 
-    // Compare folded upper harmonics against a point-sampled tanh reference.
-    // 5.625 kHz is exactly bin 960 at 48 kHz / 8192 samples; selected bins
-    // contain aliased 5th, 7th, 9th and 11th harmonics, not the first/third.
+    // Compare folded upper harmonics for every character against the same
+    // point-sampled transfer curve. This isolates the benefit of ADAA from
+    // differences in waveshaper shape or output calibration.
     constexpr int n = 8192;
     constexpr float toneHz = 5625.0f;
     const float pole = std::exp(-6.2831853071795864769f * 10.0f / sr);
-    std::vector<float> raw(n), clean(n), naive(n), antialiased(n), window(n);
-    float previousDcIn = 0.0f, previousDcOut = 0.0f;
-    shaper.prepare(sr);
-    for (int i = 0; i < n; ++i)
-    {
-        raw[i] = 0.8f * std::sin(6.2831853071795864769f * toneHz * i / sr);
-        clean[i] = raw[i] - previousDcIn + pole * previousDcOut;
-        previousDcIn = raw[i];
-        previousDcOut = clean[i];
-        naive[i] = std::tanh(12.0f * clean[i]) / std::tanh(12.0f) * 0.85f;
-        antialiased[i] = shaper.process(raw[i], 1.0f);
-        window[i] = 0.5f - 0.5f * std::cos(6.2831853071795864769f * i / (n - 1));
-    }
-
     const int aliasBins[] = {3392, 1472, 448, 2368};
-    double naiveAliasPower = 0.0, adaaAliasPower = 0.0;
-    for (int bin : aliasBins)
+    for (int mode = 0; mode < 4; ++mode)
     {
-        double naiveReal = 0.0, naiveImag = 0.0;
-        double adaaReal = 0.0, adaaImag = 0.0;
+        std::vector<float> raw(n), naive(n), antialiased(n), window(n);
+        float previousDcIn = 0.0f, previousDcOut = 0.0f;
+        shaper.prepare(sr);
+        const float gain = 12.0f;
+        const auto curve = [mode](float x) {
+            switch (mode)
+            {
+                case 1:
+                    return std::tanh(x + 0.35f) - std::tanh(0.35f);
+                case 2:
+                    return (2.0f / 3.14159265358979323846f) * std::atan(2.0f * x);
+                case 3:
+                    return std::max(-1.0f, std::min(1.0f, x));
+                default:
+                    return std::tanh(x);
+            }
+        };
+        const float normaliser = std::fmax(std::fabs(curve(gain)), std::fabs(curve(-gain)));
         for (int i = 0; i < n; ++i)
         {
-            const double angle = 6.2831853071795864769 * bin * i / n;
-            naiveReal += naive[i] * window[i] * std::cos(angle);
-            naiveImag -= naive[i] * window[i] * std::sin(angle);
-            adaaReal += antialiased[i] * window[i] * std::cos(angle);
-            adaaImag -= antialiased[i] * window[i] * std::sin(angle);
+            raw[i] = 0.8f * std::sin(6.2831853071795864769f * toneHz * i / sr);
+            const float clean = raw[i] - previousDcIn + pole * previousDcOut;
+            previousDcIn = raw[i];
+            previousDcOut = clean;
+            naive[i] = curve(gain * clean) / std::fmax(1.0e-4f, normaliser) * 0.85f;
+            antialiased[i] = shaper.process(raw[i], 1.0f, mode);
+            window[i] = 0.5f - 0.5f * std::cos(6.2831853071795864769f * i / (n - 1));
         }
-        naiveAliasPower += naiveReal * naiveReal + naiveImag * naiveImag;
-        adaaAliasPower += adaaReal * adaaReal + adaaImag * adaaImag;
+
+        double naiveAliasPower = 0.0, adaaAliasPower = 0.0;
+        for (int bin : aliasBins)
+        {
+            double naiveReal = 0.0, naiveImag = 0.0;
+            double adaaReal = 0.0, adaaImag = 0.0;
+            for (int i = 0; i < n; ++i)
+            {
+                const double angle = 6.2831853071795864769 * bin * i / n;
+                naiveReal += naive[i] * window[i] * std::cos(angle);
+                naiveImag -= naive[i] * window[i] * std::sin(angle);
+                adaaReal += antialiased[i] * window[i] * std::cos(angle);
+                adaaImag -= antialiased[i] * window[i] * std::sin(angle);
+            }
+            naiveAliasPower += naiveReal * naiveReal + naiveImag * naiveImag;
+            adaaAliasPower += adaaReal * adaaReal + adaaImag * adaaImag;
+        }
+        const double maxRatio = mode == 0 ? 0.5 : 0.85;
+        if (!(adaaAliasPower < naiveAliasPower * maxRatio))
+            return 20 + mode;
     }
-    if (!(adaaAliasPower < naiveAliasPower * 0.5)) return 8;
 
     std::puts("Harmonic Lab tests: exact bypass, four ADAA curves, bounded peaks, DC blocking and alias reduction PASS");
     return 0;
