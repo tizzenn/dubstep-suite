@@ -84,12 +84,15 @@ public:
     {
         const float safeFrequency = std::max(1.0f, std::fabs(frequency));
         const float allowed = std::max(1.0f, 0.45f * sampleRate / safeFrequency);
+        // Use floor() and fade from this mip to the next more-filtered mip
+        // as the allowed harmonic budget falls from H to H/2. This keeps
+        // adjacent mip transitions continuous at every power-of-two boundary.
         const float raw = std::log2(512.0f / allowed);
-        base = std::max(0, std::min(kMipLevels - 1, static_cast<int>(std::ceil(raw))));
+        base = std::max(0, std::min(kMipLevels - 1, static_cast<int>(std::floor(raw))));
         const float harmonics = static_cast<float>(512 >> base);
         blend = (base >= kMipLevels - 1)
             ? 0.0f
-            : std::max(0.0f, std::min(1.0f, (2.0f * harmonics - allowed) / harmonics));
+            : std::max(0.0f, std::min(1.0f, 2.0f * (harmonics - allowed) / harmonics));
     }
 
     float sample(int table, int mip, float phase01) const
