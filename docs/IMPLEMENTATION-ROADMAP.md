@@ -11,7 +11,7 @@ The current plugin contains:
 - Four waveform families and ten mip levels per table; shared bank built in `prepare()`.
 - Per-voice ADSR and two independently configurable SDK SVF stages (filter B bypass).
 - One global wavetable LFO with four shapes and Filter A / Filter B / A Morph / B Morph destinations.
-- Smoothed source levels, master gain and table morph; polyphony-normalised output with a soft safety stage.
+- Smoothed source levels, master gain, table morph and polyphony gain; constant-power voice-count compensation with a 10 ms transition and a soft safety stage.
 - Sample-offset MIDI note events, sustain, all-notes-off and pitch bend.
 - Seven factory programs and 29 working parameters across PLAY/OSC/MOTION/FILTER/AMP pages.
 - CI checks for wavetable/LFO/phase-mod DSP, parameter/program/UI mapping, MPE disabled, audio WAV sanity, isolated A/B/sub, filter B, LFO destinations, FM on/off comparison, host simulator and package validation. Tempo-sync validation is being added for the current branch revision.
@@ -37,7 +37,7 @@ Exit criteria: deterministic tests for MIDI/voice lifecycle and state, no saniti
 
 **Progress:** the first fixed-memory wavetable bank/oscillator in `dsp/WavetableOsc.h` is now connected to the prototype's active audio path. The current plugin uses four MIDI voices, a shared table bank built in `prepare()`, two independent wavetable oscillators plus a dedicated sine/triangle sub oscillator per voice, four waveform families, ten band-limited mip levels, 5 ms table-position smoothing, an ADSR, two SDK SVF stages with independent modes/cutoff/resonance (filter B bypass), smoothed source levels and a polyphony-normalised output safety stage. The CI host renders now exercise A, B and sub independently and verify the resulting WAV files are audible, unclipped and DC-safe. CI runs the standalone DSP test before building native/ARM32/ARM64 packages and running the host simulator. The first oscillator integration passed run 31. The saw-polarity correction passed runs 33–34, the lookup-cost optimisation passed run 35, and the expanded DC/phase-continuity gates passed run 39. The dual-oscillator/sub build, isolated A/B/sub audio renders and package validation passed run 51 (commit `3327b1a8beb3d05519c50810fbdd43a184b3c6f2`). Four-note polyphony and SDK description/parameter contract checks are now included in the newest workflow revision.
 
-Remaining work: broaden spectral and transition tests, measure table-build cost and memory on physical ARM32, review level normalisation and modulation limits, qualify FM with frequency/ratio/index sweeps, and add measured alias-energy limits. The current FM route is an initial implementation, not an alias-free or production-qualified engine.
+Remaining work: broaden spectral and transition tests, measure table-build cost and memory on physical ARM32, qualify source-level headroom and the polyphony compensation by multivoice renders, review modulation limits, qualify FM with frequency/ratio/index sweeps, and add measured alias-energy limits. The current FM route is an initial implementation, not an alias-free or production-qualified engine.
 
 Implement the first custom Dubstep Suite DSP module outside the SDK adapter:
 - Fixed-size, read-only wavetable bank with multiple band-limited mip levels per waveform/table.
