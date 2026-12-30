@@ -35,6 +35,26 @@ int main()
         previousMip = mip;
     }
 
+    // Every generated table/mip must be DC-balanced.
+    for (int table = 0; table < dubstep::WavetableBank::kTableCount; ++table)
+        for (int mip = 0; mip < dubstep::WavetableBank::kMipLevels; ++mip)
+        {
+            double mean = 0.0;
+            for (int i = 0; i < dubstep::WavetableBank::kTableSize; ++i)
+                mean += bank.sample(table, mip,
+                    static_cast<float>(i) / dubstep::WavetableBank::kTableSize);
+            if (std::fabs(mean / dubstep::WavetableBank::kTableSize) > 1.0e-5) return 13;
+        }
+
+    // Changing pitch must preserve the phase accumulator.
+    dubstep::WavetableOsc phaseOsc;
+    phaseOsc.attach(&bank, 44100.0f);
+    phaseOsc.setFrequency(220.0f);
+    for (int i = 0; i < 137; ++i) phaseOsc.process();
+    const float phaseBeforePitchChange = phaseOsc.phase();
+    phaseOsc.setFrequency(880.0f);
+    if (std::fabs(phaseOsc.phase() - phaseBeforePitchChange) > 1.0e-7f) return 14;
+
     // Mip crossfades must remain continuous around every octave boundary.
     // Probe the same phase just below and above each harmonic-budget threshold.
     dubstep::WavetableOsc transitionOsc;
@@ -108,6 +128,6 @@ int main()
     for (int i = 0; i < 4000; ++i) afterScan = osc.process();
     if (std::fabs(afterScan - beforeScan) < 0.1f) return 10;
 
-    std::puts("Wavetable tests: bounds, mip selection, pitch, RMS, phase modulation, alias suppression and smooth scans PASS");
+    std::puts("Wavetable tests: bounds, DC, mip selection/continuity, pitch, phase continuity, RMS, phase modulation, alias suppression and smooth scans PASS");
     return 0;
 }
