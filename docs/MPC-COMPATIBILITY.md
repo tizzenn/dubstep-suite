@@ -51,6 +51,12 @@ The validation path is:
 
 The first recorded CI run on commit `e129b21c34be613194b87175fbd37a93d9775b61` passed the native build and host simulator (19 checks), and compiled ARM32 successfully. Package validation then failed because `file64` had been removed from the manifest. The CI correction is to restore the ARM64 manifest entry and use the SDK's default all-target build. A new CI run must confirm that correction; it is not yet considered passed.
 
+## MIDI behaviour and current limits
+
+The adapter pairs note-on/note-off by MIDI channel, maintains sustain-pedal state independently for all 16 channels, and handles CC120 (All Sound Off) and CC123 (All Notes Off) on the addressed channel. CC120 clears matching voices immediately; CC123 follows note-release behaviour and respects that channel's sustain pedal. These are adapter-level behaviours because SDK 1.2's allocator exposes a single global sustain state and global pitch bend.
+
+Pitch bend is currently global across the four voices, not channel-isolated. Do not treat the current prototype as a multitimbral or MPE instrument. Per-channel pitch bend and expression remain future work.
+
 ## UI implications
 
 The MPC does not open a conventional custom plugin editor. The screen UI is generated from SDK-supported JSON skin data. The SDK's simple `ui.json` generator creates `Plugin Skins/TUI.json` and `Q-Links.json`.
