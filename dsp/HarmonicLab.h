@@ -31,15 +31,20 @@ public:
     // progressively denser harmonics with a matched full-scale output trim.
     float process(float input, float drive) 
     {
-        const float cleanInput = dcBlock(input);
         const float amount = std::max(0.0f, std::min(1.0f, drive));
         if (amount <= 1.0e-5f)
         {
-            previousInput_ = cleanInput;
+            // A disabled insert is a true wire: do not filter the oscillator
+            // signal or alter sub fundamentals. Clear nonlinear/DC history so
+            // re-enabling the stage cannot reuse stale samples.
+            previousInput_ = 0.0f;
+            previousDcInput_ = 0.0f;
+            previousDcOutput_ = 0.0f;
             primed_ = false;
-            return cleanInput;
+            return input;
         }
 
+        const float cleanInput = dcBlock(input);
         const float gain = 1.0f + amount * 11.0f;
         const float x = std::max(-8.0f, std::min(8.0f, cleanInput)) * gain;
         float shaped = std::tanh(x);
