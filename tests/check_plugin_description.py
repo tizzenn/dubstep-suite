@@ -17,11 +17,13 @@ EXPECTED_PROGRAMS = [
     "Riddim Core", "Melodic Lead", "Soft Pad",
 ]
 
-if len(sys.argv) != 2:
-    raise SystemExit("usage: check_plugin_description.py <description.json>")
+if len(sys.argv) != 3:
+    raise SystemExit("usage: check_plugin_description.py <description.json> <ui.json>")
 
 with open(sys.argv[1], "r", encoding="utf-8") as handle:
     data = json.load(handle)
+with open(sys.argv[2], "r", encoding="utf-8") as handle:
+    ui = json.load(handle)
 
 params = data.get("params")
 programs = data.get("programs")
@@ -30,6 +32,7 @@ if not isinstance(params, list) or not isinstance(programs, list):
     raise SystemExit("FAIL: SDK description is missing params/programs arrays")
 
 actual_ids = [item.get("id") for item in params]
+actual_names = [item.get("name") for item in params]
 if actual_ids != EXPECTED_PARAMS:
     raise SystemExit(f"FAIL: parameter ID/order mismatch: {actual_ids!r}")
 if vst.get("numParams") != len(EXPECTED_PARAMS):
@@ -52,7 +55,20 @@ for program in programs:
 if data.get("mpe") is not False:
     raise SystemExit("FAIL: MPE must remain disabled in the MVP")
 
+ui_names = [
+    control.get("param")
+    for page in ui.get("pages", [])
+    for control in page.get("controls", [])
+]
+if len(ui_names) != len(set(ui_names)):
+    raise SystemExit("FAIL: a UI parameter is mapped more than once")
+if set(ui_names) != set(actual_names):
+    missing = sorted(set(actual_names) - set(ui_names))
+    unknown = sorted(set(ui_names) - set(actual_names))
+    raise SystemExit(f"FAIL: UI mapping mismatch; missing={missing}, unknown={unknown}")
+
 print(
     f"PASS: SDK reports {len(params)} ordered parameters, "
-    f"{len(programs)} complete factory programs, and MPE disabled"
+    f"{len(programs)} complete factory programs, all {len(ui_names)} UI mappings, "
+    "and MPE disabled"
 )
