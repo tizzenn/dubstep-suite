@@ -20,18 +20,16 @@ EXPECTED_PARAMS = [
     "macro_weight", "macro_bite", "macro_motion", "macro_growl",
     "macro_space", "macro_grit", "macro_sub", "macro_shape",
 ]
-EXPECTED_PROGRAMS = [
-    "Init", "Deep Sub", "Classic Saw", "Brostep Bite",
-    "Riddim Core", "Melodic Lead", "Soft Pad",
-]
 
-if len(sys.argv) != 3:
-    raise SystemExit("usage: check_plugin_description.py <description.json> <ui.json>")
+if len(sys.argv) != 4:
+    raise SystemExit("usage: check_plugin_description.py <description.json> <ui.json> <presets.json>")
 
 with open(sys.argv[1], "r", encoding="utf-8") as handle:
     data = json.load(handle)
 with open(sys.argv[2], "r", encoding="utf-8") as handle:
     ui = json.load(handle)
+with open(sys.argv[3], "r", encoding="utf-8") as handle:
+    preset_manifest = json.load(handle)
 
 params = data.get("params")
 programs = data.get("programs")
@@ -84,19 +82,21 @@ if by_id["drive"].get("min") != 0 or by_id["drive"].get("max") != 100:
 if abs(by_id["fm_ratio"].get("min", 0) - 0.25) > 1e-6 or abs(by_id["fm_ratio"].get("max", 0) - 8.0) > 1e-6:
     raise SystemExit("FAIL: FM Ratio range must be 0.25–8.0x")
 
-actual_programs = [item.get("name") for item in programs]
-if actual_programs != EXPECTED_PROGRAMS:
-    raise SystemExit(f"FAIL: factory program list mismatch: {actual_programs!r}")
-if vst.get("numPrograms") != len(EXPECTED_PROGRAMS):
-    raise SystemExit(f"FAIL: host sees {vst.get('numPrograms')} programs, expected {len(EXPECTED_PROGRAMS)}")
+if programs or vst.get("numPrograms") != 0:
+    raise SystemExit("FAIL: built-in programs must be absent when MPC .xpl presets are used")
 
-for program in programs:
-    values = program.get("values")
-    if not isinstance(values, list) or len(values) != len(EXPECTED_PARAMS):
-        raise SystemExit(
-            f"FAIL: program {program.get('name')!r} has "
-            f"{len(values) if isinstance(values, list) else 'no'} values"
-        )
+manifest_presets = preset_manifest.get("presets")
+if not isinstance(manifest_presets, list) or len(manifest_presets) != 30:
+    raise SystemExit(f"FAIL: expected exactly 30 MPC factory presets, got {len(manifest_presets) if isinstance(manifest_presets, list) else 'no manifest'}")
+manifest_names = [p.get("name") for p in manifest_presets]
+if len(set(manifest_names)) != 30:
+    raise SystemExit("FAIL: factory preset names must be unique")
+if [p.get("number") for p in manifest_presets] != list(range(30)):
+    raise SystemExit("FAIL: factory preset numbering must be consecutive from 0 to 29")
+if any(not p.get("folder") or p.get("group") != "Factory" for p in manifest_presets):
+    raise SystemExit("FAIL: every factory preset must have Factory group and a sound-family folder")
+if manifest_presets[0].get("name") != "Init" or len(manifest_presets[0].get("values", {})) != len(EXPECTED_PARAMS):
+    raise SystemExit("FAIL: first factory preset must retain the complete original Init patch")
 
 if data.get("mpe") is not False:
     raise SystemExit("FAIL: MPE must remain disabled in the MVP")
@@ -205,6 +205,6 @@ if any(
 
 print(
     f"PASS: SDK reports {len(params)} ordered parameters, "
-    f"{len(programs)} complete factory programs, all {len(ui_names)} UI mappings, "
+    f"{len(manifest_presets)} MPC-native factory presets, all {len(ui_names)} UI mappings, "
     "and MPE disabled"
 )
