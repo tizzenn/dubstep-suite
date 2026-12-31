@@ -1,5 +1,14 @@
 # DSP implementation roadmap
 
+## Current milestone update — 2026-12-31 (two-formant Vowel Filter prototype)
+
+- Added `dsp/Formant.h` with approximate two-formant targets for A/E/I/O/U and logarithmic cyclic morph to the next vowel. This is a simplified synthetic formant colour, not a physical vocal model or a true talkbox.
+- Integrated two parallel fixed-state SDK SVFs per voice on the upper layer after Harmonic Lab and before Wah/sub summing. Formant Off/On, Vowel, Morph (0–100 cyclic to next vowel) and Fmnt Mix (0–100 wet/dry) occupy the spare third OSC Q-Link column. Morph/mix smoothers are 10/5 ms; coefficients update at the existing 16-sample cadence. The sub bypasses Formant and all Wah modes.
+- Appended four IDs after the existing 49, total 53: `formant_mode`, `formant_vowel`, `formant_morph`, `formant_mix`. Updated all seven complete base presets with Off/A/0/70 defaults; derived presets inherit. Updated exact parameter/UI checker, Teacher validator and MPCP state round-trip fixture to 53 IDs/values.
+- Added unit tests for A/E/I/O/U targets, logarithmic midpoint, cyclic boundary equivalence, clamping and NaN. CI render step checks Off vs A, A vs E, dry vs wet, and sub-only Off/On equality.
+- CI #427 (run ID `52880599547`, commit `77dd060054d062ed64c4216fe7878fa181e16373`) had passed the new Formant unit test and 53-parameter real plugin MIDI/state integration; native/ARM32/ARM64 package build was still in progress at last poll, with 19/42 steps complete and no failures. Do not mark the Formant feature green until build, Teacher/preset/UI validators, all renders, sub bypass, UI preview and package validation complete.
+- Next: inspect build/render output and desktop CPU; fix any concrete failures. Do not claim MPC performance from desktop measurements. No merge to main, release, or MPC installation/test.
+
 ## Current milestone update — 2026-12-31 (LFO Wah prototype)
 
 - Extended `wah_mode` to Off / Manual / Auto / LFO. LFO mode reuses the existing LFO 1 output, so its waveform, rate, depth, tempo sync, division and transport handling control the Wah sweep without adding parameter IDs or another DSP oscillator. LFO depth scales a bipolar sweep around the 50% pedal centre. Set LFO Target Off for Wah-only movement; another target can be driven simultaneously by the same LFO.
