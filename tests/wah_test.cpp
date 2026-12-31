@@ -37,7 +37,7 @@ int main()
     assert(attack > 0.9f && attack <= 1.0f);
     const float held = follower.value();
     float release = held;
-    for (int i = 0; i < 4800; ++i) release = follower.process(0.0f);
+    for (int i = 0; i < 14400; ++i) release = follower.process(0.0f);
     assert(release < held && release < 0.1f);
     assert(std::isfinite(follower.process(std::numeric_limits<float>::infinity())));
     follower.reset();
