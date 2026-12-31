@@ -16,7 +16,7 @@ Teacher and Lab are two complementary learning/work modes over the existing synt
 
 The six existing MPC pages remain the authoritative direct-control surface: MIX, OSC, FILTER, ENV, MOTION, PLAY. Teacher/Lab must be introduced only through UI primitives supported by the pinned SDK and host. If the SDK cannot provide a reliable secondary view/overlay without consuming a function-key page or breaking Q-Link mapping, ship the learning engine as host-side documentation/state first and defer its on-device UI rather than faking navigation.
 
-## 2. Current parameter inventory (45 stable parameters)
+## 2. Original parameter inventory (45 stable parameters)
 
 All lessons and Lab operations are restricted to these existing controls:
 
@@ -78,7 +78,7 @@ No lesson may claim the sound is correct based only on numeric thresholds when t
 
 ### Lesson authoring rules
 
-- Every named control must exist in the 45-parameter inventory.
+- Every named control must exist in the live 53-parameter inventory; the original 45 IDs remain stable.
 - Explain the actual mapping. For example, Weight changes oscillator-layer gain and Filter A cutoff; Bite affects FM and Filter A cutoff; Motion changes both LFO depths; Growl changes both filter resonances; Space adds a stereo side path with low-frequency rejection and mono fold-down cancellation; Grit controls Harmonic Lab drive; Sub changes clean sub level; Shape changes A/B balance.
 - Do not claim that the current engine has formant filters, sample playback, wavetable import, multiband distortion, oversampling controls, sequencers, or per-step automation.
 - Do not ask the learner to change a parameter that is not available on the current plugin.
@@ -90,8 +90,8 @@ No lesson may claim the sound is correct based only on numeric thresholds when t
 
 Lab is an experiment workspace, not a random preset generator. It uses a bounded parameter snapshot model:
 
-- **A snapshot**: immutable copy of all 45 current parameter values.
-- **B snapshot**: second immutable copy for comparison.
+- **A snapshot**: immutable copy of all 53 current parameter values.
+- **B snapshot**: second immutable copy for comparison, also covering all 53 current parameter values.
 - **Working state**: current live parameter values.
 - **Reset**: restore the selected snapshot through the host's supported parameter/state API.
 - **A/B**: switch between snapshots using a non-audio-thread state transition; parameter updates must be smoothed by the existing DSP path.
@@ -130,7 +130,7 @@ Keep the feature engine independent of SDK UI code:
 
 - `LessonCatalog`: immutable lesson definitions and schema validation.
 - `LessonSession`: current lesson, step, completion flags and learner actions.
-- `ParameterSnapshot`: fixed-size storage indexed by the existing 45 stable parameter indices.
+- `ParameterSnapshot`: fixed-size storage indexed by the 53 live stable parameter indices.
 - `LabHistory`: bounded ring/stack of snapshots with deterministic undo/redo.
 - `MutationEngine`: deterministic PRNG, explicit parameter mask, group validation and range-safe mutation.
 - `LearningController`: coordinates lessons/Lab with the host parameter interface; no DSP internals or direct audio-thread calls.
@@ -158,7 +158,7 @@ Rules:
 - Validate every lesson schema, unique ID, prerequisite graph (no cycles), known preset references and parameter IDs.
 - Reject out-of-range values and invalid choice labels.
 - Verify step progression, retry, reset and completion deterministically.
-- Snapshot round-trip across all 45 parameters, including choices, booleans and Shape's 50% centre.
+- Snapshot round-trip across all 53 parameters, including choices, booleans, Wah modes, Formant choices and Shape's 50% centre.
 - A/B switching preserves exact values and never modifies unrelated parameters.
 - Undo/redo ordering, empty history, full history wrap and reset behavior.
 - Mutation determinism for a fixed seed; different seeds produce variation; selected-only mask; group isolation; min/max clamping; legal enum/boolean selection.
@@ -208,3 +208,13 @@ The original inventory above described the 45-parameter instrument before the ex
 Teacher/Lab implementations must read the authoritative live parameter description and validate against all 53 IDs; do not hard-code the obsolete 45-ID count. Existing T01–T07 lessons remain valid, and new lessons may teach Wah and Formant only through these real controls. Wah modes use the dedicated upper-layer stage; the clean sub bypasses those Wah stages. Formant is a simplified synthetic two-formant colour, not a talkbox or physical vocal model.
 
 The session engine should use a fixed-capacity parameter snapshot sized for at least 53 values (a small compile-time reserve is acceptable), preserving stable parameter order. The audio callback must remain unaware of lesson/session state.
+
+
+## 8. Implementation status — 2026-12-31
+
+- The fixed-capacity `dsp/TeacherSession.h` state machine is implemented and CI-validated. It is UI/control-thread-only, stores a 64-float step-start snapshot, tracks Listen → Explain → Try → Compare → Check → Complete, and requires explicit listening confirmation alongside numeric target/tolerance checks.
+- The lesson catalog remains the authored JSON resource at `plugins/Dubstep Suite/learning/lessons.json` (7 lessons / 23 steps). It is validated against live parameter IDs, factory presets and prerequisite cycles. The CI validator is being strengthened to check target types, legal choice labels and numeric ranges against the authoritative `addParam` declarations.
+- There is not yet a runtime catalog loader, JSON-to-session target adapter, LearningController, Lab snapshot/history/mutation engine, or Teacher/Lab on-device UI. The session helper alone does not make these user-facing features available.
+- Current session numeric checks cannot directly compare JSON choice labels or boolean targets. A future adapter must translate choice labels to the host's actual choice index and booleans to the host's normalized representation, with tests against real SDK parameter values; do not mark choice/boolean lesson targets as runtime-evaluable before this exists.
+- The live instrument has 53 parameters: the original 45 plus four Wah and four Formant IDs. The existing six MPC pages and their Q-Link assignments remain authoritative and unchanged.
+- Phaser remains a separate DSP milestone; do not begin it until Teacher catalog validation and its documentation are reconciled.
