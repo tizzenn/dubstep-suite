@@ -1,6 +1,6 @@
 # Expressive FX — product and DSP specification
 
-Status: Manual Wah has a first integrated prototype on `foundation/project-specification`; Auto-Wah, LFO Wah and the other listed effects remain design-stage. This document records constraints and does not itself implement DSP.
+Status: Manual Wah and per-voice Auto-Wah have integrated prototypes on `foundation/project-specification`; LFO Wah and the other listed effects remain design-stage. This document records constraints and does not itself implement DSP.
 Target: Dubstep Suite on MPC Live II Gen 1, pinned MPC Plugin Builder SDK 1.2.
 
 ## Product direction
@@ -14,7 +14,7 @@ The user explicitly called out wah-wah and asked for similarly fun effects. Trea
 ### Tier 1 — expressive filter movement
 
 1. **Manual Wah** — a pedal-like, continuously controllable resonant band-pass / peak sweep. It must feel smooth across the useful range, avoid harsh jumps and offer a practical sweep range rather than simply mapping 0–100 linearly to 20–18 kHz.
-2. **Auto-Wah** — envelope follower drives the filter sweep. Include sensitivity, attack/release smoothing and polarity/amount so soft and hard playing can produce different movement.
+2. **Auto-Wah** — implemented as a per-voice envelope follower driving the same upper-layer wah SVF. Each note follows its own post-Harmonic-Lab signal multiplied by its amp envelope and velocity, so one loud note does not move another note's filter. Sensitivity scales the detector input; attack is fixed at 5 ms and release is adjustable from 20–500 ms.
 3. **LFO Wah** — reuse tempo-synchronised modulation where possible; distinguish this from a static manual pedal and avoid duplicating LFO controls unnecessarily.
 4. **Expression input** — evaluate a documented MIDI CC / expression route (e.g. assignable pedal CC) only after confirming the SDK event and host contracts. Do not silently hijack pitch bend, sustain or another existing controller.
 
@@ -41,19 +41,19 @@ Consequences:
 - Reusing Filter A for wah would override the user's existing filter mode/cutoff and sweep the sub along with the upper layer. The preferred first implementation is therefore a dedicated, fixed-state SVF per voice, active only in Manual Wah mode and applied to the Harmonic Lab upper layer before the existing sub is summed. The sub must not enter this additional wah stage; it remains on the existing Filter A/B path so current patches retain their routing. This adds one filter state per voice and must pass ARM32 and four-voice stress gates before acceptance.
 - Proposed first host controls: append `wah_mode` (Off/Manual, default Off) and `wah_pedal` (0–100%, default 50) after all existing stable IDs. Use the spare third Q-Link column on the existing FILTER page; keep all six pages and existing columns intact. In Manual mode, pedal travel maps logarithmically to 350–2200 Hz and the wah SVF uses a bounded resonance target around 0.85. No existing Filter A/B control is repurposed.
 - The pinned SDK SVF is designed for fast cutoff modulation, but its set(cutoff, resonance) recalculates tan(); update coefficients at a bounded control rate (the current engine already uses a 1/16-sample filter-control cadence), not on every sample.
-- Auto-wah needs a bounded envelope follower and smoothing; choose whether it follows per-voice pre-filter level or a defined shared performance envelope and document that choice.
+- Auto-Wah now uses one fixed-state follower per voice, fed by the Harmonic Lab upper layer after the voice amp envelope and velocity. This gives independent note tracking for the four-voice synth; the dedicated sub is not part of the detector. Attack is configured at 5 ms in prepare(). Release is selected from 33 precomputed coefficients spanning 20–500 ms, so host release changes require no exponential calculation in the audio callback. Sensitivity maps 0–100% to a bounded 0.5–4.0 detector gain. Filter coefficients still update at the existing 16-sample cadence.
 - A formant filter, phaser or flanger is a genuinely new DSP stage and must be costed separately; do not overload the current filter names or imply these effects already exist.
 - The dedicated sub is currently added before Filter A, so the existing filters affect it. If the desired wah should leave sub untouched, define an explicit split/route rather than assuming it is already isolated.
 
 ## Parameter and UI compatibility
 
 - Never rename, reorder or repurpose the existing 45 stable parameter IDs.
-- Manual Wah now appends `wah_mode` (Off/Manual) and `wah_pedal` (0–100%) after the existing 45 stable IDs, for a 47-parameter contract. Preset defaults keep Wah Off. CI must validate the description, MPC UI mapping, Teacher catalog, factory preset conversion and isolated renders.
+- Manual Wah appended `wah_mode` (Off/Manual/Auto) and `wah_pedal` (0–100%); Auto-Wah then appended `wah_sensitivity` (0–100%, default 45) and `wah_release` (20–500 ms, default 140). The contract is now 49 parameters. Preset defaults keep Wah Off, pedal 50, sensitivity 45 and release 140. Never change the original 45 IDs or the first two appended Wah IDs.
 - Any future parameters are appended with new stable IDs and added to the MPCP state, preset manifest, description checks, Teacher catalog validation and render tests.
 - Do not claim a parameter exists until it is declared in the plugin and exposed through the validated host contract.
 - The current six pages (MIX, OSC, FILTER, ENV, MOTION, PLAY) and vertical Q-Link group contract remain unchanged for the first DSP prototype.
 - The pinned SDK's ordinary touch UI is function-key pages. Its GUI-Popout.json / GUI-ProgramEdit.json are desktop GUI layouts, not a supported MPC Live II touch overlay. Do not use a desktop popout as proof of a hardware Teacher/Lab or FX overlay.
-- Manual Wah uses the spare third Q-Link column on FILTER (Wah Mode / Wah Pedal) while preserving the six-page structure and current first two columns. The static SDK preview is a layout check only; real MPC touch/Q-Link interaction remains unverified.
+- Wah uses the spare third Q-Link column on FILTER (Wah Mode / Wah Pedal / Wah Sens / Wah Rel) while preserving the six-page structure and current first two columns. The static SDK preview is a layout check only; real MPC touch/Q-Link interaction remains unverified.
 
 ## Real-time and acceptance requirements
 
@@ -71,8 +71,8 @@ Consequences:
 
 1. Keep Teacher/Lab data work separate from DSP.
 2. Integrate Manual Wah as an optional upper-layer-only SVF stage, with a fixed-state per-voice implementation, appended host parameters, a dedicated FILTER Q-Link column, unit tests and isolated on/off/pedal render tests.
-3. Add Auto-Wah only after selecting and documenting its envelope source and verifying parameter-thread behaviour.
-4. Evaluate Formant Filter as the next distinct character feature.
+3. Add Auto-Wah with a per-voice envelope source, adjustable sensitivity/release, precomputed release coefficients, isolated render tests and clean-sub verification.
+4. Evaluate LFO Wah as a distinct tempo-synchronised performance gesture, then Formant Filter as the next new character stage.
 5. Consider Phaser/Flanger and destructive transition effects only after ARM32 headroom is measured.
 
 This document is a design constraint and prioritisation record, not a promise that all listed effects will ship.
