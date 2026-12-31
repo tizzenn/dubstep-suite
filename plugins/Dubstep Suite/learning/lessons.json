@@ -1,0 +1,356 @@
+{
+  "schema_version": 1,
+  "mode": "teacher",
+  "lessons": [
+    {
+      "id": "T01",
+      "title": "Build a clean sub",
+      "level": "beginner",
+      "duration_minutes": 5,
+      "prerequisites": [],
+      "preset": "Deep Sub",
+      "objective": "Hear the clean low layer on its own, then blend it with the upper oscillators.",
+      "steps": [
+        {
+          "id": "listen",
+          "title": "Listen to the starting sound",
+          "parameters": [
+            "sub_level",
+            "osc_a_level",
+            "osc_b_level"
+          ],
+          "instruction": "Play a low note and listen to the balance before changing anything."
+        },
+        {
+          "id": "isolate",
+          "title": "Isolate the sub",
+          "parameters": [
+            "osc_a_level",
+            "osc_b_level",
+            "sub_level"
+          ],
+          "targets": {
+            "osc_a_level": 0,
+            "osc_b_level": 0,
+            "sub_level": 100
+          },
+          "instruction": "Mute A and B, then raise Sub Level. Listen for a steady low fundamental."
+        },
+        {
+          "id": "blend",
+          "title": "Bring the upper layer back",
+          "parameters": [
+            "osc_a_level",
+            "osc_b_level",
+            "sub_level"
+          ],
+          "targets": {
+            "osc_a_level": 35,
+            "osc_b_level": 0,
+            "sub_level": 75
+          },
+          "instruction": "Bring A back gently. Keep the sub as the foundation."
+        }
+      ]
+    },
+    {
+      "id": "T02",
+      "title": "Shape a classic wobble",
+      "level": "beginner",
+      "duration_minutes": 7,
+      "prerequisites": [],
+      "preset": "Classic Wobble",
+      "objective": "Create a repeating filter movement and understand free-running versus tempo-synced motion.",
+      "steps": [
+        {
+          "id": "filter",
+          "title": "Set the filter starting point",
+          "parameters": [
+            "filter_a_cutoff",
+            "filter_a_res",
+            "filter_a_mode"
+          ],
+          "instruction": "Play a sustained note and find a cutoff position with room for movement."
+        },
+        {
+          "id": "depth",
+          "title": "Add movement depth",
+          "parameters": [
+            "lfo_depth",
+            "lfo_target",
+            "lfo_shape"
+          ],
+          "targets": {
+            "lfo_depth": 60,
+            "lfo_target": "Filter A",
+            "lfo_shape": "Triangle"
+          },
+          "instruction": "Route LFO 1 to Filter A and raise depth until the movement is obvious but controlled."
+        },
+        {
+          "id": "sync",
+          "title": "Lock the wobble to tempo",
+          "parameters": [
+            "lfo_sync",
+            "lfo_division"
+          ],
+          "targets": {
+            "lfo_sync": true,
+            "lfo_division": "1/8"
+          },
+          "instruction": "Enable sync and compare the rhythmic pulse against the project tempo."
+        }
+      ]
+    },
+    {
+      "id": "T03",
+      "title": "Make a growl",
+      "level": "intermediate",
+      "duration_minutes": 8,
+      "prerequisites": [],
+      "preset": "Brostep Bite",
+      "objective": "Hear how oscillator layers, phase modulation and Harmonic Lab change the tone.",
+      "steps": [
+        {
+          "id": "layers",
+          "title": "Balance the oscillator layers",
+          "parameters": [
+            "osc_a_wave",
+            "osc_b_wave",
+            "osc_a_level",
+            "osc_b_level"
+          ],
+          "instruction": "Listen to A and B separately, then blend them."
+        },
+        {
+          "id": "fm",
+          "title": "Add phase modulation",
+          "parameters": [
+            "fm_amount",
+            "fm_ratio"
+          ],
+          "targets": {
+            "fm_amount": 55,
+            "fm_ratio": 2
+          },
+          "instruction": "Raise FM Amount gradually and compare several FM Ratio settings."
+        },
+        {
+          "id": "drive",
+          "title": "Add harmonic density",
+          "parameters": [
+            "drive",
+            "drive_character"
+          ],
+          "targets": {
+            "drive": 35,
+            "drive_character": "Tube"
+          },
+          "instruction": "Introduce Drive carefully. Compare Smooth, Tube, Round and Hard at matched levels."
+        },
+        {
+          "id": "filters",
+          "title": "Shape the result",
+          "parameters": [
+            "filter_a_cutoff",
+            "filter_a_res",
+            "filter_b_mode",
+            "filter_b_cutoff"
+          ],
+          "instruction": "Use the filters to focus the new harmonics; avoid assuming resonance always means more loudness."
+        }
+      ]
+    },
+    {
+      "id": "T04",
+      "title": "Sculpt a punchy stab",
+      "level": "beginner",
+      "duration_minutes": 6,
+      "prerequisites": [],
+      "preset": "Riddim Stab",
+      "objective": "Use the amplitude envelope and filter to make a short, controlled hit.",
+      "steps": [
+        {
+          "id": "attack",
+          "title": "Set the transient",
+          "parameters": [
+            "attack"
+          ],
+          "targets": {
+            "attack": 1
+          },
+          "instruction": "Use a short Attack and listen to how quickly the sound begins."
+        },
+        {
+          "id": "decay",
+          "title": "Shape the body",
+          "parameters": [
+            "decay",
+            "sustain"
+          ],
+          "targets": {
+            "decay": 180,
+            "sustain": 10
+          },
+          "instruction": "Shorten Decay and lower Sustain to turn the held note into a stab."
+        },
+        {
+          "id": "tail",
+          "title": "Control the tail",
+          "parameters": [
+            "release",
+            "filter_a_cutoff",
+            "filter_a_res"
+          ],
+          "targets": {
+            "release": 120
+          },
+          "instruction": "Adjust Release to fit the groove, then tune the filter for the desired bite."
+        }
+      ]
+    },
+    {
+      "id": "T05",
+      "title": "Add a second movement",
+      "level": "intermediate",
+      "duration_minutes": 7,
+      "prerequisites": [
+        "T02"
+      ],
+      "preset": "Reese Motion",
+      "objective": "Use LFO 2 independently from LFO 1 and compare its available destinations.",
+      "steps": [
+        {
+          "id": "route",
+          "title": "Choose a destination",
+          "parameters": [
+            "lfo2_target",
+            "lfo2_shape"
+          ],
+          "targets": {
+            "lfo2_target": "B Morph",
+            "lfo2_shape": "Sine"
+          },
+          "instruction": "Route LFO 2 to B Morph and listen to the oscillator texture move."
+        },
+        {
+          "id": "rate",
+          "title": "Set the movement speed",
+          "parameters": [
+            "lfo2_rate",
+            "lfo2_depth",
+            "lfo2_sync",
+            "lfo2_division"
+          ],
+          "instruction": "Compare a free rate with tempo sync and adjust depth separately from speed."
+        },
+        {
+          "id": "compare",
+          "title": "Compare both LFOs",
+          "parameters": [
+            "lfo_target",
+            "lfo_depth",
+            "lfo2_target",
+            "lfo2_depth"
+          ],
+          "instruction": "Give each LFO a distinct job and listen for interaction rather than simply maximizing both depths."
+        }
+      ]
+    },
+    {
+      "id": "T06",
+      "title": "Keep the low end solid",
+      "level": "intermediate",
+      "duration_minutes": 6,
+      "prerequisites": [
+        "T01"
+      ],
+      "preset": "Wide Horizon",
+      "objective": "Keep the dedicated sub centred while widening the upper layer.",
+      "steps": [
+        {
+          "id": "sub",
+          "title": "Establish the foundation",
+          "parameters": [
+            "sub_wave",
+            "sub_oct",
+            "sub_level"
+          ],
+          "instruction": "Choose a sub waveform and octave, then set a stable low level."
+        },
+        {
+          "id": "space",
+          "title": "Widen the upper layer",
+          "parameters": [
+            "macro_space",
+            "osc_a_level",
+            "osc_b_level"
+          ],
+          "targets": {
+            "macro_space": 65
+          },
+          "instruction": "Raise Space while listening to the upper layer; the Space path is designed to cancel on mono fold-down."
+        },
+        {
+          "id": "mono",
+          "title": "Check mono compatibility",
+          "parameters": [
+            "macro_space",
+            "sub_level"
+          ],
+          "instruction": "Compare the stereo image with a mono fold-down. Keep the fundamental clear and centred."
+        }
+      ]
+    },
+    {
+      "id": "T07",
+      "title": "Shape a playable macro patch",
+      "level": "beginner",
+      "duration_minutes": 8,
+      "prerequisites": [],
+      "preset": "Deep Sub",
+      "objective": "Learn the eight performance macros as broad musical controls.",
+      "steps": [
+        {
+          "id": "weight-bite",
+          "title": "Weight and Bite",
+          "parameters": [
+            "macro_weight",
+            "macro_bite"
+          ],
+          "instruction": "Move one macro at a time and listen to the combined oscillator/filter and FM/filter mappings."
+        },
+        {
+          "id": "motion-growl",
+          "title": "Motion and Growl",
+          "parameters": [
+            "macro_motion",
+            "macro_growl"
+          ],
+          "instruction": "Explore modulation depth and filter resonance without assuming these controls change LFO routing."
+        },
+        {
+          "id": "space-grit-sub",
+          "title": "Space, Grit and Sub",
+          "parameters": [
+            "macro_space",
+            "macro_grit",
+            "macro_sub"
+          ],
+          "instruction": "Compare stereo width, harmonic drive and clean sub level separately."
+        },
+        {
+          "id": "shape",
+          "title": "Shape the A/B balance",
+          "parameters": [
+            "macro_shape"
+          ],
+          "targets": {
+            "macro_shape": 75
+          },
+          "instruction": "Move Shape around its 50% centre and listen to the A/B balance change."
+        }
+      ]
+    }
+  ]
+}
