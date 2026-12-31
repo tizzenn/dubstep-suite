@@ -1,5 +1,13 @@
 # DSP implementation roadmap
 
+## Current milestone update — 2026-12-31 (Teacher session core validated; catalog hardening underway)
+
+- Teacher fixed-capacity session engine `dsp/TeacherSession.h` passed CI #438 (run ID `52881749963`, commit `197646e946d95e8384de3735e3f862f471cbcbbd`): all 43 workflow steps passed, including deterministic stage progression, 53-value snapshots, numeric target checks, listening confirmation, native/ARM32/ARM64 package builds, all synth/Wah/Formant renders, Teacher catalog, touch UI preview and complete package validation.
+- CI #438 validates the session helper as a standalone UI/control-thread component; it does not establish a runtime lesson loader, UI controller, Lab implementation or Teacher/Lab on-device UI.
+- Hardened Teacher catalog validation is in progress: parse the live `addParam` contract and reject invalid target types, out-of-range numeric targets, illegal choice labels and non-integral integer targets. The Teacher session helper is also being hardened against non-finite snapshots, duplicate target indices and oversized target arrays. Do not mark these follow-up changes green until latest CI completes.
+- Reconciled `docs/TEACHER-LAB-SPEC.md` with the live 53-parameter contract and explicitly documented missing runtime adapter/UI pieces. JSON choice labels and booleans still need a tested conversion layer into the host's numeric parameter representation before runtime target evaluation can claim support.
+- Phaser remains the next audio DSP effect after Teacher validation/documentation hardening. Four first-order all-pass stages on the upper layer only; reuse LFO 2; dedicated On/Off, Depth, Feedback and Mix controls; exact clean-sub bypass; bounded coefficient updates and max-feedback stability tests. Do not integrate until Teacher follow-up CI is green.
+
 ## Current milestone update — 2026-12-31 (Formant validation complete; Phaser next)
 
 - Formant prototype is validated by CI #427 (run ID `52880599547`, commit `77dd060054d062ed64c4216fe7878fa181e16373`): all 42 steps passed, including native/ARM32/ARM64 package builds, Formant helper tests, real plugin MIDI/MPCP state round-trip with 53 parameters, Teacher catalog, exact parameter/UI/preset checks, touch UI preview and complete package validation.
