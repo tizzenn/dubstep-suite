@@ -1,0 +1,63 @@
+#include "../dsp/TeacherParameterAdapter.h"
+
+#include <cassert>
+
+class AdapterTestPlugin final : public mpc::Plugin
+{
+public:
+    AdapterTestPlugin() : mpc::Plugin(makeInfo())
+    {
+        addParam(mpc::floatParam("level", "Level", 0.0f, 100.0f, 25.0f, "%", 0));
+        addParam(mpc::choiceParam("wave", "Wave", {"Sine", "Saw", "Square"}, 0));
+        addParam(mpc::boolParam("sync", "Sync", false));
+        addParam(mpc::intParam("octave", "Octave", -2, 2, 0));
+    }
+    void process(mpc::ProcessContext&) override {}
+private:
+    static mpc::PluginInfo makeInfo()
+    {
+        mpc::PluginInfo info;
+        info.name = "Teacher Adapter Test";
+        info.isInstrument = true;
+        return info;
+    }
+};
+
+int main()
+{
+    AdapterTestPlugin plugin;
+    dubstep::TeacherParameterAdapter adapter(plugin);
+
+    const dubstep::TeacherParameterAdapter::Target targets[] = {
+        {0, dubstep::TeacherParameterAdapter::TargetKind::Numeric, 80.0f, nullptr, false},
+        {1, dubstep::TeacherParameterAdapter::TargetKind::Choice, 0.0f, "Square", false},
+        {2, dubstep::TeacherParameterAdapter::TargetKind::Boolean, 0.0f, nullptr, true},
+        {3, dubstep::TeacherParameterAdapter::TargetKind::Numeric, -1.0f, nullptr, false}
+    };
+    assert(adapter.apply(targets, 4));
+    assert(plugin.get(0) == 80.0f);
+    assert(plugin.get(1) == 2.0f);
+    assert(plugin.get(2) == 1.0f);
+    assert(plugin.get(3) == -1.0f);
+
+    const dubstep::TeacherParameterAdapter::Target invalidBatch[] = {
+        {0, dubstep::TeacherParameterAdapter::TargetKind::Numeric, 10.0f, nullptr, false},
+        {1, dubstep::TeacherParameterAdapter::TargetKind::Choice, 0.0f, "Missing", false}
+    };
+    assert(!adapter.apply(invalidBatch, 2));
+    assert(plugin.get(0) == 80.0f); // Entire batch rejected without partial writes.
+
+    float snapshot[4]{};
+    assert(adapter.capture(snapshot, 4));
+    assert(snapshot[0] == 80.0f && snapshot[1] == 2.0f && snapshot[2] == 1.0f);
+    plugin.set(0, 5.0f);
+    plugin.set(1, 0.0f);
+    plugin.set(2, 0.0f);
+    assert(adapter.restore(snapshot, 4));
+    assert(plugin.get(0) == 80.0f && plugin.get(1) == 2.0f && plugin.get(2) == 1.0f);
+
+    const float badSnapshot[] = {50.0f, 9.0f, 0.0f, 0.0f};
+    assert(!adapter.restore(badSnapshot, 4));
+    assert(plugin.get(0) == 80.0f); // Invalid snapshot is rejected atomically.
+    return 0;
+}
