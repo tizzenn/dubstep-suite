@@ -115,11 +115,17 @@
           "param": "B Res",
           "widget": "knob"
         },
+        {
+          "param": "Wah Sens",
+          "widget": "knob"
+        },
         "empty",
         "empty",
         "empty",
-        "empty",
-        "empty",
+        {
+          "param": "Wah Rel",
+          "widget": "knob"
+        },
         "empty"
       ]
     },
