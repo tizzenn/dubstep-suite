@@ -1,6 +1,6 @@
 # Expressive FX — product and DSP specification
 
-Status: Manual Wah, per-voice Auto-Wah, LFO Wah and a two-formant Vowel Filter have integrated prototypes on `foundation/project-specification`; Phaser/Flanger and the other listed effects remain design-stage. This document records constraints and does not itself implement DSP.
+Status: Manual Wah, per-voice Auto-Wah, LFO Wah and the two-formant Vowel Filter have integrated prototypes on `foundation/project-specification`, all validated by CI #427 (42/42 steps). Phaser is the next design-stage effect; Flanger and other listed effects remain staged. This document records constraints and does not itself implement DSP.
 Target: Dubstep Suite on MPC Live II Gen 1, pinned MPC Plugin Builder SDK 1.2.
 
 ## Product direction
@@ -23,8 +23,8 @@ Wah must be available as a performance gesture: one main sweep control, one dept
 ### Tier 2 — vocal and animated character
 
 - **Vowel / Formant Filter** — implemented as two parallel resonant band-pass SVFs per voice, with A/E/I/O/U targets and cyclic logarithmic morph between adjacent vowels. A wet/dry control blends the filtered upper layer. This is a deliberately simplified two-formant synthetic colour, not a physical vocal model and not a true talkbox.
-- **Phaser** — staged all-pass movement with controllable rate/depth/feedback and optional tempo sync.
-- **Flanger** — short modulated delay with feedback and mix; fixed memory allocated in prepare().
+- **Phaser (next)** — four first-order all-pass stages per voice on the upper layer only, with bounded feedback and wet/dry mix. Reuse LFO 2 for rate, shape and tempo sync; add dedicated Phaser Depth, Feedback, Mix and On/Off controls in the unused fourth Q-Link column of FILTER. Update coefficients at the existing 1/16-sample control cadence, not per sample. Keep the sub outside the phaser. Validate stability at maximum feedback, audible movement at low/high depth, mono behaviour, clipping/DC, four-voice CPU and exact sub bypass before treating it as integrated.
+- **Flanger** — short modulated delay with feedback and mix; fixed memory allocated in prepare(). Stage after Phaser because it requires a delay line and a separate memory/aliasing budget.
 - **Stutter / repeat** — only if transport/event timing can be handled deterministically and bounded without allocating or blocking in process().
 
 ### Tier 3 — aggressive texture
@@ -78,3 +78,10 @@ Consequences:
 5. Validate the two-formant Vowel Filter on native/ARM32/ARM64 builds and isolated renders; then consider Phaser/Flanger and destructive transition effects only after ARM32 headroom is measured.
 
 This document is a design constraint and prioritisation record, not a promise that all listed effects will ship.
+
+## Validation — two-formant Vowel Filter prototype (CI #427)
+
+- CI #427 completed successfully across all 42 workflow steps on the 53-parameter branch: native, ARM32 and ARM64 package builds; Formant helper tests; real plugin MIDI/MPCP state round-trip; Teacher catalog (7 lessons / 23 steps / 53 live IDs / 30 presets); exact parameter/UI/preset validation; touch UI preview; and complete package validation.
+- Render checks passed for Formant Off/On, A vs E, dry vs wet, morph, clipping/DC and sub-only bypass. Off vs A difference RMS was 0.05068; A vs E was 0.03267; dry vs wet was 0.05068. All rendered examples were audible and unclipped. Formant sub-only Off/On comparison was sample-identical (max delta 0).
+- host_sim Formant renders reported approximately 0.40–0.44% of real time on the CI computer. This is a desktop simulator result, not an MPC Live II CPU measurement. ARM32/ARM64 builds establish build compatibility only.
+- Latest documentation workflow #429 on the current branch head also passed. No hardware MPC performance or touch workflow has been qualified.
