@@ -38,7 +38,7 @@ Wah must be available as a performance gesture: one main sweep control, one dept
 Per voice: oscillator A/B and FM -> Harmonic Lab on the upper layer -> clean sub added -> Filter A -> optional Filter B -> amp envelope / voice mix. A final master safety stage follows polyphony summing, then the stereo Space side processor.
 
 Consequences:
-- A wah can initially be implemented by modulating an existing filter stage, avoiding a third filter per voice.
+- A wah can initially be implemented by modulating an existing filter stage, avoiding a third filter per voice. The pinned SDK SVF is designed for fast cutoff modulation, but its set(cutoff, resonance) recalculates tan(); update coefficients at a bounded control rate (the current engine already uses a 1/16-sample filter-control cadence), not on every sample.
 - Auto-wah needs a bounded envelope follower and smoothing; choose whether it follows per-voice pre-filter level or a defined shared performance envelope and document that choice.
 - A formant filter, phaser or flanger is a genuinely new DSP stage and must be costed separately; do not overload the current filter names or imply these effects already exist.
 - The dedicated sub is currently added before Filter A, so the existing filters affect it. If the desired wah should leave sub untouched, define an explicit split/route rather than assuming it is already isolated.
@@ -55,6 +55,7 @@ Consequences:
 ## Real-time and acceptance requirements
 
 - All per-voice state is fixed-size and prepared outside process(); no allocation, locks, I/O, logging or blocking in the audio callback.
+- SDK parameter reads are atomic and documented safe from any thread; read a per-block snapshot in process(). Keep mutable filter/follower state audio-thread-owned.
 - Smooth all continuous controls and coefficient changes; prevent zipper noise and unstable resonant feedback.
 - Bound envelope follower state and all feedback loops; clamp pathological parameter combinations.
 - Test silence, DC, clipping, denormals, NaN/Inf, abrupt parameter changes, note stealing, reset, polyphonic overlap and mono fold-down.
