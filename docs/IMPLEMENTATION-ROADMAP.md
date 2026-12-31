@@ -1,5 +1,15 @@
 # DSP implementation roadmap
 
+## Current milestone update — 2026-12-31 (Manual Wah integration prototype)
+
+- Integrated the first Manual Wah stage into `plugins/Dubstep Suite/src/DubstepSuite.cpp`: each voice now owns a fixed-state SDK SVF used as an optional band-pass stage on the Harmonic Lab upper layer. The dedicated sub is added after this new stage and therefore bypasses the wah itself; it retains the existing Filter A/B routing.
+- Appended two stable host parameters after the existing 45: `wah_mode` (Off/Manual, default Off) and `wah_pedal` (0–100%, default 50). The pedal maps logarithmically to 350–2200 Hz, cutoff changes are smoothed over 5 ms, and SVF coefficients are updated on the existing 16-sample control cadence with bounded resonance. No existing parameter IDs or defaults were repurposed.
+- Added Wah Mode / Wah Pedal to the spare third Q-Link column on FILTER, preserving the six pages and the existing first two FILTER columns. Updated the seven complete base factory presets with Off/50 defaults; the remaining derived presets inherit their base values. Updated the exact parameter/UI checker and Teacher catalog validator to expect 47 IDs.
+- Added CI render coverage for Wah Off vs Manual at both pedal extremes, plus a sub-only off/on comparison that must remain sample-identical (within one 16-bit quantisation step). The new render gate has not completed yet.
+- Latest checked full run at the time of this note: CI #391 (52877830736), commit `1576d7c3263aa0b80dd0e6d403acfaed6f5221e7`. All standalone DSP/MIDI tests and direct plugin MIDI integration had passed; native/ARM32/ARM64 package build was still running. Do not claim the full workflow green until the latest complete run after the documentation commits finishes.
+- Next: inspect the native/ARM builds, Teacher/preset/UI validators and new wah renders. Fix any concrete failure before adding Auto-Wah. Then benchmark combined four-voice load; ARM32 CI compilation is not a physical MPC CPU measurement.
+- No merge to main, release, or MPC installation/test.
+
 ## Current milestone update — 2026-12-31 (wah integration architecture and CI #381)
 
 - Rechecked the latest branch head: `95dd571ef3bf8b6c825a8b97c9e446a888bb8c5a`. CI #380 (wah helper test correction) and #381 (latest documentation commit) both completed successfully; #381 passed all 37 workflow steps, including native/ARM32/ARM64 package builds, host simulator, Teacher catalog validation, render checks, six-page UI preview and package validation. The dedicated wah helper test passed.
