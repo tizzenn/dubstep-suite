@@ -194,3 +194,17 @@ Rules:
 - Automatic subjective sound-quality scoring.
 - Automatic parameter movement while the user is playing unless explicitly triggered.
 - Claiming UI/emulator/hardware validation based on compile, headless host_sim or static preview alone.
+
+
+## Addendum — live parameter contract (2026-12-31)
+
+The original inventory above described the 45-parameter instrument before the expressive FX additions. It is superseded by the current live contract of **53 stable parameters**. The first 45 IDs remain unchanged; eight IDs were appended in order:
+
+| Area | Parameters | Ranges / choices |
+|---|---|---|
+| Wah | Wah Mode, Wah Pedal, Wah Sens, Wah Rel | Off/Manual/Auto/LFO; 0–100%; 0–100%; 20–500 ms |
+| Formant/Vowel | Formant, Vowel, Morph, Fmnt Mix | Off/On; A/E/I/O/U; 0–100%; 0–100% |
+
+Teacher/Lab implementations must read the authoritative live parameter description and validate against all 53 IDs; do not hard-code the obsolete 45-ID count. Existing T01–T07 lessons remain valid, and new lessons may teach Wah and Formant only through these real controls. Wah modes use the dedicated upper-layer stage; the clean sub bypasses those Wah stages. Formant is a simplified synthetic two-formant colour, not a talkbox or physical vocal model.
+
+The session engine should use a fixed-capacity parameter snapshot sized for at least 53 values (a small compile-time reserve is acceptable), preserving stable parameter order. The audio callback must remain unaware of lesson/session state.
