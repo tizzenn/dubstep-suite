@@ -113,6 +113,13 @@ jobs:
           .sdk-tools/host_sim "$native_plugin" test --notes "36,48,60,72" --wav "../plugins/Dubstep Suite/build/test.wav"
           .sdk-tools/host_sim "$native_plugin" describe > "../plugins/Dubstep Suite/build/host-description.json"
 
+      - name: Validate Teacher lesson catalog against live parameters and presets
+        run: |
+          python tests/validate_teacher_catalog.py \\
+            "plugins/Dubstep Suite/src/DubstepSuite.cpp" \\
+            "plugins/Dubstep Suite/presets/presets.json" \\
+            "plugins/Dubstep Suite/learning/lessons.json"
+
       - name: Check parameter IDs, factory programs and MPE policy
         working-directory: mpc-plugin-builder-sdk
         run: |
