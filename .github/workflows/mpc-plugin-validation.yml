@@ -115,7 +115,8 @@ jobs:
 
       - name: Check parameter IDs, factory programs and MPE policy
         working-directory: mpc-plugin-builder-sdk
-        run: python ../tests/check_plugin_description.py "../plugins/Dubstep Suite/build/host-description.json" "../plugins/Dubstep Suite/ui.json" "../plugins/Dubstep Suite/presets/presets.json"
+        run: |
+          python ../tests/check_plugin_description.py "../plugins/Dubstep Suite/build/host-description.json" "../plugins/Dubstep Suite/ui.json" "../plugins/Dubstep Suite/presets/presets.json"
           python tools/presets.py check "../plugins/Dubstep Suite"
 
       - name: Check rendered audio for silence, clipping and DC
