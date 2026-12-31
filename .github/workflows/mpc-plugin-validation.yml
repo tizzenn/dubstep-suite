@@ -50,6 +50,11 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/formant_test.cpp -o /tmp/dubstep-formant-test
           /tmp/dubstep-formant-test
 
+      - name: Test deterministic Teacher session engine
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/teacher_session_test.cpp -o /tmp/dubstep-teacher-session-test
+          /tmp/dubstep-teacher-session-test
+
       - name: Test phase modulation safety helpers
         run: |
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/phase_mod_test.cpp -o /tmp/dubstep-phase-mod-test
