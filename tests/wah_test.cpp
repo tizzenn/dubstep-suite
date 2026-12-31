@@ -62,6 +62,13 @@ int main()
         slowRelease.process(0.0f);
     }
     assert(fastRelease.value() < slowRelease.value());
+    fastRelease.reset();
+    slowRelease.reset();
+    for (int i = 0; i < 2400; ++i)
+    {
+        fastRelease.process(1.0f);
+        slowRelease.process(1.0f);
+    }
     fastRelease.setReleaseMs(5000.0f);
     slowRelease.setReleaseMs(-100.0f);
     for (int i = 0; i < 480; ++i)
