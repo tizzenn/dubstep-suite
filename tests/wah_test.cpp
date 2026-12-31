@@ -2,6 +2,7 @@
 #include <cassert>
 #include <cmath>
 #include <iostream>
+#include <limits>
 
 static bool near(float a, float b, float tolerance = 1.0e-3f)
 {
