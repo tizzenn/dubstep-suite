@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cmath>
 
 namespace dubstep
 {
@@ -69,7 +70,8 @@ public:
         for (std::size_t i = 0; i < targetCount; ++i)
         {
             const std::size_t index = indices[i];
-            if (index >= parameterCount_ || tolerances[i] < 0.0f)
+            if (index >= parameterCount_ || !std::isfinite(current[index]) ||
+                !std::isfinite(targets[i]) || !std::isfinite(tolerances[i]) || tolerances[i] < 0.0f)
                 return false;
             const float delta = current[index] - targets[i];
             if (delta > tolerances[i] || delta < -tolerances[i])
