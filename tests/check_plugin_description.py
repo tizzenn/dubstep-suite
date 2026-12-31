@@ -62,7 +62,7 @@ expected_choices = {
     "filter_a_mode": ["LP", "BP", "HP", "Notch"],
     "filter_b_mode": ["Off", "LP", "BP", "HP", "Notch"],
     "drive_character": ["Smooth", "Tube", "Round", "Hard"],
-    "wah_mode": ["Off", "Manual", "Auto"],
+    "wah_mode": ["Off", "Manual", "Auto", "LFO"],
 }
 for param_id, choices in expected_choices.items():
     if by_id[param_id].get("choices") != choices:
