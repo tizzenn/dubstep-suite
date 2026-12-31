@@ -15,8 +15,34 @@ source = Path(sys.argv[1]).read_text(encoding="utf-8")
 presets = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
 catalog = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
 
-# Match the stable ID passed as the first argument to addParam(...).
-parameter_ids = set(re.findall(r'addParam\s*\(\s*mpc::\w+Param\s*\(\s*"([^"]+)"', source))
+# Extract the live parameter contract from the authoritative addParam declarations.
+number = r"[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?f?"
+parameter_specs = {}
+declaration = re.compile(
+    r'addParam\\s*\\(\\s*mpc::(float|log|int|choice|bool)Param\\s*'
+    r'\\(\\s*"([^"]+)"\\s*,\\s*"[^"]+"\\s*,(.*?)\\)\\s*\\)\\s*;',
+    re.DOTALL,
+)
+for match in declaration.finditer(source):
+    kind, parameter_id, args = match.groups()
+    if kind == "choice":
+        choice_block = re.search(r"\\{([^}]*)\\}", args)
+        if not choice_block:
+            fail(f"{parameter_id}: cannot read choice values from plugin declaration")
+        choices = re.findall(r'"([^"]+)"', choice_block.group(1))
+        parameter_specs[parameter_id] = {"kind": "choice", "choices": choices}
+    elif kind == "bool":
+        parameter_specs[parameter_id] = {"kind": "bool"}
+    else:
+        bounds = re.findall(number, args)
+        if len(bounds) < 2:
+            fail(f"{parameter_id}: cannot read numeric range from plugin declaration")
+        minimum, maximum = (float(value.rstrip("f")) for value in bounds[:2])
+        parameter_specs[parameter_id] = {
+            "kind": kind, "minimum": minimum, "maximum": maximum
+        }
+
+parameter_ids = set(parameter_specs)
 if len(parameter_ids) != 53:
     fail(f"expected 53 live parameter IDs, found {len(parameter_ids)}")
 
@@ -51,6 +77,23 @@ for lesson in lessons:
             fail(f"{lesson['id']}/{step['id']}: unknown parameter IDs {sorted(unknown)}")
         if not targets.issubset(referenced):
             fail(f"{lesson['id']}/{step['id']}: every target must also be listed in parameters")
+        for parameter_id, value in step.get("targets", {}).items():
+            spec = parameter_specs[parameter_id]
+            kind = spec["kind"]
+            label = f"{lesson['id']}/{step['id']}/{parameter_id}"
+            if kind == "choice":
+                if not isinstance(value, str) or value not in spec["choices"]:
+                    fail(f"{label}: {value!r} is not one of {spec['choices']}")
+            elif kind == "bool":
+                if not isinstance(value, bool):
+                    fail(f"{label}: expected a boolean target")
+            else:
+                if isinstance(value, bool) or not isinstance(value, (int, float)):
+                    fail(f"{label}: expected a numeric target")
+                if not spec["minimum"] <= float(value) <= spec["maximum"]:
+                    fail(f"{label}: {value} is outside [{spec['minimum']}, {spec['maximum']}]")
+                if kind == "int" and int(value) != value:
+                    fail(f"{label}: integer parameter requires an integer target")
 
 # Detect prerequisite cycles with a depth-first traversal.
 graph = {lesson["id"]: lesson.get("prerequisites", []) for lesson in lessons}
