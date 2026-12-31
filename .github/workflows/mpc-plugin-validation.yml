@@ -55,6 +55,11 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/teacher_session_test.cpp -o /tmp/dubstep-teacher-session-test
           /tmp/dubstep-teacher-session-test
 
+      - name: Test Teacher SDK parameter adapter and snapshot roundtrip
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror -Impc-plugin-builder-sdk/framework tests/teacher_parameter_adapter_test.cpp -o /tmp/dubstep-teacher-adapter-test
+          /tmp/dubstep-teacher-adapter-test
+
       - name: Test phase modulation safety helpers
         run: |
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/phase_mod_test.cpp -o /tmp/dubstep-phase-mod-test
