@@ -120,3 +120,12 @@ Only after all relevant CI and DSP tests pass:
 5. Do not call a build release-ready until hardware stability and audio quality have been evaluated.
 
 No merge to `main`, public release or MPC installation is authorised by this roadmap.
+
+
+## Next phase — Teacher / Lab specification (2026-12-31)
+
+- Added `docs/TEACHER-LAB-SPEC.md` in commit `dab0563f425189850214738b0648fd378fcb0e08`. This is a design specification only; no Teacher/Lab runtime feature is implemented yet.
+- The spec is grounded in the current 45 stable parameters and the 30 validated MPC-native presets. It defines seven initial Teacher lessons, a deterministic fixed-capacity Lab snapshot/A-B/history/mutation model, data-driven lesson validation, thread-safety boundaries, and unit/integration/render/UI acceptance gates.
+- Important SDK boundary: the existing MPCP state round-trip and build-time `.xpl` manifest do not establish that runtime `.xpl` export is supported. MVP therefore keeps snapshots session-local unless the pinned SDK/host provides a verified persistence mechanism; no runtime file writing is promised.
+- The six existing pages and Q-Link grouping remain unchanged. Teacher/Lab UI is conditional on a genuinely supported SDK secondary view/overlay; otherwise the first implementation is the tested engine plus accessible documentation. Interactive host acceptance remains mandatory and cannot be replaced by Linux headless `host_sim` or static screenshots.
+- Next implementation step: add the lesson schema/catalog and automated validation only, then build the deterministic Teacher session engine. Do not start UI work or add DSP parameters as part of that step.
