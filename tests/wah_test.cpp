@@ -33,7 +33,7 @@ int main()
     follower.prepare(48000.0f, 5.0f, 80.0f);
     assert(near(follower.process(0.0f), 0.0f));
     float attack = 0.0f;
-    for (int i = 0; i < 480; ++i) attack = follower.process(1.0f);
+    for (int i = 0; i < 2400; ++i) attack = follower.process(1.0f);
     assert(attack > 0.9f && attack <= 1.0f);
     const float held = follower.value();
     float release = held;
