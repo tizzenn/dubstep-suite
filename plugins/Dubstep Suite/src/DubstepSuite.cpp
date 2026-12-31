@@ -25,6 +25,7 @@
 #include "../../../dsp/MacroMapping.h"
 #include "../../../dsp/SpaceSide.h"
 #include "../../../dsp/Wah.h"
+#include "../../../dsp/Formant.h"
 
 namespace {
 
@@ -79,6 +80,10 @@ enum ParamIndex
     kWahPedal,
     kWahSensitivity,
     kWahRelease,
+    kFormantMode,
+    kFormantVowel,
+    kFormantMorph,
+    kFormantMix,
     kNumParams
 };
 
@@ -96,6 +101,8 @@ struct Voice
     mpc::dsp::SVF filterB;
     mpc::dsp::SVF wahFilter;
     dubstep::WahEnvelopeFollower wahEnvelope;
+    mpc::dsp::SVF formantLow;
+    mpc::dsp::SVF formantHigh;
     float velocity = 0.0f;
     dubstep::HarmonicLab harmonics;
 };
@@ -159,6 +166,10 @@ public:
         addParam(mpc::floatParam("wah_pedal", "Wah Pedal", 0.0f, 100.0f, 50.0f, "%", 0));
         addParam(mpc::floatParam("wah_sensitivity", "Wah Sens", 0.0f, 100.0f, 45.0f, "%", 0));
         addParam(mpc::logParam("wah_release", "Wah Rel", 20.0f, 500.0f, 140.0f, "ms", 0));
+        addParam(mpc::choiceParam("formant_mode", "Formant", {"Off", "On"}, 0));
+        addParam(mpc::choiceParam("formant_vowel", "Vowel", {"A", "E", "I", "O", "U"}, 0));
+        addParam(mpc::floatParam("formant_morph", "Morph", 0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::floatParam("formant_mix", "Fmnt Mix", 0.0f, 100.0f, 70.0f, "%", 0));
 
         if (numParams() != kNumParams)
             mpc::log("Dubstep Suite: parameter count mismatch (%d vs %d)", numParams(), kNumParams);
@@ -189,6 +200,8 @@ public:
             v.filterB.setSampleRate(sampleRate_);
             v.wahFilter.setSampleRate(sampleRate_);
             v.wahEnvelope.prepare(static_cast<float>(sampleRate_), 5.0f, 140.0f);
+            v.formantLow.setSampleRate(sampleRate_);
+            v.formantHigh.setSampleRate(sampleRate_);
             v.harmonics.prepare(static_cast<float>(sampleRate_));
         }
         master_.setTime(10.0f, sampleRate_);
@@ -200,6 +213,8 @@ public:
         fmAmount_.setTime(5.0f, sampleRate_);
         drive_.setTime(10.0f, sampleRate_);
         wahCutoff_.setTime(5.0f, sampleRate_);
+        formantMorph_.setTime(10.0f, sampleRate_);
+        formantMix_.setTime(5.0f, sampleRate_);
         macroWeight_.setTime(10.0f, sampleRate_);
         macroBite_.setTime(10.0f, sampleRate_);
         macroMotion_.setTime(10.0f, sampleRate_);
@@ -222,6 +237,8 @@ public:
             v.filterB.reset();
             v.wahFilter.reset();
             v.wahEnvelope.reset();
+            v.formantLow.reset();
+            v.formantHigh.reset();
             v.harmonics.reset();
             v.oscA.resetPhase();
             v.oscB.resetPhase();
@@ -277,6 +294,8 @@ public:
         macroSub_.snap(get(kMacroSub) * 0.01f);
         macroShape_.snap(get(kMacroShape));
         wahCutoff_.snap(dubstep::WahSweep::frequency(get(kWahPedal) * 0.01f));
+        formantMorph_.snap(get(kFormantMorph) * 0.01f);
+        formantMix_.snap(get(kFormantMix) * 0.01f);
         polyGain_.snap(dubstep::VoiceMix::polyphonyGain(1));
         fmAmountCurrent_ = fmSafetyAmount_ = get(kFmAmount) * 0.01f;
     }
@@ -335,6 +354,10 @@ public:
         const float wahPedal = get(kWahPedal);
         const float wahSensitivity = get(kWahSensitivity) * 0.01f;
         const float wahRelease = get(kWahRelease);
+        const int formantMode = getInt(kFormantMode);
+        const int formantVowel = getInt(kFormantVowel);
+        const float formantMorph = get(kFormantMorph) * 0.01f;
+        const float formantMix = get(kFormantMix) * 0.01f;
         const float bendRange = get(kBendRange);
         macroWeight_.setTarget(get(kMacroWeight) * 0.01f);
         macroBite_.setTarget(macroBiteTarget);
@@ -465,6 +488,8 @@ public:
         }
         const float wahSensitivityGain = dubstep::WahSweep::sensitivity(wahSensitivity);
         wahCutoff_.setTarget(cachedWahCutoff_);
+        formantMorph_.setTarget(formantMorph);
+        formantMix_.setTarget(formantMix);
         if (filterBMode != cachedFilterBMode_)
         {
             if (filterBMode == 0)
@@ -513,12 +538,12 @@ public:
             const mpc::MidiEvent& event = ctx.midi[e];
             const int offset = mpc::clamp(event.sampleOffset, pos, ctx.numFrames);
             if (offset > pos)
-                render(ctx, pos, offset, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, wahSensitivityGain, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
+                render(ctx, pos, offset, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, wahSensitivityGain, formantMode, formantVowel, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
             handleMidi(event);
             pos = offset;
         }
         if (pos < ctx.numFrames)
-            render(ctx, pos, ctx.numFrames, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, wahSensitivityGain, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
+            render(ctx, pos, ctx.numFrames, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, wahSensitivityGain, formantMode, formantVowel, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
     }
 
 private:
@@ -590,7 +615,7 @@ private:
 
     void render(mpc::ProcessContext& ctx, int start, int end, int filterAMode, int filterBMode,
                 int driveCharacter, int lfoTarget, int lfo2Target, int wahMode, float wahSensitivityGain,
-                float baseWaveA, float baseWaveB,
+                int formantMode, int formantVowel, float baseWaveA, float baseWaveB,
                 float baseCutoffA, float baseResA, float baseCutoffB, float baseResB)
     {
         float* outL = ctx.outputs[0];
@@ -603,6 +628,8 @@ private:
             const float levelB = oscBLevel_.process();
             const float levelSub = subLevel_.process();
             const float wahCutoffCurrent = wahCutoff_.process();
+            const float formantMorphCurrent = formantMorph_.process();
+            const float formantMixCurrent = formantMix_.process();
             const float lfoValue = lfo_.process(lfoAdvance_);
             const float lfoDepth = lfoDepth_.process();
             const float lfo2Value = lfo2_.process(lfo2Advance_);
@@ -638,6 +665,25 @@ private:
             macroBiteCurrent_ = bite;
             if ((lfoControlCounter_++ & 15u) == 0u)
             {
+                if (formantMode != cachedFormantMode_)
+                {
+                    for (Voice& v : voices_)
+                    {
+                        v.formantLow.reset();
+                        v.formantHigh.reset();
+                    }
+                    cachedFormantMode_ = formantMode;
+                }
+                if (formantMode == 1)
+                {
+                    float firstHz = 0.0f, secondHz = 0.0f;
+                    dubstep::FormantSweep::frequencies(formantVowel, formantMorphCurrent, firstHz, secondHz);
+                    for (Voice& v : voices_)
+                    {
+                        v.formantLow.set(firstHz, 0.82f);
+                        v.formantHigh.set(secondHz, 0.82f);
+                    }
+                }
                 if (wahMode != cachedWahMode_)
                 {
                     for (Voice& v : voices_) v.wahFilter.reset();
@@ -718,13 +764,19 @@ private:
                 // Harmonic Lab shapes only the mid/high oscillator layer.
                 // The dedicated sub is added afterwards and stays undistorted.
                 const float upperLayer = voice.harmonics.process(oscillatorAB, drive, driveCharacter);
-                // Manual Wah is an optional band-pass stage on the upper layer only.
-                // The dedicated sub bypasses this new stage and keeps its existing Filter A/B route.
                 const float ampEnvelope = voice.amp.process();
+                float formantLayer = upperLayer;
+                if (formantMode == 1)
+                {
+                    const float firstFormant = voice.formantLow.process(upperLayer, 1);
+                    const float secondFormant = voice.formantHigh.process(upperLayer, 1);
+                    const float vowelSignal = 0.55f * firstFormant + 0.45f * secondFormant;
+                    formantLayer += (vowelSignal - formantLayer) * formantMixCurrent;
+                }
                 if (wahMode == 2)
                     voice.wahEnvelope.process(upperLayer * ampEnvelope * voice.velocity * wahSensitivityGain);
                 // Every Wah mode processes only the upper layer; the dedicated sub bypasses all Wah stages.
-                const float wahLayer = wahMode > 0 ? voice.wahFilter.process(upperLayer, 1) : upperLayer;
+                const float wahLayer = wahMode > 0 ? voice.wahFilter.process(formantLayer, 1) : formantLayer;
                 const float oscillatorMix = wahLayer + voice.subOsc.process() * effectiveSubLevel;
                 float sample = voice.filterA.process(oscillatorMix, filterAMode);
                 if (filterBMode > 0)
@@ -773,6 +825,8 @@ private:
                     voices_[index].filterB.reset();
                     voices_[index].wahFilter.reset();
                     voices_[index].wahEnvelope.reset();
+                    voices_[index].formantLow.reset();
+                    voices_[index].formantHigh.reset();
                     voices_[index].harmonics.reset();
                     voices_[index].velocity = 0.0f;
                 });
@@ -787,6 +841,8 @@ private:
             Voice& voice = voices_[index];
             voice.wahFilter.reset();
             voice.wahEnvelope.reset();
+            voice.formantLow.reset();
+            voice.formantHigh.reset();
             if (!stolen)
             {
                 voice.oscA.resetPhase();
@@ -823,6 +879,7 @@ private:
     float cachedFilterBCutoff_ = -1.0f, cachedFilterBResonance_ = -1.0f;
     int cachedFilterBMode_ = -1;
     int cachedWahMode_ = -1;
+    int cachedFormantMode_ = -1;
     float cachedWahPedal_ = -1.0f;
     float cachedWahRelease_ = -1.0f;
     float cachedWahCutoff_ = 1100.0f;
@@ -833,6 +890,7 @@ private:
     mpc::dsp::VoiceAllocator<kNumVoices> allocator_;
     mpc::dsp::Smoother master_;
     mpc::dsp::Smoother wahCutoff_;
+    mpc::dsp::Smoother formantMorph_, formantMix_;
     mpc::dsp::Smoother oscALevel_, oscBLevel_, subLevel_, lfoDepth_, lfo2Depth_, fmAmount_, drive_, polyGain_;
     mpc::dsp::Smoother macroWeight_, macroBite_, macroMotion_, macroGrowl_;
     mpc::dsp::Smoother macroSpace_, macroGrit_, macroSub_, macroShape_;
