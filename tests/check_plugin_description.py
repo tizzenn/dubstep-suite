@@ -20,6 +20,7 @@ EXPECTED_PARAMS = [
     "macro_weight", "macro_bite", "macro_motion", "macro_growl",
     "macro_space", "macro_grit", "macro_sub", "macro_shape",
     "wah_mode", "wah_pedal", "wah_sensitivity", "wah_release",
+    "formant_mode", "formant_vowel", "formant_morph", "formant_mix",
 ]
 
 if len(sys.argv) != 4:
@@ -63,6 +64,8 @@ expected_choices = {
     "filter_b_mode": ["Off", "LP", "BP", "HP", "Notch"],
     "drive_character": ["Smooth", "Tube", "Round", "Hard"],
     "wah_mode": ["Off", "Manual", "Auto", "LFO"],
+    "formant_mode": ["Off", "On"],
+    "formant_vowel": ["A", "E", "I", "O", "U"],
 }
 for param_id, choices in expected_choices.items():
     if by_id[param_id].get("choices") != choices:
@@ -134,7 +137,8 @@ expected_layout = {
     "OSC": [
         ["A Wave", "A Oct", "B Wave", "B Oct"],
         ["Sub Wave", "Sub Oct", "empty", "empty"],
-        empty_column, empty_column,
+        ["Formant", "Vowel", "Morph", "Fmnt Mix"],
+        empty_column,
     ],
     "FILTER": [
         ["A Mode", "A Cutoff", "A Res", "empty"],
