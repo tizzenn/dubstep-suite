@@ -29,8 +29,10 @@ int main()
 
     FormantSweep::frequencies(-1, -1.0f, f1, f2);
     assert(near(f1, 800.0f) && near(f2, 1150.0f));
-    FormantSweep::frequencies(99, 2.0f, f1, f2);
+    FormantSweep::frequencies(99, 0.0f, f1, f2);
     assert(near(f1, 350.0f) && near(f2, 800.0f));
+    FormantSweep::frequencies(4, 2.0f, f1, f2);
+    assert(near(f1, 800.0f) && near(f2, 1150.0f));
     FormantSweep::frequencies(0, std::numeric_limits<float>::quiet_NaN(), f1, f2);
     assert(near(f1, 800.0f) && near(f2, 1150.0f));
 
