@@ -193,6 +193,7 @@ public:
         lfo2Depth_.setTime(5.0f, sampleRate_);
         fmAmount_.setTime(5.0f, sampleRate_);
         drive_.setTime(10.0f, sampleRate_);
+        wahCutoff_.setTime(5.0f, sampleRate_);
         macroWeight_.setTime(10.0f, sampleRate_);
         macroBite_.setTime(10.0f, sampleRate_);
         macroMotion_.setTime(10.0f, sampleRate_);
@@ -267,6 +268,7 @@ public:
         macroGrit_.snap(get(kMacroGrit) * 0.01f);
         macroSub_.snap(get(kMacroSub) * 0.01f);
         macroShape_.snap(get(kMacroShape));
+        wahCutoff_.snap(dubstep::WahSweep::frequency(get(kWahPedal) * 0.01f));
         polyGain_.snap(dubstep::VoiceMix::polyphonyGain(1));
         fmAmountCurrent_ = fmSafetyAmount_ = get(kFmAmount) * 0.01f;
     }
@@ -446,6 +448,7 @@ public:
             cachedWahCutoff_ = dubstep::WahSweep::frequency(wahPedal * 0.01f);
             cachedWahPedal_ = wahPedal;
         }
+        wahCutoff_.setTarget(cachedWahCutoff_);
         if (filterBMode != cachedFilterBMode_)
         {
             if (filterBMode == 0)
@@ -494,12 +497,12 @@ public:
             const mpc::MidiEvent& event = ctx.midi[e];
             const int offset = mpc::clamp(event.sampleOffset, pos, ctx.numFrames);
             if (offset > pos)
-                render(ctx, pos, offset, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, cachedWahCutoff_, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
+                render(ctx, pos, offset, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
             handleMidi(event);
             pos = offset;
         }
         if (pos < ctx.numFrames)
-            render(ctx, pos, ctx.numFrames, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, cachedWahCutoff_, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
+            render(ctx, pos, ctx.numFrames, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
     }
 
 private:
@@ -570,7 +573,7 @@ private:
     }
 
     void render(mpc::ProcessContext& ctx, int start, int end, int filterAMode, int filterBMode,
-                int driveCharacter, int lfoTarget, int lfo2Target, int wahMode, float wahCutoff,
+                int driveCharacter, int lfoTarget, int lfo2Target, int wahMode,
                 float baseWaveA, float baseWaveB,
                 float baseCutoffA, float baseResA, float baseCutoffB, float baseResB)
     {
@@ -583,6 +586,7 @@ private:
             const float levelA = oscALevel_.process();
             const float levelB = oscBLevel_.process();
             const float levelSub = subLevel_.process();
+            const float wahCutoffCurrent = wahCutoff_.process();
             const float lfoValue = lfo_.process(lfoAdvance_);
             const float lfoDepth = lfoDepth_.process();
             const float lfo2Value = lfo2_.process(lfo2Advance_);
@@ -625,7 +629,7 @@ private:
                 }
                 if (wahMode == 1)
                     for (Voice& v : voices_)
-                        v.wahFilter.set(wahCutoff, dubstep::WahSweep::resonance(0.8f));
+                        v.wahFilter.set(wahCutoffCurrent, dubstep::WahSweep::resonance(0.8f));
                 if (lfoTarget == 1)
                 {
                     const float cutoff = std::max(20.0f, std::min(18000.0f,
@@ -793,6 +797,7 @@ private:
     Voice voices_[kNumVoices];
     mpc::dsp::VoiceAllocator<kNumVoices> allocator_;
     mpc::dsp::Smoother master_;
+    mpc::dsp::Smoother wahCutoff_;
     mpc::dsp::Smoother oscALevel_, oscBLevel_, subLevel_, lfoDepth_, lfo2Depth_, fmAmount_, drive_, polyGain_;
     mpc::dsp::Smoother macroWeight_, macroBite_, macroMotion_, macroGrowl_;
     mpc::dsp::Smoother macroSpace_, macroGrit_, macroSub_, macroShape_;
