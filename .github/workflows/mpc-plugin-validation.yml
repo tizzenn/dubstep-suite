@@ -115,10 +115,7 @@ jobs:
 
       - name: Validate Teacher lesson catalog against live parameters and presets
         run: |
-          python tests/validate_teacher_catalog.py \\
-            "plugins/Dubstep Suite/src/DubstepSuite.cpp" \\
-            "plugins/Dubstep Suite/presets/presets.json" \\
-            "plugins/Dubstep Suite/learning/lessons.json"
+          python tests/validate_teacher_catalog.py "plugins/Dubstep Suite/src/DubstepSuite.cpp" "plugins/Dubstep Suite/presets/presets.json" "plugins/Dubstep Suite/learning/lessons.json"
 
       - name: Check parameter IDs, factory programs and MPE policy
         working-directory: mpc-plugin-builder-sdk
