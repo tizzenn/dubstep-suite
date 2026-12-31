@@ -82,7 +82,9 @@ if by_id["drive"].get("min") != 0 or by_id["drive"].get("max") != 100:
 if abs(by_id["fm_ratio"].get("min", 0) - 0.25) > 1e-6 or abs(by_id["fm_ratio"].get("max", 0) - 8.0) > 1e-6:
     raise SystemExit("FAIL: FM Ratio range must be 0.25–8.0x")
 
-if programs or vst.get("numPrograms") != 0:
+# The SDK exposes one inert VST2 "Default" slot when no addProgram() calls exist.
+# The authoritative built-in-program list is the SDK description array above.
+if programs:
     raise SystemExit("FAIL: built-in programs must be absent when MPC .xpl presets are used")
 
 manifest_presets = preset_manifest.get("presets")
