@@ -46,7 +46,10 @@
           "param": "Sub Wave",
           "widget": "switch"
         },
-        "empty",
+        {
+          "param": "Formant",
+          "widget": "switch"
+        },
         "empty",
         {
           "param": "A Oct",
@@ -58,14 +61,21 @@
           "widget": "knob",
           "overlay": "menu"
         },
-        "empty",
+        {
+          "param": "Vowel",
+          "widget": "knob",
+          "overlay": "menu"
+        },
         "empty",
         {
           "param": "B Wave",
           "widget": "switch"
         },
         "empty",
-        "empty",
+        {
+          "param": "Morph",
+          "widget": "knob"
+        },
         "empty",
         {
           "param": "B Oct",
@@ -73,7 +83,10 @@
           "overlay": "menu"
         },
         "empty",
-        "empty",
+        {
+          "param": "Fmnt Mix",
+          "widget": "knob"
+        },
         "empty"
       ]
     },
