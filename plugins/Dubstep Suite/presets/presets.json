@@ -54,7 +54,11 @@
         "wah_mode": "Off",
         "wah_pedal": 50,
         "wah_sensitivity": 45,
-        "wah_release": 140
+        "wah_release": 140,
+        "formant_mode": "Off",
+        "formant_vowel": "A",
+        "formant_morph": 0,
+        "formant_mix": 70
       }
     },
     {
@@ -111,7 +115,11 @@
         "wah_mode": "Off",
         "wah_pedal": 50,
         "wah_sensitivity": 45,
-        "wah_release": 140
+        "wah_release": 140,
+        "formant_mode": "Off",
+        "formant_vowel": "A",
+        "formant_morph": 0,
+        "formant_mix": 70
       }
     },
     {
@@ -168,7 +176,11 @@
         "wah_mode": "Off",
         "wah_pedal": 50,
         "wah_sensitivity": 45,
-        "wah_release": 140
+        "wah_release": 140,
+        "formant_mode": "Off",
+        "formant_vowel": "A",
+        "formant_morph": 0,
+        "formant_mix": 70
       }
     },
     {
@@ -225,7 +237,11 @@
         "wah_mode": "Off",
         "wah_pedal": 50,
         "wah_sensitivity": 45,
-        "wah_release": 140
+        "wah_release": 140,
+        "formant_mode": "Off",
+        "formant_vowel": "A",
+        "formant_morph": 0,
+        "formant_mix": 70
       }
     },
     {
@@ -282,7 +298,11 @@
         "wah_mode": "Off",
         "wah_pedal": 50,
         "wah_sensitivity": 45,
-        "wah_release": 140
+        "wah_release": 140,
+        "formant_mode": "Off",
+        "formant_vowel": "A",
+        "formant_morph": 0,
+        "formant_mix": 70
       }
     },
     {
@@ -339,7 +359,11 @@
         "wah_mode": "Off",
         "wah_pedal": 50,
         "wah_sensitivity": 45,
-        "wah_release": 140
+        "wah_release": 140,
+        "formant_mode": "Off",
+        "formant_vowel": "A",
+        "formant_morph": 0,
+        "formant_mix": 70
       }
     },
     {
@@ -396,7 +420,11 @@
         "wah_mode": "Off",
         "wah_pedal": 50,
         "wah_sensitivity": 45,
-        "wah_release": 140
+        "wah_release": 140,
+        "formant_mode": "Off",
+        "formant_vowel": "A",
+        "formant_morph": 0,
+        "formant_mix": 70
       }
     },
     {
