@@ -1,5 +1,12 @@
 # DSP implementation roadmap
 
+## Current milestone update — 2026-12-31 (LFO Wah prototype)
+
+- Extended `wah_mode` to Off / Manual / Auto / LFO. LFO mode reuses the existing LFO 1 output, so its waveform, rate, depth, tempo sync, division and transport handling control the Wah sweep without adding parameter IDs or another DSP oscillator. LFO depth scales a bipolar sweep around the 50% pedal centre. Set LFO Target Off for Wah-only movement; another target can be driven simultaneously by the same LFO.
+- Added CI render checks for Wah Off vs LFO Wah, shallow vs full depth, and sub-only Off/LFO comparison. The sub continues to bypass every Wah mode.
+- CI #409 (run ID `52879768965`, source commit `768aebb7420336c9efdc9f5d46ee4f8ac2fa93f0`) was still in progress at last poll, before the new explanatory comment commit. Earlier Auto-Wah full run #405 is green. Do not claim LFO Wah validation until the full workflow including LFO render and sub bypass passes.
+- Next: inspect CI #409 and latest run; fix any concrete render/UI/build failure. Then plan Formant/Vowel Filter, with no talkbox claims. No merge to main, release, or MPC installation/test.
+
 ## Current milestone update — 2026-12-31 (Auto-Wah integration prototype)
 
 - Extended `wah_mode` choices to Off / Manual / Auto and appended `wah_sensitivity` (0–100%, default 45) and `wah_release` (20–500 ms, default 140) after the 47 existing IDs. Contract now has 49 parameters; all original IDs and the Manual Wah IDs remain stable.
