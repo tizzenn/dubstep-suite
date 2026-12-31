@@ -221,3 +221,12 @@ No merge to `main`, public release or MPC installation is authorised by this roa
 - Formant/Vowel prototype is now validated by helper tests, real plugin MIDI/state integration (53 parameters), and render comparisons. This is a simplified synthetic two-formant colour, not a talkbox or physical vocal model. Automated renders and ARM compilation do not establish physical MPC sound quality, latency or CPU performance.
 - Teacher catalog validation passed against 53 live parameters and 30 factory presets (7 lessons / 23 steps). Next implementation: deterministic Teacher session engine per `docs/TEACHER-LAB-SPEC.md`; keep the six MPC pages unchanged and do not assume unsupported secondary UI or runtime .xpl persistence.
 - No merge to `main`, release or physical MPC installation/test. Device acceptance remains outstanding.
+
+
+## Next phase — Teacher session engine prototype (2026-12-31)
+
+- Corrected the Teacher/Lab specification with an addendum for the current 53-parameter contract; the old 45-parameter inventory is historical and must not be used for runtime sizing or validation. The first 45 IDs remain stable; Wah and Formant/Vowel IDs are appended.
+- Added `dsp/TeacherSession.h`, a fixed-capacity, UI/control-thread-only session state machine with Listen → Explain → Try → Compare → Check progression, numeric target/tolerance validation, explicit learner listening confirmation, and bounded step-start snapshot copy/reset. It has no SDK/UI integration and is never read by the audio callback.
+- Added `tests/teacher_session_test.cpp` and a dedicated standalone CI compile/run step. The test covers invalid setup, ordered progression, subjective confirmation, numeric checks, snapshot copy, step completion and lesson completion. Non-finite current/target/tolerance values are rejected.
+- CI #437 (run ID `52881688054`, commit `cb36b48b3fc021d3a2d78018b9a8d54e87ffe916`) was queued after workflow integration; await the new test and full workflow before marking this prototype validated.
+- Next: validate CI, then connect the session engine to an immutable validated lesson catalog. Preserve the six MPC pages and Q-Link contract; do not assume secondary UI support or audio-thread access.
