@@ -16,17 +16,17 @@ presets = json.loads(Path(sys.argv[2]).read_text(encoding="utf-8"))
 catalog = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
 
 # Extract the live parameter contract from the authoritative addParam declarations.
-number = r"[-+]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?f?"
+number = r"[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?f?"
 parameter_specs = {}
 declaration = re.compile(
-    r'addParam\\s*\\(\\s*mpc::(float|log|int|choice|bool)Param\\s*'
-    r'\\(\\s*"([^"]+)"\\s*,\\s*"[^"]+"\\s*,(.*?)\\)\\s*\\)\\s*;',
+    r'addParam\s*\(\s*mpc::(float|log|int|choice|bool)Param\s*'
+    r'\(\s*"([^"]+)"\s*,\s*"[^"]+"\s*,(.*?)\)\s*\)\s*;',
     re.DOTALL,
 )
 for match in declaration.finditer(source):
     kind, parameter_id, args = match.groups()
     if kind == "choice":
-        choice_block = re.search(r"\\{([^}]*)\\}", args)
+        choice_block = re.search(r"\{([^}]*)\}", args)
         if not choice_block:
             fail(f"{parameter_id}: cannot read choice values from plugin declaration")
         choices = re.findall(r'"([^"]+)"', choice_block.group(1))
