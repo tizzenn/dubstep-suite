@@ -238,3 +238,13 @@ No merge to `main`, public release or MPC installation is authorised by this roa
 - Added `tests/teacher_session_test.cpp` and a dedicated standalone CI compile/run step. The test covers invalid setup, ordered progression, subjective confirmation, numeric checks, snapshot copy, step completion and lesson completion. Non-finite current/target/tolerance values are rejected.
 - CI #437 (run ID `52881688054`, commit `cb36b48b3fc021d3a2d78018b9a8d54e87ffe916`) was queued after workflow integration; await the new test and full workflow before marking this prototype validated.
 - Next: validate CI, then connect the session engine to an immutable validated lesson catalog. Preserve the six MPC pages and Q-Link contract; do not assume secondary UI support or audio-thread access.
+
+
+## Teacher progress — SDK parameter adapter (2026-12-31)
+
+- CI #445 (`52882576038`) passed all 40 validation steps, including the deterministic Teacher session engine test.
+- Inspected the pinned SDK 1.2 implementation. The supported control-thread parameter path is `Plugin::param(i)`, `get(i)`, `set(i, plain)` and `notifyHostParameterChanged(i)`. The SDK separates parameter update from host automation notification; the adapter uses both.
+- Added `dsp/TeacherParameterAdapter.h`: fixed-capacity 64-value plain-parameter snapshots; fully validated restore; numeric/integer, choice-label and boolean target conversion; duplicate/range/type rejection; all-or-nothing validation before writes; SDK parameter updates plus host notification. Not called from the audio callback.
+- Added `tests/teacher_parameter_adapter_test.cpp` and a dedicated CI compile/run step against the pinned SDK. It tests numeric, integer, choice and bool targets, transactional rejection, snapshot roundtrip and invalid snapshot rejection.
+- CI #447 (`52884749553`, adapter test commit) was running when this note was written. Do not call adapter green until full CI completes.
+- Next: generate a compile-time immutable catalog from the authored JSON (no runtime filesystem or JSON parsing), resolve IDs against the SDK parameter description, then connect catalog → TeacherSession → adapter. Validate all 7 lessons / 23 steps, including choice/bool targets. UI stays deferred until actual SDK support is proven.
