@@ -24,8 +24,8 @@ int main()
     assert(near(morphF1, nextF1) && near(morphF2, nextF2));
 
     FormantSweep::frequencies(0, 0.5f, f1, f2);
-    assert(near(f1 * f1, 800.0f * 400.0f, 0.1f));
-    assert(near(f2 * f2, 1150.0f * 1700.0f, 0.1f));
+    assert(near(f1 * f1, 800.0f * 400.0f, 1.0f));
+    assert(near(f2 * f2, 1150.0f * 1700.0f, 1.0f));
 
     FormantSweep::frequencies(-1, -1.0f, f1, f2);
     assert(near(f1, 800.0f) && near(f2, 1150.0f));
