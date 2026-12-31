@@ -1,6 +1,6 @@
 # Expressive FX — product and DSP specification
 
-Status: feature design only. No new effect DSP or parameters are implemented by this document.
+Status: Manual Wah has a first integrated prototype on `foundation/project-specification`; Auto-Wah, LFO Wah and the other listed effects remain design-stage. This document records constraints and does not itself implement DSP.
 Target: Dubstep Suite on MPC Live II Gen 1, pinned MPC Plugin Builder SDK 1.2.
 
 ## Product direction
@@ -48,12 +48,12 @@ Consequences:
 ## Parameter and UI compatibility
 
 - Never rename, reorder or repurpose the existing 45 stable parameter IDs.
-- The first wah integration is expected to append two IDs (`wah_mode`, `wah_pedal`) and raise the parameter contract to 47; this is a design decision only until code and all validators are updated.
+- Manual Wah now appends `wah_mode` (Off/Manual) and `wah_pedal` (0–100%) after the existing 45 stable IDs, for a 47-parameter contract. Preset defaults keep Wah Off. CI must validate the description, MPC UI mapping, Teacher catalog, factory preset conversion and isolated renders.
 - Any future parameters are appended with new stable IDs and added to the MPCP state, preset manifest, description checks, Teacher catalog validation and render tests.
 - Do not claim a parameter exists until it is declared in the plugin and exposed through the validated host contract.
 - The current six pages (MIX, OSC, FILTER, ENV, MOTION, PLAY) and vertical Q-Link group contract remain unchanged for the first DSP prototype.
 - The pinned SDK's ordinary touch UI is function-key pages. Its GUI-Popout.json / GUI-ProgramEdit.json are desktop GUI layouts, not a supported MPC Live II touch overlay. Do not use a desktop popout as proof of a hardware Teacher/Lab or FX overlay.
-- Manual Wah uses the spare third Q-Link column on FILTER (Wah Mode / Wah Pedal) while preserving the six-page structure and current first two columns. This is a proposed mapping pending implementation, CI preview and real MPC interaction.
+- Manual Wah uses the spare third Q-Link column on FILTER (Wah Mode / Wah Pedal) while preserving the six-page structure and current first two columns. The static SDK preview is a layout check only; real MPC touch/Q-Link interaction remains unverified.
 
 ## Real-time and acceptance requirements
 
