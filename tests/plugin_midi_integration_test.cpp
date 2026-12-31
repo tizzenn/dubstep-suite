@@ -637,7 +637,7 @@ int main()
     }
 
     // Exercise the SDK's real MPCP state chunk on the actual plugin. Save
-    // all 37 parameters, switch to a factory program, then restore by stable ID.
+    // all 45 parameters, mutate a live value, then restore by stable ID.
     DubstepSuite statePlugin;
     float stateValues[kNumParams] = {
         -12.0f, 3.0f, -1.0f, 73.0f, 2.0f, 1.0f, 42.0f, 1.0f, -2.0f, 61.0f,
@@ -660,8 +660,8 @@ int main()
         std::fprintf(stderr, "SDK state save did not produce an MPCP chunk\\n");
         return 37;
     }
-    statePlugin.setProgram(3); // Brostep Bite must replace the saved custom values.
-    if (std::fabs(statePlugin.get(kFmAmount) - 75.0f) > 1.0e-5f)
+    statePlugin.set(kFmAmount, 12.0f); // Mutate live state; factory sounds now use MPC .xpl files.
+    if (std::fabs(statePlugin.get(kFmAmount) - 12.0f) > 1.0e-5f)
         return 38;
     if (!statePlugin.internalLoadState(savedState.data(), savedState.size()))
     {
