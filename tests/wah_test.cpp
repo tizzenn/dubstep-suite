@@ -64,7 +64,12 @@ int main()
     assert(fastRelease.value() < slowRelease.value());
     fastRelease.setReleaseMs(5000.0f);
     slowRelease.setReleaseMs(-100.0f);
-    assert(fastRelease.value() < slowRelease.value());
+    for (int i = 0; i < 480; ++i)
+    {
+        fastRelease.process(0.0f);
+        slowRelease.process(0.0f);
+    }
+    assert(fastRelease.value() > slowRelease.value());
 
     std::cout << "Wah sweep and envelope helper tests passed\n";
     return 0;
