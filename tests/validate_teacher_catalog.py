@@ -17,8 +17,8 @@ catalog = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
 
 # Match the stable ID passed as the first argument to addParam(...).
 parameter_ids = set(re.findall(r'addParam\s*\(\s*mpc::\w+Param\s*\(\s*"([^"]+)"', source))
-if len(parameter_ids) != 47:
-    fail(f"expected 47 live parameter IDs, found {len(parameter_ids)}")
+if len(parameter_ids) != 49:
+    fail(f"expected 49 live parameter IDs, found {len(parameter_ids)}")
 
 preset_names = {item["name"] for item in presets.get("presets", [])}
 lessons = catalog.get("lessons")
