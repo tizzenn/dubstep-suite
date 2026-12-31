@@ -1,0 +1,74 @@
+# Expressive FX — product and DSP specification
+
+Status: feature design only. No new effect DSP or parameters are implemented by this document.
+Target: Dubstep Suite on MPC Live II Gen 1, pinned MPC Plugin Builder SDK 1.2.
+
+## Product direction
+
+Dubstep Suite should feel playable and characterful, not merely expose technical synthesizer parameters. Prioritise expressive movement and recognisable tone-shaping effects, with direct controls and Q-Link-friendly groupings. Preserve the current six-page UI and existing Q-Link column contract until an actual MPC touch workflow validates any change.
+
+The user explicitly called out wah-wah and asked for similarly fun effects. Treat wah as a first-class design goal, not a throwaway preset trick.
+
+## Effect roadmap (proposed, not implemented)
+
+### Tier 1 — expressive filter movement
+
+1. **Manual Wah** — a pedal-like, continuously controllable resonant band-pass / peak sweep. It must feel smooth across the useful range, avoid harsh jumps and offer a practical sweep range rather than simply mapping 0–100 linearly to 20–18 kHz.
+2. **Auto-Wah** — envelope follower drives the filter sweep. Include sensitivity, attack/release smoothing and polarity/amount so soft and hard playing can produce different movement.
+3. **LFO Wah** — reuse tempo-synchronised modulation where possible; distinguish this from a static manual pedal and avoid duplicating LFO controls unnecessarily.
+4. **Expression input** — evaluate a documented MIDI CC / expression route (e.g. assignable pedal CC) only after confirming the SDK event and host contracts. Do not silently hijack pitch bend, sustain or another existing controller.
+
+Wah must be available as a performance gesture: one main sweep control, one depth/amount control, and optional sensitivity or resonance on a secondary control. Keep the low sub clean and stable unless the user deliberately routes it through the effect.
+
+### Tier 2 — vocal and animated character
+
+- **Vowel / Formant Filter** — controlled vowel shapes with audible transitions (e.g. A/E/I/O/U), ideally interpolated between formant targets. Describe this accurately as a formant filter; do not claim a true talkbox.
+- **Phaser** — staged all-pass movement with controllable rate/depth/feedback and optional tempo sync.
+- **Flanger** — short modulated delay with feedback and mix; fixed memory allocated in prepare().
+- **Stutter / repeat** — only if transport/event timing can be handled deterministically and bounded without allocating or blocking in process().
+
+### Tier 3 — aggressive texture
+
+- **Bitcrush / sample-rate reduction** — explicit bit-depth and rate controls, with anti-aliasing/character choices documented honestly.
+- **Additional distortion colours** — fold/wavefold or asymmetric variants only where they offer a clearly different sound from existing Harmonic Lab (Smooth/Tube/Round/Hard).
+- **Tape-stop / pitch-drop transition** — defer until transport, note lifecycle, and automation behaviour can be tested reliably.
+
+## Current signal path (verified)
+
+Per voice: oscillator A/B and FM -> Harmonic Lab on the upper layer -> clean sub added -> Filter A -> optional Filter B -> amp envelope / voice mix. A final master safety stage follows polyphony summing, then the stereo Space side processor.
+
+Consequences:
+- A wah can initially be implemented by modulating an existing filter stage, avoiding a third filter per voice.
+- Auto-wah needs a bounded envelope follower and smoothing; choose whether it follows per-voice pre-filter level or a defined shared performance envelope and document that choice.
+- A formant filter, phaser or flanger is a genuinely new DSP stage and must be costed separately; do not overload the current filter names or imply these effects already exist.
+- The dedicated sub is currently added before Filter A, so the existing filters affect it. If the desired wah should leave sub untouched, define an explicit split/route rather than assuming it is already isolated.
+
+## Parameter and UI compatibility
+
+- Never rename, reorder or repurpose the existing 45 stable parameter IDs.
+- Any future parameters are appended with new stable IDs and added to the MPCP state, preset manifest, description checks, and render tests.
+- Do not claim a parameter exists until it is declared in the plugin and exposed through the validated host contract.
+- The current six pages (MIX, OSC, FILTER, ENV, MOTION, PLAY) and vertical Q-Link group contract remain unchanged for the first DSP prototype.
+- The pinned SDK's ordinary touch UI is function-key pages. Its GUI-Popout.json / GUI-ProgramEdit.json are desktop GUI layouts, not a supported MPC Live II touch overlay. Do not use a desktop popout as proof of a hardware Teacher/Lab or FX overlay.
+- First prototype should reuse existing Filter page controls and existing modulation where possible. If a new effect needs more controls, propose a small coherent Q-Link group and validate on supported hardware before expanding the touch UI.
+
+## Real-time and acceptance requirements
+
+- All per-voice state is fixed-size and prepared outside process(); no allocation, locks, I/O, logging or blocking in the audio callback.
+- Smooth all continuous controls and coefficient changes; prevent zipper noise and unstable resonant feedback.
+- Bound envelope follower state and all feedback loops; clamp pathological parameter combinations.
+- Test silence, DC, clipping, denormals, NaN/Inf, abrupt parameter changes, note stealing, reset, polyphonic overlap and mono fold-down.
+- Render isolated effect on/off and parameter sweeps at native sample rates; compare spectral output and confirm the effect is audible at moderate settings.
+- Measure worst-case ARM32 cost on the MPC Live II target. Native desktop benchmarks are reference data only.
+- Stress four voices, both existing filters, FM, Drive, both LFOs and the proposed effect simultaneously at 44.1/48 kHz and multiple block sizes.
+- No release or hardware installation without explicit authorisation.
+
+## Initial implementation order
+
+1. Keep Teacher/Lab data work separate from DSP.
+2. Prototype Manual Wah by reusing a filter path, with a small deterministic helper and unit/render tests.
+3. Add Auto-Wah only after selecting and documenting its envelope source and verifying parameter-thread behaviour.
+4. Evaluate Formant Filter as the next distinct character feature.
+5. Consider Phaser/Flanger and destructive transition effects only after ARM32 headroom is measured.
+
+This document is a design constraint and prioritisation record, not a promise that all listed effects will ship.
