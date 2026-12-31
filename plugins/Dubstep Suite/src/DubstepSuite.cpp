@@ -155,7 +155,7 @@ public:
         addParam(mpc::floatParam("macro_grit", "Grit", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(mpc::floatParam("macro_sub", "Sub", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(mpc::floatParam("macro_shape", "Shape", 0.0f, 100.0f, 50.0f, "%", 0));
-        addParam(mpc::choiceParam("wah_mode", "Wah Mode", {"Off", "Manual", "Auto"}, 0));
+        addParam(mpc::choiceParam("wah_mode", "Wah Mode", {"Off", "Manual", "Auto", "LFO"}, 0));
         addParam(mpc::floatParam("wah_pedal", "Wah Pedal", 0.0f, 100.0f, 50.0f, "%", 0));
         addParam(mpc::floatParam("wah_sensitivity", "Wah Sens", 0.0f, 100.0f, 45.0f, "%", 0));
         addParam(mpc::logParam("wah_release", "Wah Rel", 20.0f, 500.0f, 140.0f, "ms", 0));
@@ -650,6 +650,14 @@ private:
                     for (Voice& v : voices_)
                         v.wahFilter.set(dubstep::WahSweep::frequency(v.wahEnvelope.value()),
                                         dubstep::WahSweep::resonance(0.8f));
+                else if (wahMode == 3)
+                {
+                    const float lfoPosition = 0.5f + 0.5f *
+                        std::max(-1.0f, std::min(1.0f, lfoValue)) * effectiveLfoDepth;
+                    const float lfoCutoff = dubstep::WahSweep::frequency(lfoPosition);
+                    for (Voice& v : voices_)
+                        v.wahFilter.set(lfoCutoff, dubstep::WahSweep::resonance(0.8f));
+                }
                 if (lfoTarget == 1)
                 {
                     const float cutoff = std::max(20.0f, std::min(18000.0f,
