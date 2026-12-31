@@ -13,6 +13,14 @@ This roadmap turns the approved Dubstep Suite design into small, testable milest
 - No merge to main, public release or physical MPC installation/test is authorised.
 
 
+## Current milestone update — 2026-12-31 (Teacher catalog CI and expressive FX direction)
+
+- Teacher lesson catalog now contains 7 lessons / 23 steps and is checked against the live 45 parameter IDs and 30 factory presets. CI run #370 (commit b60bee343db2ceac63f4db7934ed4735b675fc8a) completed successfully; all 32 validation steps passed, including DSP/MIDI, native/ARM32/ARM64 builds, host_sim, catalog validation, audio renders, six-page UI preview and complete package validation.
+- Pinned SDK 1.2 UI documentation was inspected. The regular MPC touch UI is function-key pages; GUI-Popout.json and GUI-ProgramEdit.json are desktop GUI layouts, not an MPC Live II touch overlay. Do not claim they solve on-device Teacher/Lab navigation.
+- Added docs/EXPRESSIVE-FX-SPEC.md. It records the user's explicit wah-wah request as a first-class feature direction and proposes Manual Wah, Auto-Wah, LFO Wah, vowel/formant filtering, phaser, flanger, stutter, bitcrush and additional distortion colours in staged tiers. This is a design document only; none of those new effects or parameters are implemented.
+- Current signal path was verified in source: oscillator A/B + FM -> Harmonic Lab (upper layer) -> clean sub added -> Filter A -> optional Filter B -> amp/voice mix -> master safety -> stereo Space side processor. A first Manual Wah prototype may reuse an existing filter stage; Auto-Wah needs a defined envelope source and smoothing. The sub currently passes through Filter A/B, so preserving a clean sub during wah requires an explicit routing decision.
+- Preserve the 45 stable parameter IDs, six MPC pages and vertical Q-Link grouping until a tested UI/DSP change is deliberately approved. No merge to main, release, or MPC hardware installation/test.
+
 ## Current baseline — evolving MPC instrument prototype
 
 **Verified core (latest completed full CI run 325, merged from `foundation/ui-ergonomics` into `foundation/project-specification`):** dual wavetable oscillators, dedicated sub, dual filters, two independently tempo/PPQ-synchronised LFOs, phase-modulation/FM path, per-voice ADAA Harmonic Lab with four selectable curves, seven factory programs and 37 parameter IDs. CI builds native, ARM32 and ARM64 packages; runs direct-plugin MIDI, DSP, simulator and audio-render checks; previews the seven-page MPC UI; and validates the complete package. Runs 286, 291, 308, 313, 318 and 321 add legal-parameter stress coverage, a scoped C++ and C heap-allocation guard, SDK adapter MIDI offset tests, full seven-page UI validation, malformed process-context guards, and real SDK MPCP state round-trip coverage. Earlier milestones remain recorded below for history; the current baseline is the implementation described here.
