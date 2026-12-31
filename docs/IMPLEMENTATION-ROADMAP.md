@@ -153,3 +153,10 @@ No merge to `main`, public release or MPC installation is authorised by this roa
 - Added `tests/validate_teacher_catalog.py`. It extracts the live 45 parameter IDs from the C++ declarations, checks lesson IDs and step IDs, starting preset names, prerequisite references/cycles, and ensures every referenced/target parameter exists (and every target is declared in that step's parameter list).
 - Added the validator to CI before the existing parameter/preset contract check. A parallel source-side contract audit found 45 unique parameter IDs, 30 presets, 7 lessons, 23 steps and zero reference/prerequisite issues. This is a local structural audit; CI is still the authoritative execution result.
 - Source commits: catalog `8075be43b858ee8775e61c2bdaf2b0eb2923f822`; validator `94fff5b21c4e4ab522d3ab4122cfb09c0a62c8af`; CI integration `6d9179da675881abcf6612476fd68ef3c77a4d83`. CI run #368 (52872206335) was still in progress at last inspection; do not mark the catalog validated until the new step and full workflow pass.
+
+## Follow-up — wah helper test correction
+
+- The first wah test runs failed because the test used 480 samples at 48 kHz (10 ms) while asserting the response expected after 50 ms. The helper's 5 ms attack coefficient was not the cause.
+- Corrected the attack test to 2400 samples (50 ms). On CI run #380, the dedicated wah sweep / Auto-Wah envelope step passed. The full 37-step workflow was still running at the last poll; do not mark the overall build green until it completes.
+- Fix commit: 6819bebc38798358725c2e572d5c1b6f88ceef8e.
+
