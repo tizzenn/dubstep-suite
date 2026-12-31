@@ -59,7 +59,7 @@ public:
                 (parameter.kind == mpc::Param::Kind::Bool && value != 0.0f && value != 1.0f) ||
                 (parameter.kind == mpc::Param::Kind::Choice &&
                  (std::round(value) != value || value < 0.0f ||
-                  value >= static_cast<float>(parameter.choices.size())))
+                  value >= static_cast<float>(parameter.choices.size()))))
                 return false;
         }
         for (std::size_t i = 0; i < count; ++i)
