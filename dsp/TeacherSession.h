@@ -29,6 +29,9 @@ public:
         if (stepCount == 0 || current == nullptr || parameterCount == 0 ||
             parameterCount > kMaxParameters)
             return false;
+        for (std::size_t i = 0; i < parameterCount; ++i)
+            if (!std::isfinite(current[i]))
+                return false;
         stepCount_ = stepCount;
         stepIndex_ = 0;
         parameterCount_ = parameterCount;
@@ -42,6 +45,9 @@ public:
     {
         if (!active_ || current == nullptr || parameterCount != parameterCount_)
             return;
+        for (std::size_t i = 0; i < parameterCount_; ++i)
+            if (!std::isfinite(current[i]))
+                return;
         capture(current);
     }
 
@@ -64,6 +70,7 @@ public:
                std::size_t targetCount, bool listeningConfirmed) noexcept
     {
         if (!active_ || stage_ != Stage::Check || current == nullptr ||
+            targetCount > parameterCount_ ||
             (targetCount != 0 && (indices == nullptr || targets == nullptr || tolerances == nullptr)))
             return false;
 
@@ -73,6 +80,9 @@ public:
             if (index >= parameterCount_ || !std::isfinite(current[index]) ||
                 !std::isfinite(targets[i]) || !std::isfinite(tolerances[i]) || tolerances[i] < 0.0f)
                 return false;
+            for (std::size_t previous = 0; previous < i; ++previous)
+                if (indices[previous] == indices[i])
+                    return false;
             const float delta = current[index] - targets[i];
             if (delta > tolerances[i] || delta < -tolerances[i])
                 return false;
