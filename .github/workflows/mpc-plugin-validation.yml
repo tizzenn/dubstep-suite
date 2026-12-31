@@ -256,6 +256,29 @@ jobs:
           .sdk-tools/host_sim "$native_plugin" render "${sub_common[@]}" --set "Wah Mode=Manual" --set "Wah Pedal=100" --out "../plugins/Dubstep Suite/build/wah-sub-on.wav"
           python ../tests/assert_wah_sub_unchanged.py "../plugins/Dubstep Suite/build/wah-sub-off.wav" "../plugins/Dubstep Suite/build/wah-sub-on.wav"
 
+      - name: Render and verify per-voice Auto-Wah
+        working-directory: mpc-plugin-builder-sdk
+        shell: bash
+        run: |
+          native_plugin="$(find "../plugins/Dubstep Suite/build/native" -maxdepth 1 -type f -name 'dubstep-suite.so' -print -quit)"
+          test -n "$native_plugin"
+          common=(--seconds 1.5 --set "A Wave=Saw" --set "A Level=100" --set "B Level=0" --set "Sub Level=0" --set "A Cutoff=18000" --notes "0.1:48:100:0.35")
+          .sdk-tools/host_sim "$native_plugin" render "${common[@]}" --set "Wah Mode=Off" --out "../plugins/Dubstep Suite/build/autowah-off.wav"
+          .sdk-tools/host_sim "$native_plugin" render "${common[@]}" --set "Wah Mode=Auto" --set "Wah Sens=0" --set "Wah Rel=20" --out "../plugins/Dubstep Suite/build/autowah-soft.wav"
+          .sdk-tools/host_sim "$native_plugin" render "${common[@]}" --set "Wah Mode=Auto" --set "Wah Sens=100" --set "Wah Rel=20" --out "../plugins/Dubstep Suite/build/autowah-sensitive.wav"
+          .sdk-tools/host_sim "$native_plugin" render "${common[@]}" --set "Wah Mode=Auto" --set "Wah Sens=65" --set "Wah Rel=20" --out "../plugins/Dubstep Suite/build/autowah-fast-release.wav"
+          .sdk-tools/host_sim "$native_plugin" render "${common[@]}" --set "Wah Mode=Auto" --set "Wah Sens=65" --set "Wah Rel=500" --out "../plugins/Dubstep Suite/build/autowah-slow-release.wav"
+          for render in autowah-off autowah-soft autowah-sensitive autowah-fast-release autowah-slow-release; do
+            python ../tests/analyze_host_render.py "../plugins/Dubstep Suite/build/$render.wav"
+          done
+          python ../tests/compare_host_renders.py "../plugins/Dubstep Suite/build/autowah-off.wav" "../plugins/Dubstep Suite/build/autowah-soft.wav"
+          python ../tests/compare_host_renders.py "../plugins/Dubstep Suite/build/autowah-soft.wav" "../plugins/Dubstep Suite/build/autowah-sensitive.wav"
+          python ../tests/compare_host_renders.py "../plugins/Dubstep Suite/build/autowah-fast-release.wav" "../plugins/Dubstep Suite/build/autowah-slow-release.wav"
+          sub_common=(--seconds 1.5 --set "A Level=0" --set "B Level=0" --set "Sub Level=100" --notes "0.1:36:100:0.35")
+          .sdk-tools/host_sim "$native_plugin" render "${sub_common[@]}" --set "Wah Mode=Off" --out "../plugins/Dubstep Suite/build/autowah-sub-off.wav"
+          .sdk-tools/host_sim "$native_plugin" render "${sub_common[@]}" --set "Wah Mode=Auto" --set "Wah Sens=100" --set "Wah Rel=500" --out "../plugins/Dubstep Suite/build/autowah-sub-on.wav"
+          python ../tests/assert_wah_sub_unchanged.py "../plugins/Dubstep Suite/build/autowah-sub-off.wav" "../plugins/Dubstep Suite/build/autowah-sub-on.wav"
+
       - name: Render MPC touch UI preview and reject layout warnings
         working-directory: mpc-plugin-builder-sdk
         run: |
