@@ -89,7 +89,10 @@
           "widget": "knob",
           "overlay": "menu"
         },
-        "empty",
+        {
+          "param": "Wah Mode",
+          "widget": "switch"
+        },
         "empty",
         {
           "param": "A Cutoff",
@@ -99,7 +102,10 @@
           "param": "B Cutoff",
           "widget": "knob"
         },
-        "empty",
+        {
+          "param": "Wah Pedal",
+          "widget": "knob"
+        },
         "empty",
         {
           "param": "A Res",
