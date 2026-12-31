@@ -274,6 +274,7 @@ public:
         cachedFilterBCutoff_ = cachedFilterBResonance_ = -1.0f;
         cachedFilterBMode_ = -1;
         cachedWahMode_ = -1;
+        cachedFormantMode_ = -1;
         cachedWahPedal_ = -1.0f;
         cachedWahRelease_ = -1.0f;
         cachedWahCutoff_ = 1100.0f;
