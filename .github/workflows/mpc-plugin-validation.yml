@@ -55,11 +55,6 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/teacher_session_test.cpp -o /tmp/dubstep-teacher-session-test
           /tmp/dubstep-teacher-session-test
 
-      - name: Test Teacher SDK parameter adapter and snapshot roundtrip
-        run: |
-          c++ -std=c++17 -O2 -Wall -Wextra -Werror -Impc-plugin-builder-sdk/framework tests/teacher_parameter_adapter_test.cpp -o /tmp/dubstep-teacher-adapter-test
-          /tmp/dubstep-teacher-adapter-test
-
       - name: Test phase modulation safety helpers
         run: |
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/phase_mod_test.cpp -o /tmp/dubstep-phase-mod-test
@@ -92,6 +87,11 @@ jobs:
           repository: inmusic-software/mpc-plugin-builder-sdk
           ref: 0e1866d2bb7d7527b4a1bde532aa754516bd0544
           path: mpc-plugin-builder-sdk
+
+      - name: Test Teacher SDK parameter adapter and snapshot roundtrip
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror -Impc-plugin-builder-sdk/framework tests/teacher_parameter_adapter_test.cpp -o /tmp/dubstep-teacher-adapter-test
+          /tmp/dubstep-teacher-adapter-test
 
       - name: Test MIDI note and voice lifecycle
         run: |
