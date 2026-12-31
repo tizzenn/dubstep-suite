@@ -1,12 +1,19 @@
 # DSP implementation roadmap
 
-## Current milestone update — 2026-12-31 (two-formant Vowel Filter prototype)
+## Current milestone update — 2026-12-31 (Formant validation complete; Phaser next)
+
+- Formant prototype is validated by CI #427 (run ID `52880599547`, commit `77dd060054d062ed64c4216fe7878fa181e16373`): all 42 steps passed, including native/ARM32/ARM64 package builds, Formant helper tests, real plugin MIDI/MPCP state round-trip with 53 parameters, Teacher catalog, exact parameter/UI/preset checks, touch UI preview and complete package validation.
+- Formant renders passed: Off vs A difference RMS 0.05068; A vs E 0.03267; dry vs wet 0.05068. All outputs were audible and unclipped. Sub-only Off/On comparison was sample-identical (max delta 0). host_sim reported roughly 0.40–0.44% real time on the CI computer; this is not an MPC Live II CPU figure.
+- Documentation-only workflow #429 on current branch head `9be30ed79c5d4cfc5909cecaac16b9b25aee85d5` also passed. No physical MPC performance or touch workflow validation.
+- Next effect design: four-stage first-order Phaser on the upper layer only; reuse LFO 2 for rate/shape/tempo sync, and place dedicated On/Off, Depth, Feedback and Mix controls in the currently unused fourth Q-Link column of FILTER. Keep sub bypass exact. Evaluate coefficient updates at 1/16-sample cadence, feedback stability, four-voice CPU and renders before integration. Flanger remains after Phaser because its modulated delay needs a separate fixed-memory/CPU budget.
+
+## Previous milestone update — 2026-12-31 (two-formant Vowel Filter prototype)
 
 - Added `dsp/Formant.h` with approximate two-formant targets for A/E/I/O/U and logarithmic cyclic morph to the next vowel. This is a simplified synthetic formant colour, not a physical vocal model or a true talkbox.
 - Integrated two parallel fixed-state SDK SVFs per voice on the upper layer after Harmonic Lab and before Wah/sub summing. Formant Off/On, Vowel, Morph (0–100 cyclic to next vowel) and Fmnt Mix (0–100 wet/dry) occupy the spare third OSC Q-Link column. Morph/mix smoothers are 10/5 ms; coefficients update at the existing 16-sample cadence. The sub bypasses Formant and all Wah modes.
 - Appended four IDs after the existing 49, total 53: `formant_mode`, `formant_vowel`, `formant_morph`, `formant_mix`. Updated all seven complete base presets with Off/A/0/70 defaults; derived presets inherit. Updated exact parameter/UI checker, Teacher validator and MPCP state round-trip fixture to 53 IDs/values.
 - Added unit tests for A/E/I/O/U targets, logarithmic midpoint, cyclic boundary equivalence, clamping and NaN. CI render step checks Off vs A, A vs E, dry vs wet, and sub-only Off/On equality.
-- CI #427 (run ID `52880599547`, commit `77dd060054d062ed64c4216fe7878fa181e16373`) had passed the new Formant unit test and 53-parameter real plugin MIDI/state integration; native/ARM32/ARM64 package build was still in progress at last poll, with 19/42 steps complete and no failures. Do not mark the Formant feature green until build, Teacher/preset/UI validators, all renders, sub bypass, UI preview and package validation complete.
+- At the time of this earlier note, CI #427 was still running. Its final result is recorded in the validation section above: all 42 steps passed.
 - Next: inspect build/render output and desktop CPU; fix any concrete failures. Do not claim MPC performance from desktop measurements. No merge to main, release, or MPC installation/test.
 
 ## Current milestone update — 2026-12-31 (LFO Wah prototype)
