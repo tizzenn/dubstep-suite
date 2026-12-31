@@ -77,6 +77,8 @@ enum ParamIndex
     kMacroShape,
     kWahMode,
     kWahPedal,
+    kWahSensitivity,
+    kWahRelease,
     kNumParams
 };
 
@@ -93,6 +95,7 @@ struct Voice
     mpc::dsp::SVF filterA;
     mpc::dsp::SVF filterB;
     mpc::dsp::SVF wahFilter;
+    dubstep::WahEnvelopeFollower wahEnvelope;
     float velocity = 0.0f;
     dubstep::HarmonicLab harmonics;
 };
@@ -152,8 +155,10 @@ public:
         addParam(mpc::floatParam("macro_grit", "Grit", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(mpc::floatParam("macro_sub", "Sub", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(mpc::floatParam("macro_shape", "Shape", 0.0f, 100.0f, 50.0f, "%", 0));
-        addParam(mpc::choiceParam("wah_mode", "Wah Mode", {"Off", "Manual"}, 0));
+        addParam(mpc::choiceParam("wah_mode", "Wah Mode", {"Off", "Manual", "Auto"}, 0));
         addParam(mpc::floatParam("wah_pedal", "Wah Pedal", 0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(mpc::floatParam("wah_sensitivity", "Wah Sens", 0.0f, 100.0f, 45.0f, "%", 0));
+        addParam(mpc::logParam("wah_release", "Wah Rel", 20.0f, 500.0f, 140.0f, "ms", 0));
 
         if (numParams() != kNumParams)
             mpc::log("Dubstep Suite: parameter count mismatch (%d vs %d)", numParams(), kNumParams);
@@ -183,6 +188,7 @@ public:
             v.filterA.setSampleRate(sampleRate_);
             v.filterB.setSampleRate(sampleRate_);
             v.wahFilter.setSampleRate(sampleRate_);
+            v.wahEnvelope.prepare(static_cast<float>(sampleRate_), 5.0f, 140.0f);
             v.harmonics.prepare(static_cast<float>(sampleRate_));
         }
         master_.setTime(10.0f, sampleRate_);
@@ -215,6 +221,7 @@ public:
             v.filterA.reset();
             v.filterB.reset();
             v.wahFilter.reset();
+            v.wahEnvelope.reset();
             v.harmonics.reset();
             v.oscA.resetPhase();
             v.oscB.resetPhase();
@@ -251,6 +258,7 @@ public:
         cachedFilterBMode_ = -1;
         cachedWahMode_ = -1;
         cachedWahPedal_ = -1.0f;
+        cachedWahRelease_ = -1.0f;
         cachedWahCutoff_ = 1100.0f;
         master_.snap(mpc::dsp::dbToGain(get(kMaster)));
         oscALevel_.snap(get(kOscALevel) * 0.01f);
@@ -325,6 +333,8 @@ public:
         const float filterBResonance = get(kFilterBResonance) * 0.01f;
         const int wahMode = getInt(kWahMode);
         const float wahPedal = get(kWahPedal);
+        const float wahSensitivity = get(kWahSensitivity) * 0.01f;
+        const float wahRelease = get(kWahRelease);
         const float bendRange = get(kBendRange);
         macroWeight_.setTarget(get(kMacroWeight) * 0.01f);
         macroBite_.setTarget(macroBiteTarget);
@@ -448,6 +458,12 @@ public:
             cachedWahCutoff_ = dubstep::WahSweep::frequency(wahPedal * 0.01f);
             cachedWahPedal_ = wahPedal;
         }
+        if (wahRelease != cachedWahRelease_)
+        {
+            for (Voice& v : voices_) v.wahEnvelope.setReleaseMs(wahRelease);
+            cachedWahRelease_ = wahRelease;
+        }
+        const float wahSensitivityGain = dubstep::WahSweep::sensitivity(wahSensitivity);
         wahCutoff_.setTarget(cachedWahCutoff_);
         if (filterBMode != cachedFilterBMode_)
         {
@@ -497,12 +513,12 @@ public:
             const mpc::MidiEvent& event = ctx.midi[e];
             const int offset = mpc::clamp(event.sampleOffset, pos, ctx.numFrames);
             if (offset > pos)
-                render(ctx, pos, offset, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
+                render(ctx, pos, offset, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, wahSensitivityGain, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
             handleMidi(event);
             pos = offset;
         }
         if (pos < ctx.numFrames)
-            render(ctx, pos, ctx.numFrames, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
+            render(ctx, pos, ctx.numFrames, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, wahSensitivityGain, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
     }
 
 private:
@@ -573,7 +589,7 @@ private:
     }
 
     void render(mpc::ProcessContext& ctx, int start, int end, int filterAMode, int filterBMode,
-                int driveCharacter, int lfoTarget, int lfo2Target, int wahMode,
+                int driveCharacter, int lfoTarget, int lfo2Target, int wahMode, float wahSensitivityGain,
                 float baseWaveA, float baseWaveB,
                 float baseCutoffA, float baseResA, float baseCutoffB, float baseResB)
     {
@@ -630,6 +646,10 @@ private:
                 if (wahMode == 1)
                     for (Voice& v : voices_)
                         v.wahFilter.set(wahCutoffCurrent, dubstep::WahSweep::resonance(0.8f));
+                else if (wahMode == 2)
+                    for (Voice& v : voices_)
+                        v.wahFilter.set(dubstep::WahSweep::frequency(v.wahEnvelope.value()),
+                                        dubstep::WahSweep::resonance(0.8f));
                 if (lfoTarget == 1)
                 {
                     const float cutoff = std::max(20.0f, std::min(18000.0f,
@@ -692,12 +712,16 @@ private:
                 const float upperLayer = voice.harmonics.process(oscillatorAB, drive, driveCharacter);
                 // Manual Wah is an optional band-pass stage on the upper layer only.
                 // The dedicated sub bypasses this new stage and keeps its existing Filter A/B route.
-                const float wahLayer = wahMode == 1 ? voice.wahFilter.process(upperLayer, 1) : upperLayer;
+                const float ampEnvelope = voice.amp.process();
+                if (wahMode == 2)
+                    voice.wahEnvelope.process(upperLayer * ampEnvelope * voice.velocity * wahSensitivityGain);
+                // Manual and Auto Wah process only the upper layer; the dedicated sub bypasses both.
+                const float wahLayer = wahMode > 0 ? voice.wahFilter.process(upperLayer, 1) : upperLayer;
                 const float oscillatorMix = wahLayer + voice.subOsc.process() * effectiveSubLevel;
                 float sample = voice.filterA.process(oscillatorMix, filterAMode);
                 if (filterBMode > 0)
                     sample = voice.filterB.process(sample, filterBMode - 1);
-                sum += sample * voice.amp.process() * voice.velocity;
+                sum += sample * ampEnvelope * voice.velocity;
 
                 if (!voice.amp.isActive())
                     allocator_.voiceFinished(v);
@@ -740,6 +764,7 @@ private:
                     voices_[index].filterA.reset();
                     voices_[index].filterB.reset();
                     voices_[index].wahFilter.reset();
+                    voices_[index].wahEnvelope.reset();
                     voices_[index].harmonics.reset();
                     voices_[index].velocity = 0.0f;
                 });
@@ -753,6 +778,7 @@ private:
                 allocator_, event.note(), event.velocity(), channel, &stolen);
             Voice& voice = voices_[index];
             voice.wahFilter.reset();
+            voice.wahEnvelope.reset();
             if (!stolen)
             {
                 voice.oscA.resetPhase();
@@ -790,6 +816,7 @@ private:
     int cachedFilterBMode_ = -1;
     int cachedWahMode_ = -1;
     float cachedWahPedal_ = -1.0f;
+    float cachedWahRelease_ = -1.0f;
     float cachedWahCutoff_ = 1100.0f;
     float cachedBendRange_ = -1.0f;
     dubstep::MidiVoiceLifecycle<mpc::dsp::VoiceAllocator<kNumVoices>, kNumVoices> midiLifecycle_;
