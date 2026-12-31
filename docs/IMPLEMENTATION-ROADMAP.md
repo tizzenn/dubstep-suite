@@ -1,5 +1,15 @@
 # DSP implementation roadmap
 
+## Current milestone update — 2026-12-31 (Auto-Wah integration prototype)
+
+- Extended `wah_mode` choices to Off / Manual / Auto and appended `wah_sensitivity` (0–100%, default 45) and `wah_release` (20–500 ms, default 140) after the 47 existing IDs. Contract now has 49 parameters; all original IDs and the Manual Wah IDs remain stable.
+- Added a per-voice `WahEnvelopeFollower` with 5 ms attack and a 33-step release coefficient table precomputed in `prepare()`. Release changes select a table entry in the audio callback without exp/log calculations or allocation. Sensitivity maps to a bounded 0.5–4.0 detector gain.
+- Auto-Wah follows each voice's Harmonic Lab upper layer multiplied by that voice's amp envelope and velocity. This means independent notes have independent envelopes, and the detector responds naturally to note release. The dedicated sub bypasses both the new Manual and Auto Wah stages and is not included in the Auto detector.
+- Updated FILTER third Q-Link column: Wah Mode, Wah Pedal, Wah Sens, Wah Rel. Updated all seven complete base factory presets with Wah Off / pedal 50 / sensitivity 45 / release 140 defaults. Derived presets inherit these values.
+- Updated exact parameter/UI checker to expect 49 IDs and Off/Manual/Auto choices; Teacher validator now expects 49 IDs. Updated MPCP state round-trip fixture to cover all 49 parameters. Unit tests cover sensitivity range and fast/slow release selection. CI now renders Auto-Wah off/soft/sensitive and fast/slow release, and verifies sub-only output is unchanged.
+- CI #404 (run ID `52879273907`) passed the updated Wah helper tests; its MIDI integration was still running when checked and its state fixture predates the 49-parameter fix. CI #405 (run ID `52879278576`, commit `b0406cadea7fc763ce798f2faefa78c2bf94dfea`) passed helper and real plugin MIDI/state tests; native/ARM32/ARM64 package build was still running. Do not mark the full Auto-Wah integration green until the latest full run completes, including render comparisons and sub bypass.
+- Next: inspect build, Teacher/preset/UI validators, Auto-Wah render differences and sub test; fix concrete failures. No merge to main, release, or MPC installation/test. ARM32 build is compile validation, not a physical MPC CPU benchmark.
+
 ## Current milestone update — 2026-12-31 (Manual Wah integration prototype)
 
 - Integrated the first Manual Wah stage into `plugins/Dubstep Suite/src/DubstepSuite.cpp`: each voice now owns a fixed-state SDK SVF used as an optional band-pass stage on the Harmonic Lab upper layer. The dedicated sub is added after this new stage and therefore bypasses the wah itself; it retains the existing Filter A/B routing.
