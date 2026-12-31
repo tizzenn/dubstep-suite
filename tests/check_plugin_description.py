@@ -19,7 +19,7 @@ EXPECTED_PARAMS = [
     "bend_range", "drive", "drive_character",
     "macro_weight", "macro_bite", "macro_motion", "macro_growl",
     "macro_space", "macro_grit", "macro_sub", "macro_shape",
-    "wah_mode", "wah_pedal",
+    "wah_mode", "wah_pedal", "wah_sensitivity", "wah_release",
 ]
 
 if len(sys.argv) != 4:
@@ -62,7 +62,7 @@ expected_choices = {
     "filter_a_mode": ["LP", "BP", "HP", "Notch"],
     "filter_b_mode": ["Off", "LP", "BP", "HP", "Notch"],
     "drive_character": ["Smooth", "Tube", "Round", "Hard"],
-    "wah_mode": ["Off", "Manual"],
+    "wah_mode": ["Off", "Manual", "Auto"],
 }
 for param_id, choices in expected_choices.items():
     if by_id[param_id].get("choices") != choices:
@@ -139,7 +139,7 @@ expected_layout = {
     "FILTER": [
         ["A Mode", "A Cutoff", "A Res", "empty"],
         ["B Mode", "B Cutoff", "B Res", "empty"],
-        ["Wah Mode", "Wah Pedal", "empty", "empty"],
+        ["Wah Mode", "Wah Pedal", "Wah Sens", "Wah Rel"],
         empty_column,
     ],
     "ENV": [
