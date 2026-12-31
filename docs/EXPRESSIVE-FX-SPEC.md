@@ -1,6 +1,6 @@
 # Expressive FX — product and DSP specification
 
-Status: Manual Wah, per-voice Auto-Wah and LFO Wah have integrated prototypes on `foundation/project-specification`; Formant/Vowel Filter and the other listed effects remain design-stage. This document records constraints and does not itself implement DSP.
+Status: Manual Wah, per-voice Auto-Wah, LFO Wah and a two-formant Vowel Filter have integrated prototypes on `foundation/project-specification`; Phaser/Flanger and the other listed effects remain design-stage. This document records constraints and does not itself implement DSP.
 Target: Dubstep Suite on MPC Live II Gen 1, pinned MPC Plugin Builder SDK 1.2.
 
 ## Product direction
@@ -22,7 +22,7 @@ Wah must be available as a performance gesture: one main sweep control, one dept
 
 ### Tier 2 — vocal and animated character
 
-- **Vowel / Formant Filter** — controlled vowel shapes with audible transitions (e.g. A/E/I/O/U), ideally interpolated between formant targets. Describe this accurately as a formant filter; do not claim a true talkbox.
+- **Vowel / Formant Filter** — implemented as two parallel resonant band-pass SVFs per voice, with A/E/I/O/U targets and cyclic logarithmic morph between adjacent vowels. A wet/dry control blends the filtered upper layer. This is a deliberately simplified two-formant synthetic colour, not a physical vocal model and not a true talkbox.
 - **Phaser** — staged all-pass movement with controllable rate/depth/feedback and optional tempo sync.
 - **Flanger** — short modulated delay with feedback and mix; fixed memory allocated in prepare().
 - **Stutter / repeat** — only if transport/event timing can be handled deterministically and bounded without allocating or blocking in process().
@@ -43,16 +43,17 @@ Consequences:
 - The pinned SDK SVF is designed for fast cutoff modulation, but its set(cutoff, resonance) recalculates tan(); update coefficients at a bounded control rate (the current engine already uses a 1/16-sample filter-control cadence), not on every sample.
 - Auto-Wah now uses one fixed-state follower per voice, fed by the Harmonic Lab upper layer after the voice amp envelope and velocity. This gives independent note tracking for the four-voice synth; the dedicated sub is not part of the detector. Attack is configured at 5 ms in prepare(). Release is selected from 33 precomputed coefficients spanning 20–500 ms, so host release changes require no exponential calculation in the audio callback. Sensitivity maps 0–100% to a bounded 0.5–4.0 detector gain. Filter coefficients still update at the existing 16-sample cadence.
 - LFO Wah uses the existing LFO 1 output, including tempo sync and transport phase handling. The bipolar LFO value is scaled by LFO Depth and centred around 50% pedal position, then mapped through the same logarithmic 350–2200 Hz sweep. It adds no new parameter IDs or DSP state. LFO Target Off gives a dedicated Wah movement; selecting another target intentionally lets one LFO move both destinations.
+- Formant/Vowel Filter uses two fixed-state SVFs per voice in parallel on the upper layer after Harmonic Lab and before Wah/sub summing. The five approximate F1/F2 target pairs are interpolated logarithmically and cyclically (A→E→I→O→U→A). Morph and wet/dry mix are smoothed; coefficients update at the existing 16-sample cadence. The sub bypasses both formant SVFs and every Wah mode. This adds two filter states per voice and needs the full ARM32 build/render gate plus later real MPC CPU measurement.
 - A formant filter, phaser or flanger is a genuinely new DSP stage and must be costed separately; do not overload the current filter names or imply these effects already exist.
 - The dedicated sub is currently added before Filter A, so the existing filters affect it. If the desired wah should leave sub untouched, define an explicit split/route rather than assuming it is already isolated.
 
 ## Parameter and UI compatibility
 
 - Never rename, reorder or repurpose the existing 45 stable parameter IDs.
-- Manual Wah appended `wah_mode` (Off/Manual/Auto/LFO) and `wah_pedal` (0–100%); Auto-Wah then appended `wah_sensitivity` (0–100%, default 45) and `wah_release` (20–500 ms, default 140). The contract is now 49 parameters. Preset defaults keep Wah Off, pedal 50, sensitivity 45 and release 140. Never change the original 45 IDs or the first two appended Wah IDs.
+- Manual Wah appended `wah_mode` (Off/Manual/Auto/LFO) and `wah_pedal` (0–100%); Auto-Wah then appended `wah_sensitivity` (0–100%, default 45) and `wah_release` (20–500 ms, default 140). The contract is now 53 parameters. Preset defaults keep Wah Off, pedal 50, sensitivity 45 and release 140; Formant Off, vowel A, morph 0 and mix 70. Never change the original 45 IDs or the eight appended Wah/Formant IDs.
 - Any future parameters are appended with new stable IDs and added to the MPCP state, preset manifest, description checks, Teacher catalog validation and render tests.
 - Do not claim a parameter exists until it is declared in the plugin and exposed through the validated host contract.
-- The current six pages (MIX, OSC, FILTER, ENV, MOTION, PLAY) and vertical Q-Link group contract remain unchanged for the first DSP prototype.
+- The current six pages (MIX, OSC, FILTER, ENV, MOTION, PLAY) and vertical Q-Link group contract remain unchanged. Formant controls occupy the spare third Q-Link column on OSC (Formant / Vowel / Morph / Fmnt Mix); Wah controls remain on the third FILTER column.
 - The pinned SDK's ordinary touch UI is function-key pages. Its GUI-Popout.json / GUI-ProgramEdit.json are desktop GUI layouts, not a supported MPC Live II touch overlay. Do not use a desktop popout as proof of a hardware Teacher/Lab or FX overlay.
 - Wah uses the spare third Q-Link column on FILTER (Wah Mode / Wah Pedal / Wah Sens / Wah Rel) while preserving the six-page structure and current first two columns. The static SDK preview is a layout check only; real MPC touch/Q-Link interaction remains unverified.
 
@@ -63,7 +64,7 @@ Consequences:
 - Smooth all continuous controls and coefficient changes; prevent zipper noise and unstable resonant feedback.
 - Bound envelope follower state and all feedback loops; clamp pathological parameter combinations.
 - Test silence, DC, clipping, denormals, NaN/Inf, abrupt parameter changes, note stealing, reset, polyphonic overlap and mono fold-down.
-- Render isolated effect on/off and parameter sweeps at native sample rates; compare spectral output and confirm the effect is audible at moderate settings.
+- Render isolated effect on/off and parameter sweeps at native sample rates; compare spectral output and confirm the effect is audible at moderate settings. For Formant, verify A/E and adjacent-vowel morph differences, wet/dry operation, and sub-only equality.
 - Measure worst-case ARM32 cost on the MPC Live II target. Native desktop benchmarks are reference data only.
 - Stress four voices, both existing filters, FM, Drive, both LFOs and the proposed effect simultaneously at 44.1/48 kHz and multiple block sizes.
 - No release or hardware installation without explicit authorisation.
@@ -74,6 +75,6 @@ Consequences:
 2. Integrate Manual Wah as an optional upper-layer-only SVF stage, with a fixed-state per-voice implementation, appended host parameters, a dedicated FILTER Q-Link column, unit tests and isolated on/off/pedal render tests.
 3. Add Auto-Wah with a per-voice envelope source, adjustable sensitivity/release, precomputed release coefficients, isolated render tests and clean-sub verification.
 4. Add LFO Wah by reusing the existing tempo-synchronised LFO controls, with render and clean-sub checks and no additional parameter IDs.
-5. Evaluate Formant Filter as the next new character stage. Consider Phaser/Flanger and destructive transition effects only after ARM32 headroom is measured.
+5. Validate the two-formant Vowel Filter on native/ARM32/ARM64 builds and isolated renders; then consider Phaser/Flanger and destructive transition effects only after ARM32 headroom is measured.
 
 This document is a design constraint and prioritisation record, not a promise that all listed effects will ship.
