@@ -205,3 +205,12 @@ No merge to `main`, public release or MPC installation is authorised by this roa
 - Corrected the attack test to 2400 samples (50 ms). On CI run #380, the dedicated wah sweep / Auto-Wah envelope step passed. The full 37-step workflow was still running at the last poll; do not mark the overall build green until it completes.
 - Fix commit: 6819bebc38798358725c2e572d5c1b6f88ceef8e.
 
+
+
+## Validation update — 2026-12-31 (CI #427 complete)
+
+- CI #427 (run ID `52880599547`) completed successfully across the full validation job. Native, ARM32 and ARM64 package builds, host simulator, Teacher catalog/live parameter and preset validation, parameter ID/factory program/MPE policy, all audio renders, MPC touch UI preview (zero layout warnings), preview upload and complete package validation passed.
+- Render gates passed for silence/clipping/DC, isolated oscillator A/B/sub, Filter B, LFO filter/morph, phase modulation, FM off/on, all performance macros, Harmonic Lab, Manual Wah and clean sub routing, per-voice Auto-Wah, tempo-synced LFO Wah, and the two-formant vowel filter.
+- Formant/Vowel prototype is now validated by helper tests, real plugin MIDI/state integration (53 parameters), and render comparisons. This is a simplified synthetic two-formant colour, not a talkbox or physical vocal model. Automated renders and ARM compilation do not establish physical MPC sound quality, latency or CPU performance.
+- Teacher catalog validation passed against 53 live parameters and 30 factory presets (7 lessons / 23 steps). Next implementation: deterministic Teacher session engine per `docs/TEACHER-LAB-SPEC.md`; keep the six MPC pages unchanged and do not assume unsupported secondary UI or runtime .xpl persistence.
+- No merge to `main`, release or physical MPC installation/test. Device acceptance remains outstanding.
