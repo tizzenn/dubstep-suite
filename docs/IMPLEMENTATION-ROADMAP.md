@@ -1,5 +1,14 @@
 # DSP implementation roadmap
 
+## Current milestone update — 2026-12-31 (wah integration architecture and CI #381)
+
+- Rechecked the latest branch head: `95dd571ef3bf8b6c825a8b97c9e446a888bb8c5a`. CI #380 (wah helper test correction) and #381 (latest documentation commit) both completed successfully; #381 passed all 37 workflow steps, including native/ARM32/ARM64 package builds, host simulator, Teacher catalog validation, render checks, six-page UI preview and package validation. The dedicated wah helper test passed.
+- Source audit confirmed that the dedicated sub is added before Filter A and optional Filter B. It is not affected by Harmonic Lab, but it does pass through both existing filters. Reusing Filter A as wah would override the user's existing filter settings and sweep the sub too.
+- Preferred Manual Wah architecture: one additional fixed-state SVF per voice, active only when enabled, processing the Harmonic Lab upper layer before the sub is added. The sub stays outside the new wah stage and continues through the existing Filter A/B route. This preserves current routing when Wah is Off and avoids changing existing filter controls. Additional per-voice CPU cost is not yet qualified on ARM32.
+- Proposed host contract: append `wah_mode` (Off/Manual, default Off) and `wah_pedal` (0–100%, default 50) after the existing 45 IDs; use the spare third Q-Link column on the FILTER page. Keep all six pages and current first two FILTER columns. Pedal maps logarithmically to 350–2200 Hz; wah resonance is bounded around 0.85. This is architecture/design only; no plugin parameter or signal-path integration has been committed yet.
+- Next: implement the new stage and appended parameters; update the MPC UI and exact parameter/Teacher/preset validators; add isolated wah-off/on and pedal-sweep render checks; then verify ARM32 build and four-voice combined load. Do not claim physical MPC CPU performance without hardware measurement.
+- No merge to main, release, or MPC installation/test.
+
 This roadmap turns the approved Dubstep Suite design into small, testable milestones. It deliberately separates a successful SDK build from proof of sound quality or device performance.
 
 ## Current milestone update — 2026-12-31 (six-page UI, MPC-native presets and Linux validation)
