@@ -723,7 +723,7 @@ private:
                 const float ampEnvelope = voice.amp.process();
                 if (wahMode == 2)
                     voice.wahEnvelope.process(upperLayer * ampEnvelope * voice.velocity * wahSensitivityGain);
-                // Manual and Auto Wah process only the upper layer; the dedicated sub bypasses both.
+                // Every Wah mode processes only the upper layer; the dedicated sub bypasses all Wah stages.
                 const float wahLayer = wahMode > 0 ? voice.wahFilter.process(upperLayer, 1) : upperLayer;
                 const float oscillatorMix = wahLayer + voice.subOsc.process() * effectiveSubLevel;
                 float sample = voice.filterA.process(oscillatorMix, filterAMode);
