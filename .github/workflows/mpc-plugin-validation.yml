@@ -40,6 +40,11 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/lfo_test.cpp -o /tmp/dubstep-lfo-test
           /tmp/dubstep-lfo-test
 
+      - name: Test wah sweep and Auto-Wah envelope building blocks
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/wah_test.cpp -o /tmp/dubstep-wah-test
+          /tmp/dubstep-wah-test
+
       - name: Test phase modulation safety helpers
         run: |
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/phase_mod_test.cpp -o /tmp/dubstep-phase-mod-test
