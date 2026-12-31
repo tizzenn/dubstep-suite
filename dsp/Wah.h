@@ -2,12 +2,12 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace dubstep {
 
-// Small, allocation-free building blocks for an expressive wah prototype.
-// This helper does not alter the plugin signal path or expose host parameters yet.
+// Small, allocation-free building blocks for expressive wah processing.
 class WahSweep
 {
 public:
@@ -29,6 +29,12 @@ public:
         return lo + (hi - lo) * clamp01(amount);
     }
 
+    // Maps the performance control to a conservative input gain range.
+    static float sensitivity(float amount)
+    {
+        return 0.5f + 3.5f * clamp01(amount);
+    }
+
     static float clamp01(float value)
     {
         if (!std::isfinite(value)) return 0.0f;
@@ -36,23 +42,46 @@ public:
     }
 };
 
-// Peak envelope follower for a future Auto-Wah. Configure outside process();
-// process() is bounded and performs no allocation or transcendental math.
+// Per-voice peak follower for Auto-Wah. Attack is configured in prepare();
+// release is selected from a precomputed table, so changing it in process()
+// requires no allocation or transcendental math.
 class WahEnvelopeFollower
 {
 public:
+    static constexpr int kReleaseSteps = 33;
+    static constexpr float kMinReleaseMs = 20.0f;
+    static constexpr float kMaxReleaseMs = 500.0f;
+
     void prepare(float sampleRate, float attackMs, float releaseMs)
     {
         const float sr = std::max(1000.0f, std::min(384000.0f, sampleRate));
         attackCoeff_ = coefficient(sr, attackMs);
-        releaseCoeff_ = coefficient(sr, releaseMs);
+        for (int i = 0; i < kReleaseSteps; ++i)
+        {
+            const float ms = kMinReleaseMs +
+                (kMaxReleaseMs - kMinReleaseMs) * static_cast<float>(i) /
+                static_cast<float>(kReleaseSteps - 1);
+            releaseCoefficients_[static_cast<std::size_t>(i)] = coefficient(sr, ms);
+        }
+        setReleaseMs(releaseMs);
         reset();
+    }
+
+    void setReleaseMs(float milliseconds)
+    {
+        const float ms = std::max(kMinReleaseMs, std::min(kMaxReleaseMs,
+            std::isfinite(milliseconds) ? milliseconds : kMinReleaseMs));
+        const float position = (ms - kMinReleaseMs) /
+            (kMaxReleaseMs - kMinReleaseMs) * static_cast<float>(kReleaseSteps - 1);
+        releaseIndex_ = static_cast<std::size_t>(position + 0.5f);
     }
 
     float process(float input)
     {
         const float level = std::isfinite(input) ? std::fabs(input) : 0.0f;
-        const float coeff = level > envelope_ ? attackCoeff_ : releaseCoeff_;
+        const float coeff = level > envelope_
+            ? attackCoeff_
+            : releaseCoefficients_[releaseIndex_];
         envelope_ = level + coeff * (envelope_ - level);
         if (!std::isfinite(envelope_)) envelope_ = 0.0f;
         return envelope_;
@@ -68,8 +97,9 @@ private:
         return std::exp(-1.0f / (0.001f * ms * sampleRate));
     }
 
+    std::array<float, kReleaseSteps> releaseCoefficients_{};
+    std::size_t releaseIndex_ = 8;
     float attackCoeff_ = 0.0f;
-    float releaseCoeff_ = 0.0f;
     float envelope_ = 0.0f;
 };
 
