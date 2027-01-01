@@ -1,6 +1,7 @@
 #pragma once
 
 #include "mpc_plugin.h"
+#include "LabState.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -34,6 +35,50 @@ public:
     std::size_t parameterCount() const noexcept
     {
         return static_cast<std::size_t>(plugin_.numParams());
+    }
+
+    bool describeLabParameters(LabParameterSpec* destination, std::size_t count) const noexcept
+    {
+        if (destination == nullptr || count != static_cast<std::size_t>(plugin_.numParams()) ||
+            count == 0 || count > kMaxParameters)
+            return false;
+
+        std::array<LabParameterSpec, kMaxParameters> resolved{};
+        for (std::size_t i = 0; i < count; ++i)
+        {
+            const mpc::Param& parameter = plugin_.param(static_cast<int>(i));
+            LabParameterSpec spec;
+            switch (parameter.kind)
+            {
+                case mpc::Param::Kind::Float:
+                    spec = {LabParameterKind::Float, parameter.min, parameter.max, 0};
+                    break;
+                case mpc::Param::Kind::Int:
+                    spec = {LabParameterKind::Integer, parameter.min, parameter.max, 0};
+                    break;
+                case mpc::Param::Kind::Choice:
+                    if (parameter.choices.size() < 2 ||
+                        parameter.choices.size() > 65535)
+                        return false;
+                    spec = {LabParameterKind::Choice, 0.0f,
+                            static_cast<float>(parameter.choices.size() - 1),
+                            static_cast<std::uint16_t>(parameter.choices.size())};
+                    break;
+                case mpc::Param::Kind::Bool:
+                    spec = {LabParameterKind::Boolean, 0.0f, 1.0f, 0};
+                    break;
+                default:
+                    return false;
+            }
+            if (!std::isfinite(spec.minimum) || !std::isfinite(spec.maximum) ||
+                spec.minimum > spec.maximum)
+                return false;
+            resolved[i] = spec;
+        }
+
+        for (std::size_t i = 0; i < count; ++i)
+            destination[i] = resolved[i];
+        return true;
     }
 
     bool capture(float* destination, std::size_t count) const noexcept
