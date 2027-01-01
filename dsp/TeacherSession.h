@@ -12,7 +12,7 @@ namespace dubstep
 class TeacherSession
 {
 public:
-    static constexpr std::size_t kMaxParameters = 64;
+    static constexpr std::size_t kMaxParameters = 80;
 
     enum class Stage : std::uint8_t
     {
