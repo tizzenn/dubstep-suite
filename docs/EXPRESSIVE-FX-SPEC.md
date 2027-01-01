@@ -50,7 +50,7 @@ Consequences:
 ## Parameter and UI compatibility
 
 - Never rename, reorder or repurpose the existing 45 stable parameter IDs.
-- Manual Wah appended `wah_mode` (Off/Manual/Auto/LFO) and `wah_pedal` (0–100%); Auto-Wah then appended `wah_sensitivity` (0–100%, default 45) and `wah_release` (20–500 ms, default 140). The contract is now 57 parameters. Preset defaults keep Wah Off, pedal 50, sensitivity 45 and release 140; Formant Off, vowel A, morph 0 and mix 70; Phaser Off, depth 65, feedback 35 and mix 55. Never change the original 45 IDs or the twelve appended Wah/Formant/Phaser IDs.
+- Manual Wah appended `wah_mode` (Off/Manual/Auto/LFO) and `wah_pedal` (0–100%); Auto-Wah then appended `wah_sensitivity` (0–100%, default 45) and `wah_release` (20–500 ms, default 140). The contract is now 61 parameters. Preset defaults keep Wah Off, pedal 50, sensitivity 45 and release 140; Formant Off, vowel A, morph 0 and mix 70; Phaser Off, depth 65, feedback 35 and mix 55. Never change the original 45 IDs or the sixteen appended Wah/Formant/Phaser/Flanger IDs.
 - Any future parameters are appended with new stable IDs and added to the MPCP state, preset manifest, description checks, Teacher catalog validation and render tests.
 - Do not claim a parameter exists until it is declared in the plugin and exposed through the validated host contract.
 - The current six pages (MIX, OSC, FILTER, ENV, MOTION, PLAY) and vertical Q-Link group contract remain unchanged. Formant controls occupy the third Q-Link column on OSC (Formant / Vowel / Morph / Fmnt Mix); Wah controls remain on the third FILTER column; Phaser controls occupy the fourth FILTER column.
@@ -64,7 +64,7 @@ Consequences:
 - Smooth all continuous controls and coefficient changes; prevent zipper noise and unstable resonant feedback.
 - Bound envelope follower state and all feedback loops; clamp pathological parameter combinations.
 - Test silence, DC, clipping, denormals, NaN/Inf, abrupt parameter changes, note stealing, reset, polyphonic overlap and mono fold-down.
-- Render isolated effect on/off and parameter sweeps at native sample rates; compare spectral output and confirm the effect is audible at moderate settings. For Formant, verify A/E and adjacent-vowel morph differences, wet/dry operation, and sub-only equality.
+- Render isolated effect on/off and parameter sweeps at native sample rates; compare spectral output and confirm the effect is audible at moderate settings. For Formant, verify A/E and adjacent-vowel morph differences, wet/dry operation, and sub-only equality. For Flanger, verify delay interpolation, depth/mix, bounded feedback, four-voice stability and exact sub-only equality.
 - Measure worst-case ARM32 cost on the MPC Live II target. Native desktop benchmarks are reference data only.
 - Stress four voices, both existing filters, FM, Drive, both LFOs and the proposed effect simultaneously at 44.1/48 kHz and multiple block sizes.
 - No release or hardware installation without explicit authorisation.
@@ -96,3 +96,12 @@ This document is a design constraint and prioritisation record, not a promise th
 - Validation: CI #506/#507/#508/#509/#510/#511 passed, including helper sweep/finite/clamp/feedback tests; real-plugin Off/On and Depth20/100 audible differences; exact sub-only equality; four simultaneous voices at maximum feedback; audio-callback allocation guard; 57-value state round-trip; native/ARM32/ARM64 builds; host_sim clipping/DC/silence and Phaser Off/On/depth/sub renders; UI preview and complete package validation.
 - Four-voice native reference benchmark (#511): baseline 2.17 ns/frame; Phaser active 14.36 ns/frame; incremental 12.19 ns/frame; active processing 0.0689% of 48 kHz real time on the CI desktop. This is a microbenchmark of four PhaserVoice instances, not a whole-plugin or ARM32/MPC measurement. ARM builds establish compatibility, not target CPU headroom. Do not claim MPC Live II performance until measured on hardware.
 - Phaser prototype is validated for automated builds and renders. Physical MPC sound, CPU, latency and Q-Link feel remain unverified. Flanger remains the next candidate, but must be implemented and budgeted independently; Phaser numbers cannot be used to predict Flanger cost.
+
+
+## Flanger prototype — implementation in progress
+
+- Flanger uses one fixed 4096-sample ring buffer per voice, with fractional linear interpolation and a 7.75 ms maximum delay sweep. Reset invalidates the history without clearing the full buffer; the warm-up guard prevents stale samples from being read after note-on or voice reuse.
+- It reuses LFO 2 at audio sample rate for modulation. Delay moves around 4.25 ms with ±3.5 ms excursion at full depth (0.75–7.75 ms); feedback is bounded to 0.85. It is serial after Phaser and before the clean sub is summed.
+- Four new stable parameters append after Phaser: `flanger_mode` (Off/On), `flanger_depth` (0–100, default 65), `flanger_feedback` (0–85, default 25), and `flanger_mix` (0–100, default 50). Total contract: 61 parameters. The third PLAY Q-Link column is used; existing six MPC pages and earlier assignments remain unchanged.
+- The prototype has helper tests for fractional impulse interpolation, exact dry bypass, reset isolation, finite-value handling and feedback stability. Real-plugin render, sub-bypass, four-voice and callback-allocation gates plus a four-voice native benchmark are being added; do not call Flanger validated until full CI passes.
+- The 4096-sample ring buffer is fixed per voice and does not allocate in process(). ARM builds and native benchmarks do not establish physical MPC CPU headroom. No hardware installation or release.
