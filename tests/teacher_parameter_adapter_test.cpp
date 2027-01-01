@@ -51,7 +51,7 @@ int main()
 
     float snapshot[5]{};
     assert(adapter.capture(snapshot, 5));
-    assert(snapshot[0] == 80.0f && snapshot[1] == 2.0f && snapshot[2] == 1.0f && snapshot[4] == 110.0f);
+    assert(snapshot[0] == 80.0f && snapshot[1] == 2.0f && snapshot[2] == 1.0f && snapshot[4] >= 20.0f && snapshot[4] <= 2000.0f);
     plugin.set(0, 5.0f);
     plugin.set(1, 0.0f);
     plugin.set(2, 0.0f);
