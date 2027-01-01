@@ -70,6 +70,73 @@ public:
         return true;
     }
 
+    bool resolveTargets(const Target* targets, std::size_t targetCount,
+                        std::uint8_t* parameterIndices, float* values,
+                        float* tolerances) const noexcept
+    {
+        if (targetCount > kMaxParameters ||
+            (targetCount != 0 && (targets == nullptr || parameterIndices == nullptr ||
+                                  values == nullptr || tolerances == nullptr)))
+            return false;
+        for (std::size_t i = 0; i < targetCount; ++i)
+        {
+            const Target& target = targets[i];
+            const int index = target.parameterIndex;
+            if (index < 0 || index >= plugin_.numParams())
+                return false;
+            for (std::size_t j = 0; j < i; ++j)
+                if (parameterIndices[j] == static_cast<std::uint8_t>(index))
+                    return false;
+            const mpc::Param& parameter = plugin_.param(index);
+            float resolved = 0.0f;
+            float tolerance = 0.0f;
+            switch (target.kind)
+            {
+                case TargetKind::Numeric:
+                    if (parameter.kind != mpc::Param::Kind::Float &&
+                        parameter.kind != mpc::Param::Kind::Int)
+                        return false;
+                    if (!std::isfinite(target.numericValue) ||
+                        target.numericValue < parameter.min || target.numericValue > parameter.max ||
+                        (parameter.kind == mpc::Param::Kind::Int &&
+                         std::round(target.numericValue) != target.numericValue))
+                        return false;
+                    resolved = target.numericValue;
+                    if (parameter.kind == mpc::Param::Kind::Float)
+                        tolerance = std::max(0.01f, std::fabs(resolved) * 0.02f);
+                    break;
+
+                case TargetKind::Choice:
+                    if (parameter.kind != mpc::Param::Kind::Choice || target.choiceLabel == nullptr ||
+                        parameter.choices.empty())
+                        return false;
+                    {
+                        int choiceIndex = -1;
+                        for (std::size_t c = 0; c < parameter.choices.size(); ++c)
+                            if (parameter.choices[c] == target.choiceLabel)
+                            {
+                                choiceIndex = static_cast<int>(c);
+                                break;
+                            }
+                        if (choiceIndex < 0)
+                            return false;
+                        resolved = static_cast<float>(choiceIndex);
+                    }
+                    break;
+
+                case TargetKind::Boolean:
+                    if (parameter.kind != mpc::Param::Kind::Bool)
+                        return false;
+                    resolved = target.booleanValue ? 1.0f : 0.0f;
+                    break;
+            }
+            parameterIndices[i] = static_cast<std::uint8_t>(index);
+            values[i] = resolved;
+            tolerances[i] = tolerance;
+        }
+        return true;
+    }
+
     bool apply(const Target* targets, std::size_t targetCount) noexcept
     {
         if (targetCount > kMaxParameters || (targetCount != 0 && targets == nullptr))
