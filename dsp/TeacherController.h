@@ -64,7 +64,7 @@ public:
 
     TeacherSession::Result continueStep() noexcept
     {
-        if (!active_ || !parameters_.capture(values_.data(), values_.size()))
+        if (!active_ || !parameters_.capture(values_.data(), parameterCount_))
             return TeacherSession::Result::Invalid;
         const TeacherSession::Result result = session_.continueLesson();
         if (result == TeacherSession::Result::StepComplete)
