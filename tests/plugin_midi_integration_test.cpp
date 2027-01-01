@@ -144,6 +144,15 @@ void configure(DubstepSuite& plugin)
     plugin.set(kRelease, 1.0f);
     plugin.set(kFilterACutoff, 18000.0f);
     plugin.set(kFilterAResonance, 0.0f);
+    plugin.set(kLfoTarget, 0.0f);
+    plugin.set(kLfoDepth, 0.0f);
+    plugin.set(kLfoSync, 0.0f);
+    plugin.set(kLfo2Target, 0.0f);
+    plugin.set(kLfo2Depth, 0.0f);
+    plugin.set(kLfo2Sync, 0.0f);
+    plugin.set(kWahMode, 0.0f);
+    plugin.set(kFormantMode, 0.0f);
+    plugin.set(kPhaserMode, 0.0f);
 }
 
 
