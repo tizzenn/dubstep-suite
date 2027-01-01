@@ -801,6 +801,7 @@ private:
     }
 
 
+public:
     // Teacher actions are control-thread entry points for a future supported UI.
     // Never call these from process() or an audio callback.
     bool teacherBegin(std::size_t lessonIndex) noexcept { return teacherController_.begin(lessonIndex); }
@@ -813,6 +814,7 @@ private:
     bool teacherResetStep() noexcept { return teacherController_.resetStepStart(); }
     void teacherEnd() noexcept { teacherController_.end(); }
 
+private:
     void handleMidi(const mpc::MidiEvent& event)
     {
         const int channel = event.channel();
