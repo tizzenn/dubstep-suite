@@ -74,7 +74,7 @@ for li, lesson in enumerate(catalog["lessons"]):
                     if isinstance(value, bool) or not isinstance(value, (int, float)):
                         raise SystemExit(f"{lesson['id']}/{step['id']}: expected number for {parameter_id}")
                     entries.append(
-                        f"TeacherParameterAdapter::Target{{{index}, TeacherParameterAdapter::TargetKind::Numeric, {float(value):.9g}f, nullptr, false}}"
+                        f"TeacherParameterAdapter::Target{{{index}, TeacherParameterAdapter::TargetKind::Numeric, {format(float(value), ".9g") if ("." in format(float(value), ".9g") or "e" in format(float(value), ".9g").lower()) else format(float(value), ".9g") + ".0"}f, nullptr, false}}"
                     )
             lines.append(f"static constexpr TeacherParameterAdapter::Target {prefix}Targets[] = {{{', '.join(entries)}}};")
 for li, lesson in enumerate(catalog["lessons"]):
