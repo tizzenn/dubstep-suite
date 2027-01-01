@@ -65,14 +65,14 @@ int main()
     dubstep::LabController<dubstep::TeacherParameterAdapter> lab(adapter);
     assert(lab.begin());
     assert(lab.saveA());
-    const dubstep::LabParameterSpec labSpecs[] = {
-        {dubstep::LabParameterKind::Float, 0.0f, 100.0f, 0},
-        {dubstep::LabParameterKind::Choice, 0.0f, 2.0f, 3},
-        {dubstep::LabParameterKind::Boolean, 0.0f, 1.0f, 0},
-        {dubstep::LabParameterKind::Integer, -2.0f, 2.0f, 0}
-    };
+    dubstep::LabParameterSpec labSpecs[4]{};
+    assert(adapter.describeLabParameters(labSpecs, 4));
+    assert(labSpecs[0].kind == dubstep::LabParameterKind::Float);
+    assert(labSpecs[1].kind == dubstep::LabParameterKind::Choice && labSpecs[1].choiceCount == 3);
+    assert(labSpecs[2].kind == dubstep::LabParameterKind::Boolean);
+    assert(labSpecs[3].kind == dubstep::LabParameterKind::Integer);
     const std::uint8_t selected[] = {0, 1, 2};
-    assert(lab.mutate(labSpecs, selected, 3, 1.0f, 0x13579bdfu));
+    assert(lab.mutateSelected(selected, 3, 1.0f, 0x13579bdfu));
     const float mutatedLevel = plugin.get(0);
     const float mutatedWave = plugin.get(1);
     const float mutatedSync = plugin.get(2);
