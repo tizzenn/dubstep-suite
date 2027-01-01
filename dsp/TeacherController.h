@@ -12,12 +12,13 @@ namespace dubstep
 {
 
 // UI/control-thread-only orchestration. Never call from the audio callback.
+template <typename ParameterBridge = TeacherParameterAdapter>
 class TeacherController
 {
 public:
     static constexpr std::size_t kMaxParameters = TeacherSession::kMaxParameters;
 
-    explicit TeacherController(TeacherParameterAdapter& parameters) noexcept
+    explicit TeacherController(ParameterBridge& parameters) noexcept
         : parameters_(parameters)
     {
     }
@@ -27,11 +28,13 @@ public:
         if (active_ || lessonIndex >= teacher_catalog::kLessonCount)
             return false;
         const teacher_catalog::Lesson& selected = teacher_catalog::kLessons[lessonIndex];
+        parameterCount_ = parameters_.parameterCount();
         if (selected.steps == nullptr || selected.stepCount == 0 ||
-            selected.stepCount > 255 || !parameters_.capture(values_.data(), values_.size()))
+            selected.stepCount > 255 || parameterCount_ == 0 || parameterCount_ > kMaxParameters ||
+            !parameters_.capture(values_.data(), parameterCount_))
             return false;
         if (!session_.begin(static_cast<std::uint8_t>(selected.stepCount),
-                            values_.data(), values_.size()))
+                            values_.data(), parameterCount_))
             return false;
         lessonIndex_ = lessonIndex;
         active_ = true;
@@ -65,7 +68,7 @@ public:
             return TeacherSession::Result::Invalid;
         const TeacherSession::Result result = session_.continueLesson();
         if (result == TeacherSession::Result::StepComplete)
-            session_.captureStepStart(values_.data(), values_.size());
+            session_.captureStepStart(values_.data(), parameterCount_);
         else if (result == TeacherSession::Result::LessonComplete)
             active_ = false;
         return result;
@@ -73,8 +76,8 @@ public:
 
     bool resetStepStart() noexcept
     {
-        return active_ && session_.copyStepStart(snapshot_.data(), snapshot_.size()) &&
-               parameters_.restore(snapshot_.data(), snapshot_.size());
+        return active_ && session_.copyStepStart(snapshot_.data(), parameterCount_) &&
+               parameters_.restore(snapshot_.data(), parameterCount_);
     }
 
     void end() noexcept
@@ -82,6 +85,7 @@ public:
         session_.end();
         active_ = false;
         lessonIndex_ = 0;
+        parameterCount_ = 0;
     }
 
     bool active() const noexcept { return active_; }
@@ -102,7 +106,7 @@ public:
     std::uint8_t stepCount() const noexcept { return session_.stepCount(); }
 
 private:
-    TeacherParameterAdapter& parameters_;
+    ParameterBridge& parameters_;
     TeacherSession session_;
     std::array<float, kMaxParameters> values_{};
     std::array<float, kMaxParameters> snapshot_{};
@@ -110,6 +114,7 @@ private:
     std::array<float, kMaxParameters> targetValues_{};
     std::array<float, kMaxParameters> targetTolerances_{};
     std::size_t lessonIndex_ = 0;
+    std::size_t parameterCount_ = 0;
     bool active_ = false;
 };
 
