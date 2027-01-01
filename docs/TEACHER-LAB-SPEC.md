@@ -1,6 +1,6 @@
 # Teacher / Lab — implementable product and test specification
 
-Status: design specification only. No Teacher or Lab runtime feature is implemented by this document.
+Status: Teacher control-thread runtime prototype implemented and exercised through the real plugin SDK; Teacher/Lab interactive UI is not implemented. Lab remains a design specification.
 Target: Dubstep Suite on MPC Live II Gen 1, pinned MPC Plugin Builder SDK 1.2.
 Branch: `foundation/project-specification`.
 
@@ -210,11 +210,14 @@ Teacher/Lab implementations must read the authoritative live parameter descripti
 The session engine should use a fixed-capacity parameter snapshot sized for at least 53 values (a small compile-time reserve is acceptable), preserving stable parameter order. The audio callback must remain unaware of lesson/session state.
 
 
-## 8. Implementation status — 2026-12-31
+## 8. Implementation status — 2027-01-01
 
-- The fixed-capacity `dsp/TeacherSession.h` state machine is implemented and CI-validated. It is UI/control-thread-only, stores a 64-float step-start snapshot, tracks Listen → Explain → Try → Compare → Check → Complete, and requires explicit listening confirmation alongside numeric target/tolerance checks.
-- The lesson catalog remains the authored JSON resource at `plugins/Dubstep Suite/learning/lessons.json` (7 lessons / 23 steps). It is validated against live parameter IDs, factory presets and prerequisite cycles. The CI validator is being strengthened to check target types, legal choice labels and numeric ranges against the authoritative `addParam` declarations.
-- There is not yet a runtime catalog loader, JSON-to-session target adapter, LearningController, Lab snapshot/history/mutation engine, or Teacher/Lab on-device UI. The session helper alone does not make these user-facing features available.
-- Current session numeric checks cannot directly compare JSON choice labels or boolean targets. A future adapter must translate choice labels to the host's actual choice index and booleans to the host's normalized representation, with tests against real SDK parameter values; do not mark choice/boolean lesson targets as runtime-evaluable before this exists.
-- The live instrument has 53 parameters: the original 45 plus four Wah and four Formant IDs. The existing six MPC pages and their Q-Link assignments remain authoritative and unchanged.
-- Phaser remains a separate DSP milestone; do not begin it until Teacher catalog validation and its documentation are reconciled.
+- The fixed-capacity `dsp/TeacherSession.h` state machine is implemented and CI-validated. It stores a 64-float step-start snapshot, tracks Listen → Explain → Try → Compare → Check → Complete, and requires explicit listening confirmation alongside numeric target/tolerance checks.
+- The authored curriculum remains `plugins/Dubstep Suite/learning/lessons.json` (7 lessons / 23 steps). `tests/generate_teacher_catalog.py` parses the authoritative 53 live `addParam` declarations and emits an immutable C++ catalog at build time. The MPC runtime does not parse JSON or access lesson files.
+- `dsp/TeacherParameterAdapter.h` uses the pinned SDK parameter metadata and its `set()` / `notifyHostParameterChanged()` path on the control thread. It captures/restores all 53 parameters, validates complete batches before writes, and resolves numeric, integer, choice-label and boolean lesson targets. Float target checks use a bounded tolerance (max 0.01 or 2% of the target); integer, choice and boolean checks are exact.
+- `dsp/TeacherController.h` coordinates the generated catalog, session state and SDK adapter. The plugin exposes control-thread entry points for beginning a lesson, marking each learning phase, checking with listening confirmation, continuing, resetting the step-start snapshot and ending a lesson. It does not call these from `process()`.
+- CI #460 (run `53156132325`) passed all 45 steps, validating generated catalog construction, native/ARM32/ARM64 builds, renders, touch UI preview and package validation. CI #470 (run `53159446537`) passed all 46 steps with the controller attached to the plugin object and the generated-header include path resolved.
+- `tests/teacher_controller_test.cpp` exercises all 7 lessons / 23 steps / 23 targets, choice and boolean mapping, explicit listening confirmation, targetless steps, progression and reset. The real-plugin integration exercise in `tests/plugin_midi_integration_test.cpp` drives the public control entry points against the actual plugin's 53 SDK parameters, checks all lesson targets and restores the original parameter state before the existing MIDI tests. CI #473's Teacher integration step passed; the complete workflow is still pending at the time of this documentation update.
+- The controller currently exposes a callable control API, not an interactive Teacher screen. No verified SDK overlay, secondary view or MPC touch navigation has been added. The existing six pages and Q-Link assignments remain unchanged. Lesson preset IDs are catalog metadata; the controller does not automatically load MPC-native presets.
+- Lab A/B snapshots, history, mutation engine and Lab UI remain unimplemented. Interactive host acceptance and physical MPC Live II testing remain separate gates. Do not claim an on-device Teacher/Lab UI, MPC performance qualification or hardware validation based on these headless tests.
+- Phaser remains deferred until the Teacher control API, catalog and real-plugin tests have a complete green workflow. No merge to `main`, release or hardware installation has been performed.
