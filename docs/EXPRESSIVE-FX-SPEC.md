@@ -29,7 +29,7 @@ Wah must be available as a performance gesture: one main sweep control, one dept
 
 ### Tier 3 — aggressive texture
 
-- **Bitcrush (prototype integrated; CI validation pending)** — per-voice sample-and-hold plus signed PCM quantization on the upper layer after Flanger and before clean-sub summing. Mode Off/On, Bits 4–16 (default12), Rate 500–48000 Hz (default24000), Mix0–100 (default100). PLAY Q-Link column4. No allocation in process; reset hold phase/sample on voice reuse. Intentional aliasing and quantization are part of the creative sound, not transparent sample-rate conversion. Require helper, render, sub bypass, four-voice allocation, MPCP state, native/ARM32/ARM64 and benchmark validation before calling it green.
+- **Bitcrush (prototype integrated; CI validation pending; design: `docs/BITCRUSH-DESIGN.md`)** — per-voice sample-and-hold plus signed PCM quantization on the upper layer after Flanger and before clean-sub summing. Mode Off/On, Bits 4–16 (default12), Rate 500–48000 Hz (default24000), Mix0–100 (default100). PLAY Q-Link column4. No allocation in process; reset hold phase/sample on voice reuse. Intentional aliasing and quantization are part of the creative sound, not transparent sample-rate conversion. Require helper, render, sub bypass, four-voice allocation, MPCP state, native/ARM32/ARM64 and benchmark validation before calling it green.
 - **Additional distortion colours** — fold/wavefold or asymmetric variants only where they offer a clearly different sound from existing Harmonic Lab (Smooth/Tube/Round/Hard).
 - **Tape-stop / pitch-drop transition** — defer until transport, note lifecycle, and automation behaviour can be tested reliably.
 
