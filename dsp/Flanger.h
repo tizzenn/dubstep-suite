@@ -33,12 +33,13 @@ public:
         const auto wholeDelay = static_cast<std::size_t>(delaySamples);
         const float fraction = delaySamples - static_cast<float>(wholeDelay);
         float delayed = 0.0f;
-        if (samplesWritten_ >= wholeDelay)
+        const std::size_t requiredSamples = wholeDelay + (fraction > 0.0f ? 1u : 0u);
+        if (samplesWritten_ >= requiredSamples)
         {
             const std::size_t newerIndex = (writeIndex_ - wholeDelay) & kMask;
             const float newer = buffer_[newerIndex];
-            float older = 0.0f;
-            if (fraction > 0.0f && samplesWritten_ > wholeDelay)
+            float older = newer;
+            if (fraction > 0.0f)
             {
                 const std::size_t olderIndex = (newerIndex - 1u) & kMask;
                 older = buffer_[olderIndex];
