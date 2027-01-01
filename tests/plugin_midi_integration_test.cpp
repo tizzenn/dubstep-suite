@@ -159,10 +159,10 @@ void configure(DubstepSuite& plugin)
 
 bool exerciseTeacherCurriculum(DubstepSuite& plugin)
 {
-    float initialParameters[65] = {};
-    if (plugin.numParams() != 65)
+    float initialParameters[61] = {};
+    if (plugin.numParams() != 61)
         return false;
-    for (int i = 0; i < 65; ++i)
+    for (int i = 0; i < 61; ++i)
         initialParameters[i] = plugin.get(i);
 
     std::size_t stepsSeen = 0;
@@ -235,7 +235,7 @@ bool exerciseTeacherCurriculum(DubstepSuite& plugin)
         plugin.teacherEnd();
     }
     // Leave the shared MIDI integration fixture exactly as it was.
-    for (int i = 0; i < 65; ++i)
+    for (int i = 0; i < 61; ++i)
     {
         plugin.set(i, initialParameters[i]);
         plugin.notifyHostParameterChanged(i);
@@ -511,7 +511,7 @@ int main()
     configure(plugin);
     plugin.reset();
 
-    // Exercise Teacher against the real 65-parameter plugin and pinned SDK adapter.
+    // Exercise Teacher against the real 61-parameter plugin and pinned SDK adapter.
     if (!exerciseTeacherCurriculum(plugin))
     {
         std::fprintf(stderr, "Teacher runtime curriculum integration failed\n");
@@ -1035,7 +1035,7 @@ int main()
     }
 
     // Exercise the SDK's real MPCP state chunk on the actual plugin. Save
-    // all 65 parameters, mutate a live value, then restore by stable ID.
+    // all 61 parameters, mutate a live value, then restore by stable ID.
     DubstepSuite statePlugin;
     float stateValues[kNumParams] = {
         -12.0f, 3.0f, -1.0f, 73.0f, 2.0f, 1.0f, 42.0f, 1.0f, -2.0f, 61.0f,
