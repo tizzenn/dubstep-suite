@@ -100,14 +100,6 @@ This document is a design constraint and prioritisation record, not a promise th
 
 
 
-## Bitcrush prototype — validation pending
-
-- Four parameters append after Flanger: `bitcrush_mode` Off/On, `bitcrush_bits` 4–16 (default12), `bitcrush_rate` 500–48000 Hz (default24000), `bitcrush_mix` 0–100 (default100). Current contract: 65 parameters.
-- Per voice, the effect holds a quantized sample at the selected rate and blends it with the original upper-layer signal. The sub is added afterwards and must remain sample-identical with Bitcrush Off/On when A/B are muted.
-- The PLAY fourth Q-Link column contains Bitcrush / Crush Bits / Crush Rate / Crush Mix. The effect defaults Off.
-- Helper tests cover quantization levels, rate clamp/sample hold, exact mix-zero bypass, finite-value handling and independent voice state. Real-plugin render/sub/four-voice/callback-allocation/state checks and native benchmark are present; full CI is not yet green for the 65-parameter contract.
-- Bitcrush intentionally creates quantization distortion and sample-rate aliasing. Do not describe it as a transparent downsampler or add anti-alias filtering unless the user-facing sound design is explicitly changed.
-
 ## Flanger prototype — validated by CI #562
 
 - Flanger uses one fixed 4096-sample ring buffer per voice, with fractional linear interpolation and a 7.75 ms maximum delay sweep. Reset invalidates the history without clearing the full buffer; the warm-up guard prevents stale samples from being read after note-on or voice reuse.
