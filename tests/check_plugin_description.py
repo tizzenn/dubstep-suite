@@ -23,7 +23,6 @@ EXPECTED_PARAMS = [
     "formant_mode", "formant_vowel", "formant_morph", "formant_mix",
     "phaser_mode", "phaser_depth", "phaser_feedback", "phaser_mix",
     "flanger_mode", "flanger_depth", "flanger_feedback", "flanger_mix",
-    "flanger_mode", "flanger_depth", "flanger_feedback", "flanger_mix",
 ]
 
 if len(sys.argv) != 4:
@@ -71,7 +70,6 @@ expected_choices = {
     "formant_vowel": ["A", "E", "I", "O", "U"],
     "phaser_mode": ["Off", "On"],
     "flanger_mode": ["Off", "On"],
-    "flanger_mode": ["Off", "On"],
 }
 for param_id, choices in expected_choices.items():
     if by_id[param_id].get("choices") != choices:
@@ -88,12 +86,6 @@ if by_id["phaser_feedback"].get("min") != 0 or by_id["phaser_feedback"].get("max
     raise SystemExit("FAIL: Phaser Feedback range must be 0–95%")
 if by_id["phaser_mix"].get("min") != 0 or by_id["phaser_mix"].get("max") != 100:
     raise SystemExit("FAIL: Phaser Mix range must be 0–100%")
-if by_id["flanger_depth"].get("min") != 0 or by_id["flanger_depth"].get("max") != 100:
-    raise SystemExit("FAIL: Flanger Depth range must be 0–100%")
-if by_id["flanger_feedback"].get("min") != 0 or by_id["flanger_feedback"].get("max") != 85:
-    raise SystemExit("FAIL: Flanger Feedback range must be 0–85%")
-if by_id["flanger_mix"].get("min") != 0 or by_id["flanger_mix"].get("max") != 100:
-    raise SystemExit("FAIL: Flanger Mix range must be 0–100%")
 if by_id["flanger_depth"].get("min") != 0 or by_id["flanger_depth"].get("max") != 100:
     raise SystemExit("FAIL: Flanger Depth range must be 0–100%")
 if by_id["flanger_feedback"].get("min") != 0 or by_id["flanger_feedback"].get("max") != 85:
