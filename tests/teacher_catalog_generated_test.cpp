@@ -25,7 +25,7 @@ int main()
                 const auto& target = step.targets[t];
                 assert(target.parameterIndex >= 0 && target.parameterIndex < static_cast<int>(kParameterCount));
                 sawChoice |= target.kind == dubstep::TeacherParameterAdapter::TargetKind::Choice;
-                sawBoolean |= target.kind == TeacherParameterAdapter::TargetKind::Boolean;
+                sawBoolean |= target.kind == dubstep::TeacherParameterAdapter::TargetKind::Boolean;
                 ++targetCount;
             }
         }
