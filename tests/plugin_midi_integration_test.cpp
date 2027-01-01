@@ -146,12 +146,96 @@ void configure(DubstepSuite& plugin)
     plugin.set(kFilterAResonance, 0.0f);
 }
 
+
+bool exerciseTeacherCurriculum(DubstepSuite& plugin)
+{
+    std::size_t stepsSeen = 0;
+    std::size_t targetsSeen = 0;
+    for (std::size_t lessonIndex = 0;
+         lessonIndex < dubstep::teacher_catalog::kLessonCount; ++lessonIndex)
+    {
+        const auto& lesson = dubstep::teacher_catalog::kLessons[lessonIndex];
+        if (!plugin.teacherBegin(lessonIndex))
+            return false;
+        for (std::size_t stepIndex = 0; stepIndex < lesson.stepCount; ++stepIndex)
+        {
+            const auto& step = lesson.steps[stepIndex];
+            ++stepsSeen;
+            targetsSeen += step.targetCount;
+            if (!plugin.teacherMarkListened() || !plugin.teacherMarkExplained() ||
+                !plugin.teacherMarkTried() || !plugin.teacherMarkCompared())
+                return false;
+            if (plugin.teacherCheck(false))
+                return false;
+
+            for (std::size_t targetIndex = 0; targetIndex < step.targetCount; ++targetIndex)
+            {
+                const auto& target = step.targets[targetIndex];
+                const auto& parameter = plugin.param(target.parameterIndex);
+                float value = 0.0f;
+                switch (target.kind)
+                {
+                    case dubstep::TeacherParameterAdapter::TargetKind::Numeric:
+                        value = target.numericValue;
+                        break;
+                    case dubstep::TeacherParameterAdapter::TargetKind::Boolean:
+                        value = target.booleanValue ? 1.0f : 0.0f;
+                        break;
+                    case dubstep::TeacherParameterAdapter::TargetKind::Choice:
+                    {
+                        int choiceIndex = -1;
+                        for (std::size_t choice = 0; choice < parameter.choices.size(); ++choice)
+                            if (parameter.choices[choice] == target.choiceLabel)
+                            {
+                                choiceIndex = static_cast<int>(choice);
+                                break;
+                            }
+                        if (choiceIndex < 0)
+                            return false;
+                        value = static_cast<float>(choiceIndex);
+                        break;
+                    }
+                }
+                plugin.set(target.parameterIndex, value);
+                plugin.notifyHostParameterChanged(target.parameterIndex);
+            }
+
+            if (!plugin.teacherCheck(true))
+                return false;
+            const auto result = plugin.teacherContinue();
+            if (stepIndex + 1 < lesson.stepCount)
+            {
+                if (result != dubstep::TeacherSession::Result::StepComplete)
+                    return false;
+                const float original = plugin.get(52);
+                plugin.set(52, plugin.param(52).min);
+                plugin.notifyHostParameterChanged(52);
+                if (!plugin.teacherResetStep() || plugin.get(52) != original)
+                    return false;
+            }
+            else if (result != dubstep::TeacherSession::Result::LessonComplete)
+                return false;
+        }
+        plugin.teacherEnd();
+    }
+    return stepsSeen == 23 && targetsSeen == 23;
+}
+
 } // namespace
 
 int main()
 {
     DubstepSuite plugin;
     plugin.prepare(44100.0, 512);
+    configure(plugin);
+    plugin.reset();
+
+    // Exercise Teacher against the real 53-parameter plugin and pinned SDK adapter.
+    if (!exerciseTeacherCurriculum(plugin))
+    {
+        std::fprintf(stderr, "Teacher runtime curriculum integration failed\n");
+        return 61;
+    }
     configure(plugin);
     plugin.reset();
 
