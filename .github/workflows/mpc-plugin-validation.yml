@@ -70,6 +70,16 @@ jobs:
           c++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Werror tests/flanger_benchmark.cpp -o /tmp/dubstep-flanger-benchmark
           /tmp/dubstep-flanger-benchmark
 
+      - name: Test Bitcrush quantization and sample-rate reduction
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/bitcrush_test.cpp -o /tmp/dubstep-bitcrush-test
+          /tmp/dubstep-bitcrush-test
+
+      - name: Benchmark four-voice Bitcrush native reference cost
+        run: |
+          c++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Werror tests/bitcrush_benchmark.cpp -o /tmp/dubstep-bitcrush-benchmark
+          /tmp/dubstep-bitcrush-benchmark
+
       - name: Test deterministic Teacher session engine
         run: |
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/teacher_session_test.cpp -o /tmp/dubstep-teacher-session-test
@@ -410,6 +420,28 @@ jobs:
           high_rate=(--seconds 1.5 --set "A Wave=Saw" --set "A Level=100" --set "B Level=0" --set "Sub Level=0" --set "A Cutoff=18000" --set "LFO 2 Rate=20" --set "LFO 2 Shape=Triangle" --set "LFO 2 Target=Off" --set "LFO 2 Sync=Off" --set "Phaser=Off" --notes "0.1:127:100:0.8")
           .sdk-tools/host_sim "$native_plugin" render "${high_rate[@]}" --set "Flanger=On" --set "Flng Depth=100" --set "Flng Fdbk=85" --set "Flng Mix=75" --out "../plugins/Dubstep Suite/build/flanger-high-rate.wav"
           python ../tests/analyze_host_render.py "../plugins/Dubstep Suite/build/flanger-high-rate.wav"
+
+      - name: Render and verify Bitcrush bit depth, rate and clean sub bypass
+        working-directory: mpc-plugin-builder-sdk
+        shell: bash
+        run: |
+          native_plugin="$(find "../plugins/Dubstep Suite/build/native" -maxdepth 1 -type f -name 'dubstep-suite.so' -print -quit)"
+          test -n "$native_plugin"
+          common=(--seconds 1.5 --set "A Wave=Saw" --set "A Level=100" --set "B Level=0" --set "Sub Level=0" --set "A Cutoff=18000" --set "LFO 2 Target=Off" --set "Phaser=Off" --set "Flanger=Off" --notes "0.1:48:100:0.8")
+          .sdk-tools/host_sim "$native_plugin" render "${common[@]}" --set "Bitcrush=Off" --out "../plugins/Dubstep Suite/build/bitcrush-off.wav"
+          .sdk-tools/host_sim "$native_plugin" render "${common[@]}" --set "Bitcrush=On" --set "Crush Bits=4" --set "Crush Rate=4000" --set "Crush Mix=100" --out "../plugins/Dubstep Suite/build/bitcrush-on.wav"
+          .sdk-tools/host_sim "$native_plugin" render "${common[@]}" --set "Bitcrush=On" --set "Crush Bits=16" --set "Crush Rate=4000" --set "Crush Mix=100" --out "../plugins/Dubstep Suite/build/bitcrush-16bit.wav"
+          .sdk-tools/host_sim "$native_plugin" render "${common[@]}" --set "Bitcrush=On" --set "Crush Bits=8" --set "Crush Rate=1000" --set "Crush Mix=100" --out "../plugins/Dubstep Suite/build/bitcrush-lowrate.wav"
+          for render in bitcrush-off bitcrush-on bitcrush-16bit bitcrush-lowrate; do
+            python ../tests/analyze_host_render.py "../plugins/Dubstep Suite/build/$render.wav"
+          done
+          python ../tests/compare_host_renders.py "../plugins/Dubstep Suite/build/bitcrush-off.wav" "../plugins/Dubstep Suite/build/bitcrush-on.wav"
+          python ../tests/compare_host_renders.py "../plugins/Dubstep Suite/build/bitcrush-on.wav" "../plugins/Dubstep Suite/build/bitcrush-16bit.wav"
+          python ../tests/compare_host_renders.py "../plugins/Dubstep Suite/build/bitcrush-on.wav" "../plugins/Dubstep Suite/build/bitcrush-lowrate.wav"
+          sub_common=(--seconds 1.5 --set "A Level=0" --set "B Level=0" --set "Sub Level=100" --set "Phaser=Off" --set "Flanger=Off" --notes "0.1:36:100:0.8")
+          .sdk-tools/host_sim "$native_plugin" render "${sub_common[@]}" --set "Bitcrush=Off" --out "../plugins/Dubstep Suite/build/bitcrush-sub-off.wav"
+          .sdk-tools/host_sim "$native_plugin" render "${sub_common[@]}" --set "Bitcrush=On" --set "Crush Bits=4" --set "Crush Rate=1000" --set "Crush Mix=100" --out "../plugins/Dubstep Suite/build/bitcrush-sub-on.wav"
+          python ../tests/assert_wah_sub_unchanged.py "../plugins/Dubstep Suite/build/bitcrush-sub-off.wav" "../plugins/Dubstep Suite/build/bitcrush-sub-on.wav"
 
       - name: Render MPC touch UI preview and reject layout warnings
         working-directory: mpc-plugin-builder-sdk
