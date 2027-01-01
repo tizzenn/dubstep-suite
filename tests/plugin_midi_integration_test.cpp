@@ -236,7 +236,7 @@ bool exerciseTeacherCurriculum(DubstepSuite& plugin)
         plugin.teacherEnd();
     }
     // Leave the shared MIDI integration fixture exactly as it was.
-    for (int i = 0; i < 61; ++i)
+    for (int i = 0; i < 65; ++i)
     {
         plugin.set(i, initialParameters[i]);
         plugin.notifyHostParameterChanged(i);
