@@ -337,6 +337,7 @@ bool exercisePhaser(DubstepSuite& plugin)
         for (int i = 0; i < kFrames; ++i) { dryRms += static_cast<double>(dry[i]) * dry[i]; wetRmsSub += static_cast<double>(wet[i]) * wet[i]; }
         dryRms = std::sqrt(dryRms / kFrames); wetRmsSub = std::sqrt(wetRmsSub / kFrames);
         std::fprintf(stderr, "Phaser changed sub-only render: max delta=%g dry=%g wet=%g A=%g B=%g Sub=%g\\n", maxSubDelta, dryRms, wetRmsSub, plugin.get(kOscALevel), plugin.get(kOscBLevel), plugin.get(kSubLevel));
+        std::fprintf(stderr, "Phaser params mode=%g depth=%g feedback=%g mix=%g formant=%g wah=%g LFO2 target=%g\\n", plugin.get(kPhaserMode), plugin.get(kPhaserDepth), plugin.get(kPhaserFeedback), plugin.get(kPhaserMix), plugin.get(kFormantMode), plugin.get(kWahMode), plugin.get(kLfo2Target));
         return false;
     }
 
