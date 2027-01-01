@@ -30,6 +30,23 @@ public:
             values[i] = snapshot[i];
         return true;
     }
+
+    bool describeLabParameters(dubstep::LabParameterSpec* destination,
+                               std::size_t count) const noexcept
+    {
+        if (destination == nullptr || count != kCount)
+            return false;
+        const dubstep::LabParameterSpec specs[kCount] = {
+            {dubstep::LabParameterKind::Float, 0.0f, 100.0f, 0},
+            {dubstep::LabParameterKind::Integer, 0.0f, 10.0f, 0},
+            {dubstep::LabParameterKind::Choice, 0.0f, 3.0f, 4},
+            {dubstep::LabParameterKind::Boolean, 0.0f, 1.0f, 0},
+            {dubstep::LabParameterKind::Float, 0.0f, 100.0f, 0}
+        };
+        for (std::size_t i = 0; i < count; ++i)
+            destination[i] = specs[i];
+        return true;
+    }
 };
 
 int main()
@@ -47,15 +64,8 @@ int main()
     assert(initial == bridge.values);
     assert(lab.saveA());
 
-    const std::array<LabParameterSpec, FakeLabBridge::kCount> specs{{
-        {LabParameterKind::Float, 0.0f, 100.0f, 0},
-        {LabParameterKind::Integer, 0.0f, 10.0f, 0},
-        {LabParameterKind::Choice, 0.0f, 3.0f, 4},
-        {LabParameterKind::Boolean, 0.0f, 1.0f, 0},
-        {LabParameterKind::Float, 0.0f, 100.0f, 0}
-    }};
     const std::array<std::uint8_t, 2> selected{{0, 2}};
-    assert(lab.mutate(specs.data(), selected.data(), selected.size(), 1.0f, 0x12345678u));
+    assert(lab.mutateSelected(selected.data(), selected.size(), 1.0f, 0x12345678u));
     const auto mutated = bridge.values;
     assert(mutated[0] != initial[0] || mutated[2] != initial[2]);
     assert(mutated[1] == initial[1] && mutated[3] == initial[3] && mutated[4] == initial[4]);
