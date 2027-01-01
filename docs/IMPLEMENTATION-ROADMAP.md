@@ -250,3 +250,13 @@ No merge to `main`, public release or MPC installation is authorised by this roa
 - Added `tests/teacher_parameter_adapter_test.cpp` and a dedicated CI compile/run step against the pinned SDK. It tests numeric, integer, choice and bool targets, transactional rejection, snapshot roundtrip and invalid snapshot rejection.
 - CI #447 (`52884749553`, adapter test commit) was running when this note was written. Do not call adapter green until full CI completes.
 - Next: generate a compile-time immutable catalog from the authored JSON (no runtime filesystem or JSON parsing), resolve IDs against the SDK parameter description, then connect catalog → TeacherSession → adapter. Validate all 7 lessons / 23 steps, including choice/bool targets. UI stays deferred until actual SDK support is proven.
+
+
+## Phaser prototype validated — 2027-01-01
+
+- Phaser is implemented and validated as a four-stage first-order all-pass effect per voice, upper layer only, with the clean sub bypassing it. It reuses LFO 2, updates coefficients every 16 samples, smooths Depth/Feedback/Mix and clamps feedback to 95%.
+- Four appended parameter IDs bring the plugin to 57 parameters; the fourth FILTER Q-Link column is used without changing the six-page MPC layout.
+- CI #506–#511 completed successfully. Gates include helper tests, real-plugin Off/On and Depth20/100 renders, exact sub-only equality, four-voice maximum-feedback stability, audio callback allocation guard, MPCP 57-parameter roundtrip, host_sim silence/clipping/DC and Phaser render analysis, native/ARM32/ARM64 builds, UI preview and complete package validation.
+- Four-voice native reference microbenchmark: 2.17 ns/frame baseline, 14.36 ns/frame Phaser active, 12.19 ns/frame incremental, 0.0689% of 48 kHz real time. This is not a full-plugin benchmark or an MPC/ARM32 CPU measurement. Do not infer target headroom from it.
+- Next expressive effect candidate: Flanger. Before implementation, keep its delay buffer fixed-size and preallocated per voice, define a conservative maximum delay/depth/rate/feedback range, interpolate delay taps without allocation, bound feedback, keep the clean sub outside the effect, and update modulation/read positions at bounded control rate. Add unit tests for delay bounds, interpolation, feedback stability, reset/voice stealing, finite values and exact bypass; add real-plugin render gates for audible sweep, depth/mix, clean-sub equality, clipping/DC, four voices and audio callback allocation. Benchmark four voices separately; no hardware CPU claim.
+- Phaser is validated in CI, but not installed or tested on a physical MPC Live II. No merge to main, release or hardware installation without explicit authorisation.
