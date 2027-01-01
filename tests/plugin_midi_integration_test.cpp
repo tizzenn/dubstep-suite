@@ -149,6 +149,12 @@ void configure(DubstepSuite& plugin)
 
 bool exerciseTeacherCurriculum(DubstepSuite& plugin)
 {
+    float initialParameters[53] = {};
+    if (plugin.numParams() != 53)
+        return false;
+    for (int i = 0; i < 53; ++i)
+        initialParameters[i] = plugin.get(i);
+
     std::size_t stepsSeen = 0;
     std::size_t targetsSeen = 0;
     for (std::size_t lessonIndex = 0;
@@ -217,6 +223,12 @@ bool exerciseTeacherCurriculum(DubstepSuite& plugin)
                 return false;
         }
         plugin.teacherEnd();
+    }
+    // Leave the shared MIDI integration fixture exactly as it was.
+    for (int i = 0; i < 53; ++i)
+    {
+        plugin.set(i, initialParameters[i]);
+        plugin.notifyHostParameterChanged(i);
     }
     return stepsSeen == 23 && targetsSeen == 23;
 }
