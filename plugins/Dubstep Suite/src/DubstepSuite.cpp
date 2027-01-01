@@ -598,7 +598,7 @@ public:
             pos = offset;
         }
         if (pos < ctx.numFrames)
-            render(ctx, pos, ctx.numFrames, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, wahSensitivityGain, formantMode, formantVowel, phaserMode, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
+            render(ctx, pos, ctx.numFrames, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, wahSensitivityGain, formantMode, formantVowel, phaserMode, flangerMode, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
     }
 
 private:
@@ -857,10 +857,10 @@ private:
                 const float phaserLayer = phaserMode == 1
                     ? voice.phaser.process(wahLayer, phaserCoefficient_, phaserFeedbackCurrent, phaserMixCurrent)
                     : wahLayer;
-                const float flangerDelay = dubstep::FlangerSweep::delaySamples(
-                    lfo2Value, flangerDepthCurrent, static_cast<float>(sampleRate_));
                 const float flangerLayer = flangerMode == 1
-                    ? voice.flanger.process(phaserLayer, flangerDelay, flangerFeedbackCurrent, flangerMixCurrent)
+                    ? voice.flanger.process(phaserLayer,
+                        dubstep::FlangerSweep::delaySamples(lfo2Value, flangerDepthCurrent, static_cast<float>(sampleRate_)),
+                        flangerFeedbackCurrent, flangerMixCurrent)
                     : phaserLayer;
                 // Phaser and Flanger touch only the upper layer; clean sub is summed afterwards.
                 const float oscillatorMix = flangerLayer + voice.subOsc.process() * effectiveSubLevel;
