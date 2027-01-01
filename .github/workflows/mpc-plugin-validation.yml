@@ -134,6 +134,11 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Werror -Idsp -Impc-plugin-builder-sdk/framework tests/teacher_controller_test.cpp -o /tmp/dubstep-teacher-controller-test
           /tmp/dubstep-teacher-controller-test
 
+      - name: Test bounded Lab history and deterministic mutation
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/lab_state_test.cpp -o /tmp/dubstep-lab-state-test
+          /tmp/dubstep-lab-state-test
+
       - name: Test MIDI note and voice lifecycle
         run: |
           c++ -std=c++17 -O2 -Wall -Wextra -Werror -Impc-plugin-builder-sdk/framework tests/midi_voice_test.cpp -o /tmp/dubstep-midi-voice-test
