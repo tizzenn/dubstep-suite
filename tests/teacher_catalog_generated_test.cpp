@@ -5,7 +5,7 @@
 int main()
 {
     using namespace dubstep::teacher_catalog;
-    assert(kParameterCount == 65);
+    assert(kParameterCount == 61);
     assert(kLessonCount == 7);
     std::size_t stepCount = 0;
     std::size_t targetCount = 0;
