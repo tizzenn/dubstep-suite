@@ -208,7 +208,7 @@ The original inventory above described the 45-parameter instrument before the ex
 | Flanger | Flanger, Flng Depth, Flng Fdbk, Flng Mix | Off/On; 0–100%; 0–85%; 0–100% |
 | Bitcrush | Bitcrush, Crush Bits, Crush Rate, Crush Mix | Off/On; 4–16 bits; 500–48000 Hz; 0–100% |
 
-Teacher/Lab implementations must read the authoritative live parameter description and validate against all 65 IDs; do not hard-code the obsolete 45-ID count. Existing T01–T07 lessons remain valid, and new lessons may teach Wah, Formant, Phaser, Flanger and Bitcrush only through these real controls. All four effects affect only the upper layer; the clean sub bypasses them. Formant is a simplified synthetic two-formant colour, not a talkbox or physical vocal model. Phaser and Flanger reuse LFO 2 for movement and have bounded feedback.
+Teacher/Lab implementations must read the authoritative live parameter description and validate against all 65 IDs; do not hard-code the obsolete 45-ID count. Existing T01–T07 lessons remain valid, and new lessons may teach Wah, Formant, Phaser, Flanger and Bitcrush only through these real controls. All five expressive effects affect only the upper layer; the clean sub bypasses them. Formant is a simplified synthetic two-formant colour, not a talkbox or physical vocal model. Phaser and Flanger reuse LFO 2 for movement and have bounded feedback.
 
 The session engine should use a fixed-capacity parameter snapshot sized for at least 65 values (a small compile-time reserve is acceptable), preserving stable parameter order. The audio callback must remain unaware of lesson/session state.
 
