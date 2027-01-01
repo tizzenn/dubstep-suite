@@ -26,6 +26,7 @@
 #include "../../../dsp/SpaceSide.h"
 #include "../../../dsp/Wah.h"
 #include "../../../dsp/Formant.h"
+#include "../../../dsp/Phaser.h"
 #include "../../../dsp/TeacherController.h"
 
 namespace {
@@ -85,6 +86,10 @@ enum ParamIndex
     kFormantVowel,
     kFormantMorph,
     kFormantMix,
+    kPhaserMode,
+    kPhaserDepth,
+    kPhaserFeedback,
+    kPhaserMix,
     kNumParams
 };
 
@@ -104,6 +109,7 @@ struct Voice
     dubstep::WahEnvelopeFollower wahEnvelope;
     mpc::dsp::SVF formantLow;
     mpc::dsp::SVF formantHigh;
+    dubstep::PhaserVoice phaser;
     float velocity = 0.0f;
     dubstep::HarmonicLab harmonics;
 };
@@ -171,6 +177,10 @@ public:
         addParam(mpc::choiceParam("formant_vowel", "Vowel", {"A", "E", "I", "O", "U"}, 0));
         addParam(mpc::floatParam("formant_morph", "Morph", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(mpc::floatParam("formant_mix", "Fmnt Mix", 0.0f, 100.0f, 70.0f, "%", 0));
+        addParam(mpc::choiceParam("phaser_mode", "Phaser", {"Off", "On"}, 0));
+        addParam(mpc::floatParam("phaser_depth", "Phs Depth", 0.0f, 100.0f, 65.0f, "%", 0));
+        addParam(mpc::floatParam("phaser_feedback", "Phs Fdbk", 0.0f, 95.0f, 35.0f, "%", 0));
+        addParam(mpc::floatParam("phaser_mix", "Phs Mix", 0.0f, 100.0f, 55.0f, "%", 0));
 
         if (numParams() != kNumParams)
             mpc::log("Dubstep Suite: parameter count mismatch (%d vs %d)", numParams(), kNumParams);
@@ -203,6 +213,7 @@ public:
             v.wahEnvelope.prepare(static_cast<float>(sampleRate_), 5.0f, 140.0f);
             v.formantLow.setSampleRate(sampleRate_);
             v.formantHigh.setSampleRate(sampleRate_);
+            v.phaser.reset();
             v.harmonics.prepare(static_cast<float>(sampleRate_));
         }
         master_.setTime(10.0f, sampleRate_);
@@ -216,6 +227,9 @@ public:
         wahCutoff_.setTime(5.0f, sampleRate_);
         formantMorph_.setTime(10.0f, sampleRate_);
         formantMix_.setTime(5.0f, sampleRate_);
+        phaserDepth_.setTime(8.0f, sampleRate_);
+        phaserFeedback_.setTime(8.0f, sampleRate_);
+        phaserMix_.setTime(8.0f, sampleRate_);
         macroWeight_.setTime(10.0f, sampleRate_);
         macroBite_.setTime(10.0f, sampleRate_);
         macroMotion_.setTime(10.0f, sampleRate_);
@@ -240,6 +254,7 @@ public:
             v.wahEnvelope.reset();
             v.formantLow.reset();
             v.formantHigh.reset();
+            v.phaser.reset();
             v.harmonics.reset();
             v.oscA.resetPhase();
             v.oscB.resetPhase();
@@ -276,6 +291,8 @@ public:
         cachedFilterBMode_ = -1;
         cachedWahMode_ = -1;
         cachedFormantMode_ = -1;
+        cachedPhaserMode_ = -1;
+        phaserCoefficient_ = dubstep::PhaserSweep::coefficientFromPosition(0.5f, static_cast<float>(sampleRate_));
         cachedWahPedal_ = -1.0f;
         cachedWahRelease_ = -1.0f;
         cachedWahCutoff_ = 1100.0f;
@@ -298,6 +315,9 @@ public:
         wahCutoff_.snap(dubstep::WahSweep::frequency(get(kWahPedal) * 0.01f));
         formantMorph_.snap(get(kFormantMorph) * 0.01f);
         formantMix_.snap(get(kFormantMix) * 0.01f);
+        phaserDepth_.snap(get(kPhaserDepth) * 0.01f);
+        phaserFeedback_.snap(get(kPhaserFeedback) * 0.01f);
+        phaserMix_.snap(get(kPhaserMix) * 0.01f);
         polyGain_.snap(dubstep::VoiceMix::polyphonyGain(1));
         fmAmountCurrent_ = fmSafetyAmount_ = get(kFmAmount) * 0.01f;
     }
@@ -360,6 +380,10 @@ public:
         const int formantVowel = getInt(kFormantVowel);
         const float formantMorph = get(kFormantMorph) * 0.01f;
         const float formantMix = get(kFormantMix) * 0.01f;
+        const int phaserMode = getInt(kPhaserMode);
+        const float phaserDepth = get(kPhaserDepth) * 0.01f;
+        const float phaserFeedback = get(kPhaserFeedback) * 0.01f;
+        const float phaserMix = get(kPhaserMix) * 0.01f;
         const float bendRange = get(kBendRange);
         macroWeight_.setTarget(get(kMacroWeight) * 0.01f);
         macroBite_.setTarget(macroBiteTarget);
@@ -492,6 +516,9 @@ public:
         wahCutoff_.setTarget(cachedWahCutoff_);
         formantMorph_.setTarget(formantMorph);
         formantMix_.setTarget(formantMix);
+        phaserDepth_.setTarget(phaserDepth);
+        phaserFeedback_.setTarget(phaserFeedback);
+        phaserMix_.setTarget(phaserMix);
         if (filterBMode != cachedFilterBMode_)
         {
             if (filterBMode == 0)
@@ -540,7 +567,7 @@ public:
             const mpc::MidiEvent& event = ctx.midi[e];
             const int offset = mpc::clamp(event.sampleOffset, pos, ctx.numFrames);
             if (offset > pos)
-                render(ctx, pos, offset, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, wahSensitivityGain, formantMode, formantVowel, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
+                render(ctx, pos, offset, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, wahSensitivityGain, formantMode, formantVowel, phaserMode, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
             handleMidi(event);
             pos = offset;
         }
@@ -617,7 +644,7 @@ private:
 
     void render(mpc::ProcessContext& ctx, int start, int end, int filterAMode, int filterBMode,
                 int driveCharacter, int lfoTarget, int lfo2Target, int wahMode, float wahSensitivityGain,
-                int formantMode, int formantVowel, float baseWaveA, float baseWaveB,
+                int formantMode, int formantVowel, int phaserMode, float baseWaveA, float baseWaveB,
                 float baseCutoffA, float baseResA, float baseCutoffB, float baseResB)
     {
         float* outL = ctx.outputs[0];
@@ -632,6 +659,9 @@ private:
             const float wahCutoffCurrent = wahCutoff_.process();
             const float formantMorphCurrent = formantMorph_.process();
             const float formantMixCurrent = formantMix_.process();
+            const float phaserDepthCurrent = phaserDepth_.process();
+            const float phaserFeedbackCurrent = phaserFeedback_.process();
+            const float phaserMixCurrent = phaserMix_.process();
             const float lfoValue = lfo_.process(lfoAdvance_);
             const float lfoDepth = lfoDepth_.process();
             const float lfo2Value = lfo2_.process(lfo2Advance_);
@@ -667,6 +697,17 @@ private:
             macroBiteCurrent_ = bite;
             if ((lfoControlCounter_++ & 15u) == 0u)
             {
+                if (phaserMode != cachedPhaserMode_)
+                {
+                    for (Voice& v : voices_) v.phaser.reset();
+                    cachedPhaserMode_ = phaserMode;
+                }
+                if (phaserMode == 1)
+                {
+                    const float position = 0.5f + 0.5f * lfo2Value * phaserDepthCurrent;
+                    phaserCoefficient_ = dubstep::PhaserSweep::coefficientFromPosition(
+                        position, static_cast<float>(sampleRate_));
+                }
                 if (formantMode != cachedFormantMode_)
                 {
                     for (Voice& v : voices_)
@@ -779,7 +820,11 @@ private:
                     voice.wahEnvelope.process(upperLayer * ampEnvelope * voice.velocity * wahSensitivityGain);
                 // Every Wah mode processes only the upper layer; the dedicated sub bypasses all Wah stages.
                 const float wahLayer = wahMode > 0 ? voice.wahFilter.process(formantLayer, 1) : formantLayer;
-                const float oscillatorMix = wahLayer + voice.subOsc.process() * effectiveSubLevel;
+                const float phaserLayer = phaserMode == 1
+                    ? voice.phaser.process(wahLayer, phaserCoefficient_, phaserFeedbackCurrent, phaserMixCurrent)
+                    : wahLayer;
+                // Phaser touches only the upper layer; the clean sub is summed afterwards.
+                const float oscillatorMix = phaserLayer + voice.subOsc.process() * effectiveSubLevel;
                 float sample = voice.filterA.process(oscillatorMix, filterAMode);
                 if (filterBMode > 0)
                     sample = voice.filterB.process(sample, filterBMode - 1);
@@ -896,6 +941,8 @@ private:
     int cachedFilterBMode_ = -1;
     int cachedWahMode_ = -1;
     int cachedFormantMode_ = -1;
+    int cachedPhaserMode_ = -1;
+    float phaserCoefficient_ = 0.0f;
     float cachedWahPedal_ = -1.0f;
     float cachedWahRelease_ = -1.0f;
     float cachedWahCutoff_ = 1100.0f;
@@ -907,6 +954,7 @@ private:
     mpc::dsp::Smoother master_;
     mpc::dsp::Smoother wahCutoff_;
     mpc::dsp::Smoother formantMorph_, formantMix_;
+    mpc::dsp::Smoother phaserDepth_, phaserFeedback_, phaserMix_;
     mpc::dsp::Smoother oscALevel_, oscBLevel_, subLevel_, lfoDepth_, lfo2Depth_, fmAmount_, drive_, polyGain_;
     mpc::dsp::Smoother macroWeight_, macroBite_, macroMotion_, macroGrowl_;
     mpc::dsp::Smoother macroSpace_, macroGrit_, macroSub_, macroShape_;
