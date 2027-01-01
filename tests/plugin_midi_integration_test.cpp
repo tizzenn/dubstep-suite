@@ -257,7 +257,8 @@ void renderSamples(DubstepSuite& plugin, const mpc::MidiEvent* events,
 
 bool exercisePhaser(DubstepSuite& plugin)
 {
-    constexpr int kFrames = 4096;
+    constexpr int kFrames = 16384;
+    constexpr int kBlocks = kFrames / 512;
     float dry[kFrames] = {};
     float wet[kFrames] = {};
     const mpc::MidiEvent note = mpc::MidiEvent::noteOn(0, 45, 115);
@@ -289,10 +290,10 @@ bool exercisePhaser(DubstepSuite& plugin)
 
     plugin.set(kPhaserMode, 0.0f);
     plugin.reset();
-    renderSamples(plugin, &note, 1, dry);
+    renderSamples(plugin, &note, 1, dry, kBlocks);
     plugin.set(kPhaserMode, 1.0f);
     plugin.reset();
-    renderSamples(plugin, &note, 1, wet);
+    renderSamples(plugin, &note, 1, wet, kBlocks);
 
     double differenceEnergy = 0.0;
     double wetEnergy = 0.0;
@@ -346,7 +347,7 @@ bool exercisePhaser(DubstepSuite& plugin)
         mpc::MidiEvent::noteOn(0, 48, 110),
         mpc::MidiEvent::noteOn(0, 55, 110)
     };
-    renderSamples(plugin, chord, 4, wet);
+    renderSamples(plugin, chord, 4, wet, kBlocks);
     for (int i = 0; i < kFrames; ++i)
         if (!std::isfinite(wet[i]) || std::fabs(wet[i]) > 8.0f)
         {
