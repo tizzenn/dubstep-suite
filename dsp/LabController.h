@@ -59,6 +59,14 @@ public:
         return true;
     }
 
+    bool mutateSelected(const std::uint8_t* selected, std::size_t selectedCount,
+                        float amount, std::uint32_t seed) noexcept
+    {
+        if (!active_ || !parameters_.describeLabParameters(specs_.data(), count_))
+            return false;
+        return mutate(specs_.data(), selected, selectedCount, amount, seed);
+    }
+
     bool undo() noexcept
     {
         if (!active_ || !history_.undo(candidate_.data(), count_))
@@ -138,6 +146,7 @@ private:
     std::array<float, kMaxParameters> candidate_{};
     std::array<float, kMaxParameters> a_{};
     std::array<float, kMaxParameters> b_{};
+    std::array<LabParameterSpec, kMaxParameters> specs_{};
     std::size_t count_ = 0;
     bool active_ = false;
     bool hasA_ = false;
