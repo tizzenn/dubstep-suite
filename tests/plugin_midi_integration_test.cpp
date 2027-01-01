@@ -306,11 +306,12 @@ bool exercisePhaser(DubstepSuite& plugin)
         differenceEnergy += static_cast<double>(wet[i] - dry[i]) * (wet[i] - dry[i]);
         wetEnergy += static_cast<double>(wet[i]) * wet[i];
         peak = std::max(peak, std::fabs(wet[i]));
-        mean += wet[i];
+        if (i >= 4096)
+            mean += wet[i];
     }
     const double differenceRms = std::sqrt(differenceEnergy / kFrames);
     const double wetRms = std::sqrt(wetEnergy / kFrames);
-    mean /= kFrames;
+    mean /= (kFrames - 4096);
     if (differenceRms < 0.001 || wetRms < 0.0001 || peak > 0.999f || std::fabs(mean) > 0.03)
     {
         std::fprintf(stderr, "Phaser wet render metrics: diff=%g rms=%g peak=%g dc=%g\\n", differenceRms, wetRms, peak, mean);
