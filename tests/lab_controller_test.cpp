@@ -87,7 +87,7 @@ int main()
 
     const auto beforeInvalid = bridge.values;
     const std::array<std::uint8_t, 2> duplicate{{0, 0}};
-    assert(!lab.mutate(specs.data(), duplicate.data(), duplicate.size(), 1.0f, 7));
+    assert(!lab.mutateSelected(duplicate.data(), duplicate.size(), 1.0f, 7));
     assert(bridge.values == beforeInvalid);
 
     std::array<float, FakeLabBridge::kCount> captured{};
