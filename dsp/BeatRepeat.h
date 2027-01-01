@@ -17,6 +17,14 @@ public:
     static constexpr std::size_t kMaxLoopSamples = 192000; // 2 s at 96 kHz
     static constexpr std::size_t kCrossfadeSamples = 64;
 
+    void prepare(double sampleRate, float initialMix) noexcept
+    {
+        sampleRate_ = std::isfinite(sampleRate) && sampleRate > 0.0 ? sampleRate : 44100.0;
+        mixCoeff_ = static_cast<float>(1.0 - std::exp(-1.0 / (0.005 * sampleRate_)));
+        mixCurrent_ = mixTarget_ = std::max(0.0f, std::min(initialMix, 1.0f));
+        reset();
+    }
+
     bool process(float* left, float* right, int frames, double sampleRate,
                  bool enabled, bool transportValid, bool playing,
                  bool tempoValid, bool ppqValid, double bpm, double ppqPosition,
@@ -69,12 +77,13 @@ public:
             active_ = true;
         }
 
-        mix = std::max(0.0f, std::min(mix, 1.0f));
+        mixTarget_ = std::max(0.0f, std::min(mix, 1.0f));
         const std::size_t crossfade = std::min(kCrossfadeSamples, loopSamples_ / 4);
         for (int frame = 0; frame < frames; ++frame)
         {
             const float inputL = left[frame];
             const float inputR = right[frame];
+            mixCurrent_ += (mixTarget_ - mixCurrent_) * mixCoeff_;
             if (waitSamples_ != 0)
             {
                 --waitSamples_;
@@ -104,8 +113,8 @@ public:
                 wetL = bufferL_[tail] * (1.0f - t) + wetL * t;
                 wetR = bufferR_[tail] * (1.0f - t) + wetR * t;
             }
-            left[frame] = inputL + (wetL - inputL) * mix;
-            right[frame] = inputR + (wetR - inputR) * mix;
+            left[frame] = inputL + (wetL - inputL) * mixCurrent_;
+            right[frame] = inputR + (wetR - inputR) * mixCurrent_;
             ++playbackPosition_;
             if (playbackPosition_ == loopSamples_)
                 playbackPosition_ = 0;
@@ -151,8 +160,12 @@ private:
     std::size_t waitSamples_ = 0;
     double lastBpm_ = 0.0;
     double lastSampleRate_ = 0.0;
+    double sampleRate_ = 44100.0;
     double lastDivisionBeats_ = 0.0;
     double expectedPpq_ = 0.0;
+    float mixCurrent_ = 1.0f;
+    float mixTarget_ = 1.0f;
+    float mixCoeff_ = 1.0f;
     bool active_ = false;
     bool loopReady_ = false;
 };
