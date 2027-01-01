@@ -85,3 +85,14 @@ This document is a design constraint and prioritisation record, not a promise th
 - Render checks passed for Formant Off/On, A vs E, dry vs wet, morph, clipping/DC and sub-only bypass. Off vs A difference RMS was 0.05068; A vs E was 0.03267; dry vs wet was 0.05068. All rendered examples were audible and unclipped. Formant sub-only Off/On comparison was sample-identical (max delta 0).
 - host_sim Formant renders reported approximately 0.40–0.44% of real time on the CI computer. This is a desktop simulator result, not an MPC Live II CPU measurement. ARM32/ARM64 builds establish build compatibility only.
 - Latest documentation workflow #429 on the current branch head also passed. No hardware MPC performance or touch workflow has been qualified.
+
+
+## Phaser prototype — implementation and validation (CI #506–#511)
+
+- Implemented four fixed first-order all-pass stages per voice on the upper layer only, after Formant/Wah and before clean sub summing. The sub oscillator is not processed by Phaser.
+- Phaser sweep is logarithmic from 150 to 4500 Hz, driven by existing LFO 2 raw phase/waveform/rate/tempo-sync. Coefficient calculation (including `tan()`) is bounded to the existing 16-sample control cadence; it is not called per sample.
+- Feedback is clamped to 0–0.95. Depth, feedback and mix are smoothed; per-voice state is fixed-size and reset on mode changes, note-on/voice reuse and plugin reset. No allocation, locks or I/O in the audio callback.
+- Four appended stable IDs: `phaser_mode` (Off/On), `phaser_depth` (0–100, default 65), `phaser_feedback` (0–95, default 35), `phaser_mix` (0–100, default 55). Total contract: 57 parameters. All seven base presets and MPCP state round-trip cover the new values. The fourth FILTER Q-Link column is used; existing six MPC pages and earlier IDs remain unchanged.
+- Validation: CI #506/#507/#508/#509/#510/#511 passed, including helper sweep/finite/clamp/feedback tests; real-plugin Off/On and Depth20/100 audible differences; exact sub-only equality; four simultaneous voices at maximum feedback; audio-callback allocation guard; 57-value state round-trip; native/ARM32/ARM64 builds; host_sim clipping/DC/silence and Phaser Off/On/depth/sub renders; UI preview and complete package validation.
+- Four-voice native reference benchmark (#511): baseline 2.17 ns/frame; Phaser active 14.36 ns/frame; incremental 12.19 ns/frame; active processing 0.0689% of 48 kHz real time on the CI desktop. This is a microbenchmark of four PhaserVoice instances, not a whole-plugin or ARM32/MPC measurement. ARM builds establish compatibility, not target CPU headroom. Do not claim MPC Live II performance until measured on hardware.
+- Phaser prototype is validated for automated builds and renders. Physical MPC sound, CPU, latency and Q-Link feel remain unverified. Flanger remains the next candidate, but must be implemented and budgeted independently; Phaser numbers cannot be used to predict Flanger cost.
