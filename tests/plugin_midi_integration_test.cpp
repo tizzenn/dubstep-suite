@@ -863,10 +863,20 @@ int main()
     plugin.process(negativeEventContext);
     if (rms(negativeEventLeft, 128) > 1.0e-8) return 36;
 
-    // The steady-state audio callback must not allocate from the C++ heap.
+    // The steady-state audio callback must not allocate from the C++ heap,
+    // including the four-voice Phaser path at maximum feedback.
     // Preparation and parameter setup happen before tracking is enabled.
+    plugin.set(kPhaserMode, 1.0f);
+    plugin.set(kPhaserDepth, 100.0f);
+    plugin.set(kPhaserFeedback, 95.0f);
+    plugin.set(kPhaserMix, 75.0f);
     plugin.reset();
-    const mpc::MidiEvent allocationProbe = mpc::MidiEvent::noteOn(11, 48, 110, 0);
+    const mpc::MidiEvent allocationProbe[] = {
+        mpc::MidiEvent::noteOn(11, 36, 110, 0),
+        mpc::MidiEvent::noteOn(11, 43, 110, 0),
+        mpc::MidiEvent::noteOn(11, 48, 110, 0),
+        mpc::MidiEvent::noteOn(11, 55, 110, 0)
+    };
     float allocationLeft[256] = {};
     float allocationRight[256] = {};
     float* allocationOutputs[2] = {allocationLeft, allocationRight};
@@ -874,14 +884,16 @@ int main()
     allocationContext.outputs = allocationOutputs;
     allocationContext.numOutputs = 2;
     allocationContext.numFrames = 256;
-    allocationContext.midi = &allocationProbe;
-    allocationContext.numMidiEvents = 1;
+    allocationContext.midi = allocationProbe;
+    allocationContext.numMidiEvents = 4;
     allocationContext.sampleRate = 44100.0;
     callbackHeapAllocations = 0;
     callbackCAllocations = 0;
     trackHeapAllocations = true;
     plugin.process(allocationContext);
     trackHeapAllocations = false;
+    plugin.set(kPhaserMode, 0.0f);
+    plugin.reset();
     if (callbackHeapAllocations != 0 || callbackCAllocations != 0)
     {
         std::fprintf(stderr, "plugin audio callback allocated %zu C++ and %zu direct C heap block(s)\\n",
@@ -899,7 +911,8 @@ int main()
         1600.0f, 33.0f, 4.0f, 7200.0f, 62.0f, 7.0f, 81.0f, 3.0f,
         63.0f, 74.0f, 28.0f, 52.0f, 81.0f, 39.0f, 66.0f, 72.0f,
         2.0f, 35.0f, 65.0f, 180.0f,
-        1.0f, 2.0f, 75.0f, 85.0f
+        1.0f, 2.0f, 75.0f, 85.0f,
+        1.0f, 83.0f, 91.0f, 62.0f
     };
     for (int i = 0; i < kNumParams; ++i)
         statePlugin.set(i, stateValues[i]);
