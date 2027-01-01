@@ -55,6 +55,11 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/phaser_test.cpp -o /tmp/dubstep-phaser-test
           /tmp/dubstep-phaser-test
 
+      - name: Benchmark four-voice Phaser native reference cost
+        run: |
+          c++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Werror tests/phaser_benchmark.cpp -o /tmp/dubstep-phaser-benchmark
+          /tmp/dubstep-phaser-benchmark
+
       - name: Test deterministic Teacher session engine
         run: |
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/teacher_session_test.cpp -o /tmp/dubstep-teacher-session-test
