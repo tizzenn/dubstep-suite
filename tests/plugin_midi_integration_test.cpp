@@ -327,6 +327,16 @@ bool exercisePhaser(DubstepSuite& plugin)
         return false;
     }
 
+    // Dedicated Depth must change the sweep independently of LFO 2 rate/shape.
+    plugin.set(kPhaserDepth, 20.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, dry, kBlocks);
+    double depthDifferenceEnergy = 0.0;
+    for (int i = 0; i < kFrames; ++i)
+        depthDifferenceEnergy += static_cast<double>(wet[i] - dry[i]) * (wet[i] - dry[i]);
+    if (std::sqrt(depthDifferenceEnergy / kFrames) < 0.001)
+        return false;
+
     // Exact sub bypass: when A/B are silent, Phaser On must not touch the sub.
     plugin.set(kOscALevel, 0.0f);
     plugin.set(kOscBLevel, 0.0f);
@@ -353,6 +363,7 @@ bool exercisePhaser(DubstepSuite& plugin)
     // Four simultaneous voices at maximum feedback remain finite and bounded.
     plugin.set(kOscALevel, 100.0f);
     plugin.set(kSubLevel, 0.0f);
+    plugin.set(kPhaserDepth, 100.0f);
     plugin.set(kPhaserMode, 1.0f);
     plugin.reset();
     const mpc::MidiEvent chord[] = {
