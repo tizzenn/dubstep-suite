@@ -12,6 +12,7 @@ public:
         addParam(mpc::choiceParam("wave", "Wave", {"Sine", "Saw", "Square"}, 0));
         addParam(mpc::boolParam("sync", "Sync", false));
         addParam(mpc::intParam("octave", "Octave", -2, 2, 0));
+        addParam(mpc::logParam("frequency", "Frequency", 20.0f, 2000.0f, 110.0f, "Hz", 0));
     }
     void process(mpc::ProcessContext&) override {}
 private:
@@ -48,29 +49,31 @@ int main()
     assert(!adapter.apply(invalidBatch, 2));
     assert(plugin.get(0) == 80.0f); // Entire batch rejected without partial writes.
 
-    float snapshot[4]{};
-    assert(adapter.capture(snapshot, 4));
-    assert(snapshot[0] == 80.0f && snapshot[1] == 2.0f && snapshot[2] == 1.0f);
+    float snapshot[5]{};
+    assert(adapter.capture(snapshot, 5));
+    assert(snapshot[0] == 80.0f && snapshot[1] == 2.0f && snapshot[2] == 1.0f && snapshot[4] == 110.0f);
     plugin.set(0, 5.0f);
     plugin.set(1, 0.0f);
     plugin.set(2, 0.0f);
-    assert(adapter.restore(snapshot, 4));
+    assert(adapter.restore(snapshot, 5));
     assert(plugin.get(0) == 80.0f && plugin.get(1) == 2.0f && plugin.get(2) == 1.0f);
 
-    const float badSnapshot[] = {50.0f, 9.0f, 0.0f, 0.0f};
-    assert(!adapter.restore(badSnapshot, 4));
+    const float badSnapshot[] = {50.0f, 9.0f, 0.0f, 0.0f, 110.0f};
+    assert(!adapter.restore(badSnapshot, 5));
     assert(plugin.get(0) == 80.0f); // Invalid snapshot is rejected atomically.
 
     // Exercise Lab through the same pinned SDK parameter bridge, not a fake bridge.
     dubstep::LabController<dubstep::TeacherParameterAdapter> lab(adapter);
     assert(lab.begin());
     assert(lab.saveA());
-    dubstep::LabParameterSpec labSpecs[4]{};
-    assert(adapter.describeLabParameters(labSpecs, 4));
+    dubstep::LabParameterSpec labSpecs[5]{};
+    assert(adapter.describeLabParameters(labSpecs, 5));
     assert(labSpecs[0].kind == dubstep::LabParameterKind::Float);
     assert(labSpecs[1].kind == dubstep::LabParameterKind::Choice && labSpecs[1].choiceCount == 3);
     assert(labSpecs[2].kind == dubstep::LabParameterKind::Boolean);
     assert(labSpecs[3].kind == dubstep::LabParameterKind::Integer);
+    assert(labSpecs[4].kind == dubstep::LabParameterKind::Float &&
+           labSpecs[4].minimum == 20.0f && labSpecs[4].maximum == 2000.0f);
     const std::uint8_t selected[] = {0, 1, 2};
     assert(lab.mutateSelected(selected, 3, 1.0f, 0x13579bdfu));
     const float mutatedLevel = plugin.get(0);
