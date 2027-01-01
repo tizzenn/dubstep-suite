@@ -41,7 +41,7 @@ int main()
     const float duplicateTargets[] = {42.0f, 42.0f};
     const float duplicateTolerances[] = {0.01f, 0.01f};
     assert(!session.check(values.data(), duplicateIndices, duplicateTargets, duplicateTolerances, 2, true));
-    assert(!session.check(values.data(), indices, targets, tolerances, 62, true));
+    assert(!session.check(values.data(), indices, targets, tolerances, 66, true));
     assert(session.check(values.data(), indices, targets, tolerances, 1, true));
     assert(session.checked());
     assert(session.continueLesson() == Session::Result::StepComplete);
