@@ -1,6 +1,6 @@
 # Expressive FX — product and DSP specification
 
-Status: Manual Wah, per-voice Auto-Wah, LFO Wah, two-formant Vowel Filter, four-stage Phaser and fixed-memory Flanger prototypes are integrated and CI-validated on `foundation/project-specification` (Phaser #511, 50/50; Flanger #562, 53/53). Physical MPC Live II audio/CPU qualification remains outstanding. Bitcrush is CI-validated as a prototype (CI #631, 55/55). Ring Mod is now integrated on the public branch; its 69-parameter validation is pending.
+Status: Manual Wah, per-voice Auto-Wah, LFO Wah, two-formant Vowel Filter, four-stage Phaser and fixed-memory Flanger prototypes are integrated and CI-validated on `foundation/project-specification` (Phaser #511, 50/50; Flanger #562, 53/53). Physical MPC Live II audio/CPU qualification remains outstanding. Bitcrush is CI-validated as a prototype (CI #631, 55/55). Ring Mod is integrated and CI-validated as a prototype (CI #675, 60/60). Physical MPC Live II audio/CPU qualification remains outstanding.
 Target: Dubstep Suite on MPC Live II Gen 1, pinned MPC Plugin Builder SDK 1.2.
 
 ## Product direction
@@ -30,7 +30,7 @@ Wah must be available as a performance gesture: one main sweep control, one dept
 ### Tier 3 — aggressive texture
 
 - **Bitcrush (CI-validated prototype; MPC qualification pending; design: `docs/BITCRUSH-DESIGN.md`)** — per-voice sample-and-hold plus signed PCM quantization on the upper layer after Flanger and before clean-sub summing. Mode Off/On, Bits 4–16 (default 12), Rate 500–48000 Hz (default 24000), Mix 0–100 (default 100). PLAY Q-Link column 4. No allocation in process; reset hold phase/sample on voice reuse. Intentional aliasing and quantization are part of the creative sound, not transparent sample-rate conversion. CI #618/#631 passed helper, real-plugin, sub-bypass, four-voice, allocation, state, native/ARM32/ARM64, host_sim and package gates.
-- **Ring Mod (integrated prototype; CI pending)** — per-voice sine carrier applied after Bitcrush and before clean-sub summing. Frequency 20–2000 Hz, Bias 0–100% (bipolar ring modulation through unipolar AM/tremolo), Mix 0–100%, Off by default. Controls use the fourth OSC Q-Link column; the six existing MPC pages remain unchanged. The bias endpoint can produce up to 2× instantaneous upper-layer gain before the existing master safety stage; no claim of loudness normalization. Validate audible frequency/bias changes, mix-zero bypass, finite output, four voices, clean-sub identity, callback allocation, 69-value state and native/ARM32/ARM64 package builds.
+- **Ring Mod (CI-validated prototype; MPC qualification pending)** — per-voice sine carrier applied after Bitcrush and before clean-sub summing. Frequency 20–2000 Hz, Bias 0–100% (bipolar ring modulation through unipolar AM/tremolo), Mix 0–100%, Off by default. Controls use the fourth OSC Q-Link column; the six existing MPC pages remain unchanged. The bias endpoint can produce up to 2× instantaneous upper-layer gain before the existing master safety stage; no claim of loudness normalization. CI #675 passed helper and real-plugin tests, audible frequency/bias changes, mix-zero bypass, finite output, four voices, clean-sub identity, callback allocation, 69-value state, native/ARM32/ARM64 package builds, host_sim renders, touch UI preview and complete package validation. The four-voice native reference benchmark is desktop-only and does not qualify MPC CPU.
 - **Additional distortion colours** — fold/wavefold or asymmetric variants only where they offer a clearly different sound from existing Harmonic Lab (Smooth/Tube/Round/Hard).
 - **Tape-stop / pitch-drop transition** — defer until transport, note lifecycle, and automation behaviour can be tested reliably.
 
@@ -76,7 +76,7 @@ Consequences:
 2. Integrate Manual Wah as an optional upper-layer-only SVF stage, with a fixed-state per-voice implementation, appended host parameters, a dedicated FILTER Q-Link column, unit tests and isolated on/off/pedal render tests.
 3. Add Auto-Wah with a per-voice envelope source, adjustable sensitivity/release, precomputed release coefficients, isolated render tests and clean-sub verification.
 4. Add LFO Wah by reusing the existing tempo-synchronised LFO controls, with render and clean-sub checks and no additional parameter IDs.
-5. The two-formant Vowel Filter, Phaser and Flanger prototypes are CI-validated on native/ARM32/ARM64 builds and automated renders. Bitcrush is integrated and CI-validated as a prototype (CI #631, 55/55). Physical MPC qualification remains outstanding; Stutter/Repeat remains staged.
+5. The two-formant Vowel Filter, Phaser and Flanger prototypes are CI-validated on native/ARM32/ARM64 builds and automated renders. Bitcrush is integrated and CI-validated (CI #631, 55/55); Ring Mod is integrated and CI-validated (CI #675, 60/60). Physical MPC qualification remains outstanding; Stutter/Repeat remains staged.
 
 This document is a design constraint and prioritisation record, not a promise that all listed effects will ship.
 
