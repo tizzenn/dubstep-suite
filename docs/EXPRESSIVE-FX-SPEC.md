@@ -1,6 +1,6 @@
 # Expressive FX — product and DSP specification
 
-Status: Manual Wah, per-voice Auto-Wah, LFO Wah, two-formant Vowel Filter, four-stage Phaser and fixed-memory Flanger prototypes are integrated and CI-validated on `foundation/project-specification` (Phaser #511, 50/50; Flanger #562, 53/53). Physical MPC Live II audio/CPU qualification remains outstanding. Bitcrush is now integrated as a prototype with CI validation pending; other listed effects remain staged.
+Status: Manual Wah, per-voice Auto-Wah, LFO Wah, two-formant Vowel Filter, four-stage Phaser and fixed-memory Flanger prototypes are integrated and CI-validated on `foundation/project-specification` (Phaser #511, 50/50; Flanger #562, 53/53). Physical MPC Live II audio/CPU qualification remains outstanding. Bitcrush is integrated and CI-validated as a prototype (CI #631, 55/55); other listed effects remain staged.
 Target: Dubstep Suite on MPC Live II Gen 1, pinned MPC Plugin Builder SDK 1.2.
 
 ## Product direction
@@ -29,7 +29,7 @@ Wah must be available as a performance gesture: one main sweep control, one dept
 
 ### Tier 3 — aggressive texture
 
-- **Bitcrush (CI-validated prototype; MPC qualification pending; design: `docs/BITCRUSH-DESIGN.md`)** — per-voice sample-and-hold plus signed PCM quantization on the upper layer after Flanger and before clean-sub summing. Mode Off/On, Bits 4–16 (default 12), Rate 500–48000 Hz (default 24000), Mix 0–100 (default 100). PLAY Q-Link column 4. No allocation in process; reset hold phase/sample on voice reuse. Intentional aliasing and quantization are part of the creative sound, not transparent sample-rate conversion. CI #618 passed helper, real-plugin, sub-bypass, four-voice, allocation, state, native/ARM32/ARM64, host_sim and package gates.
+- **Bitcrush (CI-validated prototype; MPC qualification pending; design: `docs/BITCRUSH-DESIGN.md`)** — per-voice sample-and-hold plus signed PCM quantization on the upper layer after Flanger and before clean-sub summing. Mode Off/On, Bits 4–16 (default 12), Rate 500–48000 Hz (default 24000), Mix 0–100 (default 100). PLAY Q-Link column 4. No allocation in process; reset hold phase/sample on voice reuse. Intentional aliasing and quantization are part of the creative sound, not transparent sample-rate conversion. CI #618/#631 passed helper, real-plugin, sub-bypass, four-voice, allocation, state, native/ARM32/ARM64, host_sim and package gates.
 - **Additional distortion colours** — fold/wavefold or asymmetric variants only where they offer a clearly different sound from existing Harmonic Lab (Smooth/Tube/Round/Hard).
 - **Tape-stop / pitch-drop transition** — defer until transport, note lifecycle, and automation behaviour can be tested reliably.
 
@@ -75,7 +75,7 @@ Consequences:
 2. Integrate Manual Wah as an optional upper-layer-only SVF stage, with a fixed-state per-voice implementation, appended host parameters, a dedicated FILTER Q-Link column, unit tests and isolated on/off/pedal render tests.
 3. Add Auto-Wah with a per-voice envelope source, adjustable sensitivity/release, precomputed release coefficients, isolated render tests and clean-sub verification.
 4. Add LFO Wah by reusing the existing tempo-synchronised LFO controls, with render and clean-sub checks and no additional parameter IDs.
-5. The two-formant Vowel Filter, Phaser and Flanger prototypes are CI-validated on native/ARM32/ARM64 builds and automated renders. Bitcrush is integrated and CI-validated as a prototype (CI #618, 55/55). Physical MPC qualification remains outstanding; Stutter/Repeat remains staged.
+5. The two-formant Vowel Filter, Phaser and Flanger prototypes are CI-validated on native/ARM32/ARM64 builds and automated renders. Bitcrush is integrated and CI-validated as a prototype (CI #631, 55/55). Physical MPC qualification remains outstanding; Stutter/Repeat remains staged.
 
 This document is a design constraint and prioritisation record, not a promise that all listed effects will ship.
 
@@ -109,11 +109,11 @@ This document is a design constraint and prioritisation record, not a promise th
 - Four-voice native reference benchmark: baseline 2.90 ns/frame, Flanger active 12.96 ns/frame, incremental 10.06 ns/frame, 0.0622% of 48 kHz real time on the CI desktop. This is a DSP microbenchmark, not a full-plugin or ARM32/MPC measurement. ARM builds establish compatibility only. No hardware installation or release.
 
 
-## Bitcrush / sample-rate reduction prototype — validated by CI #618
+## Bitcrush / sample-rate reduction prototype — validated by CI #631
 
 - Added `dsp/Bitcrush.h`: per-voice sample-and-hold phase accumulator plus signed PCM quantizer. It uses no buffer, allocation, locks or I/O; state is only a phase and held sample per voice. Quantization clamps the signal to the signed normalized range, with 4–16 bit depth. Sample-and-hold rate clamps to the host sample rate.
 - Appended four IDs after Flanger: `bitcrush_mode` Off/On (default Off), `bitcrush_bits` 4–16 (default 12), `bitcrush_rate` 500–48000 Hz (default 24000), `bitcrush_mix` 0–100% (default 100). Total contract: 65 parameters. Controls occupy the fourth PLAY Q-Link column.
 - Signal path is Phaser → Flanger → Bitcrush → clean sub summing. The sub is outside Bitcrush. Bitcrush is intentionally aliasing and quantizing; it is a creative effect, not transparent sample-rate conversion. No anti-alias filtering is promised.
-- Teacher snapshot/adapter capacity increased from 64 to 80 so 65 live parameters fit with headroom. All 30 factory preset entries include safe Bitcrush Off defaults.
+- Teacher snapshot/adapter capacity increased from 64 to 80 so 65 live parameters fit with headroom. All 30 factory preset entries include safe Bitcrush Off defaults. Host render differences: Off/On RMS 0.02012, 4-bit/16-bit 0.00367, 4 kHz/1 kHz 0.03698; all renders were audible and unclipped, with exact sub-only equality.
 - Four-voice native worst-case reference benchmark: baseline 3.28 ns/frame, Bitcrush active 14.84 ns/frame, incremental 11.56 ns/frame, 0.0713% of 48 kHz real time on the CI desktop. This is a DSP microbenchmark, not a full-plugin or ARM32/MPC CPU measurement. No physical MPC qualification has been performed.
-- CI #618 completed successfully (55/55 steps): helper quantization/sample-hold/reset tests, full-rate worst-case four-voice benchmark, real-plugin Off/On, Bits4/16 and Rate1000/48000 renders, exact sub-only equality, four-voice bounds, combined Phaser+Flanger+Bitcrush audio-callback allocation guard, 65-parameter MPCP round-trip, Teacher/preset/UI validators, native/ARM32/ARM64 builds, host_sim analysis, touch UI preview and complete package validation.
+- CI #618 and #631 completed successfully (55/55 steps each). #631 adds explicit 4/8/12/16-bit quantization steps and signed rails plus half-rate sample-hold cadence. Real-plugin Off/On, Bits4/16, Rate1000/48000, exact sub-only equality, four-voice bounds, combined Phaser+Flanger+Bitcrush audio-callback allocation guard, 65-parameter MPCP round-trip, Teacher/preset/UI validators, native/ARM32/ARM64 builds, host_sim analysis, touch UI preview and complete package validation passed.
