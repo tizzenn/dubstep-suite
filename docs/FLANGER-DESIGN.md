@@ -1,0 +1,47 @@
+# Flanger DSP design
+
+Status: design only. Do not implement until the fixed-memory, interpolation, reset and four-voice test contracts below are accepted by CI review.
+
+## Placement and controls
+
+- Signal path: Oscillators A/B + FM → Harmonic Lab → Formant → Wah → Phaser → Flanger → clean sub sum → Filter A → optional Filter B → amp/voice mix.
+- Flanger processes only the upper layer. The dedicated sub is summed after it and must remain sample-identical with Flanger Off/On when A/B are muted.
+- Reuse LFO 2 raw waveform, rate and tempo-sync phase. Flanger has an independent Depth control; it does not depend on LFO 2 Depth and does not add another LFO.
+- Reserve the currently empty fourth Q-Link column on OSC (Formant already occupies OSC column 3): Flanger, Flng Depth, Flng Fdbk, Flng Mix.
+- Append four stable IDs after the current 57: \`flanger_mode\` Off/On, \`flanger_depth\` 0–100 (default 65), \`flanger_feedback\` -90–90 (default 0), \`flanger_mix\` 0–100 (default 50). Mode Off by default. Total parameter contract becomes 61; do not repurpose the existing 57 IDs.
+
+## Delay architecture and resource budget
+
+- Four independent per-voice delay lines. Fixed \`std::array<float, 4096>\` per voice; four voices require 16,384 floats / 65,536 bytes (64 KiB) total. No heap allocation.
+- Power-of-two ring size 4096 and mask 4095. \`writeIndex\` wraps with the mask.
+- Delay sweep: 4.0 ms centre ±3.5 ms at full depth, clamped to 0.5–7.5 ms. At 384 kHz, 7.5 ms is 2880 samples, leaving margin for linear interpolation in a 4096-sample ring.
+- Linear interpolation between adjacent delay samples. Keep interpolation bounded to two reads and one lerp per voice/sample; no cubic interpolation in the first version.
+- Feedback is bipolar and clamped to ±0.90. The write value is input + delayed × feedback. No extra feedback gain after the loop.
+- Wet/dry: input + (delayed − input) × mix. Mix zero must be an exact output bypass while the ring continues to advance.
+- Flanger Off bypasses the DSP stage. A mode transition resets the per-voice delay history logically.
+
+## Real-time and voice-reuse constraints
+
+- Allocate nothing, lock nothing, perform no I/O and do not clear a 4096-sample buffer in \`process()\` or MIDI note-on/voice-steal handling.
+- Avoid stale samples on voice reuse without clearing the array: reset \`writeIndex=0\` and \`validSamples=0\`; return zero delayed signal until at least \`ceil(delaySamples)\` valid samples have been written. This prevents a previous note's tail from leaking into the next note.
+- The buffer is zero-initialized once with the voice object; \`prepare()\` may reset indices. Per-note reset must be O(1).
+- LFO2-derived delay target updates at the existing 1/16-sample control cadence. Smooth delay time, feedback and mix over 8 ms; interpolate the fractional delay every sample.
+- Clamp requested delay to [0.5 ms, 7.5 ms] and to [4 samples, buffer capacity − 2] after sample-rate conversion. Guard non-finite inputs/controls.
+- Reset each voice's delay indices/valid count on note-on, voice steal and plugin reset. Do not alter oscillator, envelope, filter or sub state.
+
+## Required tests before integration
+
+1. Ring wraparound at both ends; no out-of-range reads for every legal delay.
+2. Fractional-delay interpolation with known ramps/impulses and sample-rate boundaries including 44.1/48/96/192/384 kHz.
+3. Voice reset is O(1) and stale samples from a previous note are never read.
+4. Feedback −0.90, 0 and +0.90 remain finite and bounded on impulse and sustained input.
+5. Exact mix-zero output bypass; Flanger Off/On clean-sub-only renders are sample-identical.
+6. Independent state across four voices; no cross-voice buffer bleed.
+7. Audible Off/On and Depth20/100 render differences; no clipping or excessive DC.
+8. Audio callback allocation guard with four voices, Flanger On and maximum feedback.
+9. MPCP save/load roundtrip for all 61 parameters; base preset defaults and UI fourth OSC Q-Link column validation.
+10. Native, ARM32 and ARM64 package builds, host render analysis and a native four-voice CPU/memory benchmark. Desktop timing is not MPC hardware qualification.
+
+## Integration gate
+
+Do not start Flanger DSP integration until the helper passes the tests above and the measured fixed memory (64 KiB) and native four-voice CPU cost are recorded. Keep the clean sub outside the effect and preserve all current parameter IDs. Do not begin Tape Stop or additional delay effects until Flanger passes CI.
