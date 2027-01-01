@@ -164,10 +164,10 @@ void configure(DubstepSuite& plugin)
 
 bool exerciseTeacherCurriculum(DubstepSuite& plugin)
 {
-    float initialParameters[69] = {};
-    if (plugin.numParams() != 69)
+    float initialParameters[72] = {};
+    if (plugin.numParams() != 72)
         return false;
-    for (int i = 0; i < 69; ++i)
+    for (int i = 0; i < 72; ++i)
         initialParameters[i] = plugin.get(i);
 
     std::size_t stepsSeen = 0;
@@ -240,7 +240,7 @@ bool exerciseTeacherCurriculum(DubstepSuite& plugin)
         plugin.teacherEnd();
     }
     // Leave the shared MIDI integration fixture exactly as it was.
-    for (int i = 0; i < 69; ++i)
+    for (int i = 0; i < 72; ++i)
     {
         plugin.set(i, initialParameters[i]);
         plugin.notifyHostParameterChanged(i);
@@ -251,7 +251,7 @@ bool exerciseTeacherCurriculum(DubstepSuite& plugin)
 
 bool exerciseLabController(DubstepSuite& plugin)
 {
-    constexpr std::size_t kCount = 69;
+    constexpr std::size_t kCount = 72;
     if (plugin.numParams() != static_cast<int>(kCount))
         return false;
 
@@ -840,7 +840,7 @@ int main()
     configure(plugin);
     plugin.reset();
 
-    // Exercise Teacher against the real 69-parameter plugin and pinned SDK adapter.
+    // Exercise Teacher against the real 72-parameter plugin and pinned SDK adapter.
     if (!exerciseTeacherCurriculum(plugin))
     {
         std::fprintf(stderr, "Teacher runtime curriculum integration failed\n");
@@ -851,7 +851,7 @@ int main()
 
     if (!exerciseLabController(plugin))
     {
-        std::fprintf(stderr, "69-parameter Lab SDK metadata, A/B or undo/redo integration failed\n");
+        std::fprintf(stderr, "72-parameter Lab SDK metadata, A/B or undo/redo integration failed\n");
         return 66;
     }
     configure(plugin);
@@ -1398,7 +1398,7 @@ int main()
     }
 
     // Exercise the SDK's real MPCP state chunk on the actual plugin. Save
-    // all 69 parameters, mutate a live value, then restore by stable ID.
+    // all 72 parameters, mutate a live value, then restore by stable ID.
     DubstepSuite statePlugin;
     float stateValues[kNumParams] = {
         -12.0f, 3.0f, -1.0f, 73.0f, 2.0f, 1.0f, 42.0f, 1.0f, -2.0f, 61.0f,
@@ -1411,7 +1411,8 @@ int main()
         1.0f, 83.0f, 91.0f, 62.0f,
         1.0f, 83.0f, 81.0f, 62.0f,
         1.0f, 8.0f, 3200.0f, 75.0f,
-        0.0f, 110.0f, 0.0f, 50.0f
+        0.0f, 110.0f, 0.0f, 50.0f,
+        0.0f, 1.0f, 100.0f
     };
     for (int i = 0; i < kNumParams; ++i)
         statePlugin.set(i, stateValues[i]);
