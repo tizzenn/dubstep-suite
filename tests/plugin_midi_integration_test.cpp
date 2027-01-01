@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Directly exercise the real plugin process() MIDI dispatch and DSP callbacks.
 #include "../plugins/Dubstep Suite/src/DubstepSuite.cpp"
+#include "../dsp/LabController.h"
 
 #include <array>
 #include <cmath>
