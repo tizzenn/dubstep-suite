@@ -155,6 +155,7 @@ void configure(DubstepSuite& plugin)
     plugin.set(kPhaserMode, 0.0f);
     plugin.set(kFlangerMode, 0.0f);
     plugin.set(kBitcrushMode, 0.0f);
+    plugin.set(kRingModMode, 0.0f);
 }
 
 
@@ -236,7 +237,7 @@ bool exerciseTeacherCurriculum(DubstepSuite& plugin)
         plugin.teacherEnd();
     }
     // Leave the shared MIDI integration fixture exactly as it was.
-    for (int i = 0; i < 65; ++i)
+    for (int i = 0; i < 69; ++i)
     {
         plugin.set(i, initialParameters[i]);
         plugin.notifyHostParameterChanged(i);
@@ -1190,7 +1191,8 @@ int main()
         1.0f, 2.0f, 75.0f, 85.0f,
         1.0f, 83.0f, 91.0f, 62.0f,
         1.0f, 83.0f, 81.0f, 62.0f,
-        1.0f, 8.0f, 3200.0f, 75.0f
+        1.0f, 8.0f, 3200.0f, 75.0f,
+        0.0f, 110.0f, 0.0f, 50.0f
     };
     for (int i = 0; i < kNumParams; ++i)
         statePlugin.set(i, stateValues[i]);
