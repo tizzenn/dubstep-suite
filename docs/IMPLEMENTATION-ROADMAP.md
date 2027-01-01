@@ -1,16 +1,15 @@
 # DSP implementation roadmap
 
-## Current milestone update — 2027-01-01 (Bitcrush prototype validated)
+## Current milestone update — 2027-01-01 (Lab engine and Ring Mod validated)
 
-- Teacher control core remains callable/headless, not an interactive MPC Teacher screen. Fixed snapshot and adapter capacities are now 80 values; the current 69-parameter plugin fits with reserve. CI #631 validated all 7 lessons / 23 steps / 23 targets and the real-plugin 65-value state restore.
-- Current stable parameter contract: original 45 + four Wah + four Formant + four Phaser + four Flanger + four Bitcrush = 65. All additions are appended; no existing IDs were repurposed. All 30 factory preset entries include safe Off defaults for the optional effects.
-- Signal path: Harmonic Lab → Formant → Wah → Phaser → Flanger → Bitcrush on the upper layer only; clean sub is summed after these effects. The existing Filter A/B path remains unchanged.
-- UI remains six MPC pages. Wah uses FILTER column 3; Phaser FILTER column 4; Flanger PLAY column 3; Bitcrush PLAY column 4. Existing Q-Link controls and parameter IDs remain stable.
-- Phaser prototype: CI #511, 50/50. Four all-pass stages per voice, LFO2 sweep, feedback ≤0.95, exact sub bypass, allocation guard and 57-value state round-trip at that milestone. Physical MPC qualification remains outstanding.
-- Flanger prototype: CI #562, 53/53. Four fixed 4096-sample per-voice buffers (64 KiB total), 0.75–7.75 ms delay, linear interpolation, feedback ≤0.85, O(1) voice reset, exact sub bypass and combined allocation guard. Physical MPC qualification remains outstanding.
-- Bitcrush prototype: CI #618 and #631, 55/55 each. Per-voice sample-and-hold plus signed PCM quantization, 4–16 bits, 500–48000 Hz rate, wet/dry, Off by default. Intentional aliasing; no anti-alias filtering. Helper covers 4/8/12/16-bit steps/rails and full/half/quarter rate. Real-plugin Off/On, bits/rate changes, exact sub bypass, four voices, state and callback allocation all passed.
-- Native four-voice DSP microbenchmarks (CI desktop only): Phaser 12.25 ns/frame incremental; Flanger 9.93 ns/frame incremental; Bitcrush 11.56 ns/frame incremental at full-rate worst case. These are isolated DSP references, not full-plugin or ARM32/MPC CPU measurements. Host render CPU numbers are also desktop-only.
-- No physical MPC Live II audio, CPU, latency or Q-Link feel has been qualified. No merge to `main`, release or hardware installation without explicit authorisation.
+- Current stable parameter contract: original45 + Wah4 + Formant4 + Phaser4 + Flanger4 + Bitcrush4 + Ring Mod4 = 69. All additions are appended; no existing IDs were repurposed. Teacher and Lab fixed capacities remain80.
+- Ring Mod is integrated after Bitcrush and before clean-sub summing, upper layer only. Four appended IDs: Off/On, frequency20–2000Hz, Bias0–100% (bipolar ring modulation to unipolar AM/tremolo), Mix0–100%; Off by default. OSC Q-Link column4. All30 factory presets include safe Ring Mod Off defaults.
+- Ring Mod CI #675 passed 60/60: helper and four-voice native benchmark, real-plugin frequency/bias/Off-On tests, clean-sub identity, combined callback allocation guard, 69-value MPCP state, native/ARM32/ARM64 builds, host_sim frequency/bias/mix-zero/sub renders, touch UI preview and complete package validation. Desktop benchmark/render CPU values are not MPC hardware measurements.
+- Lab state engine prototype: LabState has fixed16-entry history for up to80 values and deterministic selected-only Float/Integer/Choice/Boolean mutation. LabController provides session-local A/B snapshots, recall, undo/redo and mutation via the pinned SDK parameter bridge. Fake-bridge tests and real pinned-SDK adapter integration are covered by CI #675. Lab remains headless/session-local; no interactive MPC Lab UI or persistent snapshot format.
+- Teacher catalog, controller and SDK adapter now cover all69 live parameter values. CI #675 includes all7 lessons /23 steps /23 targets, 69-value state, native/ARM32/ARM64 builds and package/UI validation.
+- Current signal path: Harmonic Lab → Formant → Wah → Phaser → Flanger → Bitcrush → Ring Mod on the upper layer only; clean sub is summed after these effects. Existing Filter A/B routing remains unchanged.
+- UI remains six MPC pages. Wah uses FILTER column3; Phaser FILTER column4; Flanger PLAY column3; Bitcrush PLAY column4; Ring Mod OSC column4. Existing Q-Link controls and parameter IDs remain stable.
+- No physical MPC Live II audio, CPU, latency or Q-Link feel has been qualified. No merge to main, release or hardware installation without explicit authorisation.
 
 ## Current milestone update — 2026-12-31 (Formant validation complete; Phaser next)
 
