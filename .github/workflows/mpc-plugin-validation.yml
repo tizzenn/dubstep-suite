@@ -139,6 +139,11 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/lab_state_test.cpp -o /tmp/dubstep-lab-state-test
           /tmp/dubstep-lab-state-test
 
+      - name: Test Lab A/B snapshots and undo redo controller
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror -Idsp tests/lab_controller_test.cpp -o /tmp/dubstep-lab-controller-test
+          /tmp/dubstep-lab-controller-test
+
       - name: Test MIDI note and voice lifecycle
         run: |
           c++ -std=c++17 -O2 -Wall -Wextra -Werror -Impc-plugin-builder-sdk/framework tests/midi_voice_test.cpp -o /tmp/dubstep-midi-voice-test
