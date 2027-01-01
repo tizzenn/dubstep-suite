@@ -16,6 +16,15 @@ int main()
     assert(std::fabs(FlangerSweep::delayMilliseconds(std::numeric_limits<float>::quiet_NaN(), 1.0f) - 4.25f) < 0.001f);
     assert(FlangerSweep::delaySamples(0.0f, 1.0f, 0.0f) == 1.0f);
 
+    for (const float sampleRate : {44100.0f, 48000.0f, 96000.0f, 192000.0f, 384000.0f})
+    {
+        const float minimum = FlangerSweep::delaySamples(-1.0f, 1.0f, sampleRate);
+        const float maximum = FlangerSweep::delaySamples(1.0f, 1.0f, sampleRate);
+        assert(minimum >= 1.0f);
+        assert(maximum < static_cast<float>(FlangerVoice::kBufferSize - 2));
+        assert(maximum > minimum);
+    }
+
     FlangerVoice voice;
     const float guarded = voice.process(std::numeric_limits<float>::quiet_NaN(),
                                         std::numeric_limits<float>::infinity(),
@@ -75,6 +84,21 @@ int main()
     b.reset();
     for (int i = 0; i < 128; ++i)
         assert(b.process(0.0f, 64.0f, 0.7f, 1.0f) == 0.0f);
+
+
+    // Exercise both ring-buffer wraparound and the maximum legal fractional delay.
+    FlangerVoice wrap;
+    for (int i = 0; i < 20000; ++i)
+    {
+        const float input = 0.1f * std::sin(static_cast<float>(i) * 0.017f);
+        const float delay = (i & 1) == 0 ? 4094.0f : 4093.5f;
+        const float output = wrap.process(input, delay, 0.85f, 0.75f);
+        assert(std::isfinite(output));
+        assert(std::fabs(output) < 4.0f);
+    }
+    wrap.reset();
+    for (int i = 0; i < 4096; ++i)
+        assert(wrap.process(0.0f, 4094.0f, 0.85f, 1.0f) == 0.0f);
 
     voice.reset();
     for (int i = 0; i < 20000; ++i)
