@@ -324,10 +324,10 @@ bool exercisePhaser(DubstepSuite& plugin)
     plugin.set(kSubLevel, 100.0f);
     plugin.set(kPhaserMode, 0.0f);
     plugin.reset();
-    renderSamples(plugin, &note, 1, dry);
+    renderSamples(plugin, &note, 1, dry, kBlocks);
     plugin.set(kPhaserMode, 1.0f);
     plugin.reset();
-    renderSamples(plugin, &note, 1, wet);
+    renderSamples(plugin, &note, 1, wet, kBlocks);
     float maxSubDelta = 0.0f;
     for (int i = 0; i < kFrames; ++i)
         maxSubDelta = std::max(maxSubDelta, std::fabs(wet[i] - dry[i]));
