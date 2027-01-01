@@ -204,7 +204,8 @@ The original inventory above described the 45-parameter instrument before the ex
 |---|---|---|
 | Wah | Wah Mode, Wah Pedal, Wah Sens, Wah Rel | Off/Manual/Auto/LFO; 0–100%; 0–100%; 20–500 ms |
 | Formant/Vowel | Formant, Vowel, Morph, Fmnt Mix | Off/On; A/E/I/O/U; 0–100%; 0–100% |
-| Phaser | Phaser, Phs Depth, Phs Fdbk, Phs Mix | Off/On; 0–100%; 0–95%; 0–100% |\n| Flanger | Flanger, Flng Depth, Flng Fdbk, Flng Mix | Off/On; 0–100%; 0–85%; 0–100% |
+| Phaser | Phaser, Phs Depth, Phs Fdbk, Phs Mix | Off/On; 0–100%; 0–95%; 0–100% |
+| Flanger | Flanger, Flng Depth, Flng Fdbk, Flng Mix | Off/On; 0–100%; 0–85%; 0–100% |
 
 Teacher/Lab implementations must read the authoritative live parameter description and validate against all 61 IDs; do not hard-code the obsolete 45-ID count. Existing T01–T07 lessons remain valid, and new lessons may teach Wah, Formant, Phaser and Flanger only through these real controls. All four effects affect only the upper layer; the clean sub bypasses them. Formant is a simplified synthetic two-formant colour, not a talkbox or physical vocal model. Phaser and Flanger reuse LFO 2 for movement and have bounded feedback.
 
