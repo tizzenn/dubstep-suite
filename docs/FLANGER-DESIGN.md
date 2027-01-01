@@ -8,7 +8,7 @@ Status: Flanger helper and plugin integration prototype are CI-validated on `fou
 - Flanger processes only the upper layer. The dedicated sub is summed after it and must remain sample-identical with Flanger Off/On when A/B are muted.
 - Reuse LFO 2 raw waveform, rate and tempo-sync phase. Flanger has an independent Depth control; it does not depend on LFO 2 Depth and does not add another LFO.
 - Use the third Q-Link column on PLAY for Flanger, Flng Depth, Flng Fdbk, Flng Mix. This keeps modulation/effects controls grouped with the performance macros; existing six pages and all previous Q-Link assignments remain intact.
-- Append four stable IDs after the Phaser parameters: `flanger_mode` Off/On, `flanger_depth` 0–100 (default 65), `flanger_feedback` 0–85 (default 25), `flanger_mix` 0–100 (default 50). Mode Off by default. Total parameter contract is 61; do not repurpose the original 57 IDs.
+- Append four stable IDs after the Phaser parameters: `flanger_mode` Off/On, `flanger_depth` 0–100 (default 65), `flanger_feedback` 0–85 (default 25), `flanger_mix` 0–100 (default 50). Mode Off by default. At the Flanger milestone the total contract was 61; Bitcrush has since appended four IDs, so the current live contract is 65. Do not repurpose previous IDs.
 
 ## Delay architecture and resource budget
 
