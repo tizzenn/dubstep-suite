@@ -48,7 +48,7 @@ public:
 
     bool check(bool listeningConfirmed) noexcept
     {
-        if (!active_ || !parameters_.capture(values_.data(), values_.size()))
+        if (!active_ || !parameters_.capture(values_.data(), parameterCount_))
             return false;
         const teacher_catalog::Step* current = step();
         if (current == nullptr || current->targetCount > kMaxParameters)
