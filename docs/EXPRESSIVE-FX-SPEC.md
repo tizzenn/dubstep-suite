@@ -1,6 +1,6 @@
 # Expressive FX — product and DSP specification
 
-Status: Manual Wah, per-voice Auto-Wah, LFO Wah, two-formant Vowel Filter and a four-stage Phaser prototype are integrated and CI-validated on `foundation/project-specification` (#509, 49/49 steps). Physical MPC Live II audio/CPU qualification remains outstanding. Flanger and other listed effects remain staged.
+Status: Manual Wah, per-voice Auto-Wah, LFO Wah, two-formant Vowel Filter and a four-stage Phaser prototype are integrated and CI-validated on `foundation/project-specification` (#509, 49/49 steps). Physical MPC Live II audio/CPU qualification remains outstanding. Flanger remains design-only under `docs/FLANGER-DESIGN.md`; other listed effects remain staged.
 Target: Dubstep Suite on MPC Live II Gen 1, pinned MPC Plugin Builder SDK 1.2.
 
 ## Product direction
