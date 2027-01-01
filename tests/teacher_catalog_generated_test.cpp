@@ -35,6 +35,6 @@ int main()
     assert(sawChoice && sawBoolean);
     const Step& wobble = kLessons[1].steps[1];
     assert(wobble.targetCount == 2);
-    assert(std::strcmp(wobble.targets[0].choiceLabel, "Filter A") == 0);
+    assert(std::strcmp(wobble.targets[1].choiceLabel, "Filter A") == 0);
     return 0;
 }
