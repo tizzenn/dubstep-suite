@@ -1,6 +1,7 @@
 #pragma once
 
 #include "mpc_plugin.h"
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -29,6 +30,11 @@ public:
     };
 
     explicit TeacherParameterAdapter(mpc::Plugin& plugin) noexcept : plugin_(plugin) {}
+
+    std::size_t parameterCount() const noexcept
+    {
+        return static_cast<std::size_t>(plugin_.numParams());
+    }
 
     bool capture(float* destination, std::size_t count) const noexcept
     {
