@@ -1,6 +1,6 @@
 # Flanger DSP design
 
-Status: Flanger helper and plugin integration prototype are CI-validated on `foundation/project-specification` (#543, 53/53). Physical MPC Live II audio/CPU qualification remains outstanding.
+Status: Flanger helper and plugin integration prototype are CI-validated on `foundation/project-specification` (#562, 53/53). Physical MPC Live II audio/CPU qualification remains outstanding.
 
 ## Placement and controls
 
@@ -44,4 +44,4 @@ Status: Flanger helper and plugin integration prototype are CI-validated on `fou
 
 ## Current prototype and integration gate
 
-CI #543 completed successfully (53/53 steps): helper tests, real-plugin Off/On and Depth20/100 renders, exact sub-only equality, four-voice maximum-feedback render, combined Phaser+Flanger audio-callback allocation guard, 61-parameter MPCP round-trip, Teacher/preset/UI validators, native/ARM32/ARM64 builds, host_sim analysis, touch UI preview and complete package validation passed. Four-voice native reference benchmark: baseline 2.15 ns/frame, Flanger active 14.40 ns/frame, +12.24 ns/frame, 0.0691% of 48 kHz real time on the CI desktop. This is a DSP microbenchmark, not a full-plugin or MPC CPU measurement. Added helper coverage for fractional-delay startup, ring wraparound, sample-rate limits through 384 kHz, reset isolation and feedback stability. Keep the clean sub outside the effect and preserve all current parameter IDs.
+CI #562 completed successfully (53/53 steps): helper tests, real-plugin Off/On and Depth20/100 renders, exact sub-only equality, four-voice maximum-feedback render, combined Phaser+Flanger audio-callback allocation guard, 61-parameter MPCP round-trip, Teacher/preset/UI validators, native/ARM32/ARM64 builds, host_sim analysis, touch UI preview and complete package validation passed. Four-voice native reference benchmark: baseline 2.90 ns/frame, Flanger active 12.96 ns/frame, +10.06 ns/frame, 0.0622% of 48 kHz real time on the CI desktop. This is a DSP microbenchmark, not a full-plugin or MPC CPU measurement. Added helper coverage for fractional-delay startup, ring wraparound, sample-rate limits through 384 kHz, reset isolation and feedback stability. Keep the clean sub outside the effect and preserve all current parameter IDs.
