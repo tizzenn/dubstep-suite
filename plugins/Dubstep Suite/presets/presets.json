@@ -66,7 +66,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -135,7 +139,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -204,7 +212,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -273,7 +285,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -342,7 +358,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -411,7 +431,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -480,7 +504,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -501,7 +529,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -521,7 +553,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -541,7 +577,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -562,7 +602,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -583,7 +627,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -603,7 +651,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -625,7 +677,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -646,7 +702,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -669,7 +729,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -691,7 +755,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -714,7 +782,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -734,7 +806,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -755,7 +831,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -775,7 +855,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -797,7 +881,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -821,7 +909,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -842,7 +934,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -864,7 +960,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -886,7 +986,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -910,7 +1014,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -934,7 +1042,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -956,7 +1068,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     },
     {
@@ -980,7 +1096,11 @@
         "flanger_mode": "Off",
         "flanger_depth": 65,
         "flanger_feedback": 25,
-        "flanger_mix": 50
+        "flanger_mix": 50,
+        "bitcrush_mode": "Off",
+        "bitcrush_bits": 12,
+        "bitcrush_rate": 24000,
+        "bitcrush_mix": 100
       }
     }
   ]
