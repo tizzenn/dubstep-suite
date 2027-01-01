@@ -43,8 +43,8 @@ for match in declaration.finditer(source):
         }
 
 parameter_ids = set(parameter_specs)
-if len(parameter_ids) != 61:
-    fail(f"expected 61 live parameter IDs, found {len(parameter_ids)}")
+if len(parameter_ids) != 65:
+    fail(f"expected 65 live parameter IDs, found {len(parameter_ids)}")
 
 preset_names = {item["name"] for item in presets.get("presets", [])}
 lessons = catalog.get("lessons")
