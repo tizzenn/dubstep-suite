@@ -149,10 +149,10 @@ void configure(DubstepSuite& plugin)
 
 bool exerciseTeacherCurriculum(DubstepSuite& plugin)
 {
-    float initialParameters[53] = {};
-    if (plugin.numParams() != 53)
+    float initialParameters[57] = {};
+    if (plugin.numParams() != 57)
         return false;
-    for (int i = 0; i < 53; ++i)
+    for (int i = 0; i < 57; ++i)
         initialParameters[i] = plugin.get(i);
 
     std::size_t stepsSeen = 0;
