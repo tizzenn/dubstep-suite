@@ -29,6 +29,7 @@
 #include "../../../dsp/Phaser.h"
 #include "../../../dsp/Flanger.h"
 #include "../../../dsp/Bitcrush.h"
+#include "../../../dsp/RingMod.h"
 #include "../../../dsp/TeacherController.h"
 
 namespace {
@@ -100,6 +101,10 @@ enum ParamIndex
     kBitcrushBits,
     kBitcrushRate,
     kBitcrushMix,
+    kRingModMode,
+    kRingModFrequency,
+    kRingModBias,
+    kRingModMix,
     kNumParams
 };
 
@@ -122,6 +127,7 @@ struct Voice
     dubstep::PhaserVoice phaser;
     dubstep::FlangerVoice flanger;
     dubstep::BitcrushVoice bitcrush;
+    dubstep::RingModVoice ringMod;
     float velocity = 0.0f;
     dubstep::HarmonicLab harmonics;
 };
@@ -201,6 +207,10 @@ public:
         addParam(mpc::intParam("bitcrush_bits", "Crush Bits", 4, 16, 12));
         addParam(mpc::logParam("bitcrush_rate", "Crush Rate", 500.0f, 48000.0f, 24000.0f, "Hz", 0));
         addParam(mpc::floatParam("bitcrush_mix", "Crush Mix", 0.0f, 100.0f, 100.0f, "%", 0));
+        addParam(mpc::choiceParam("ring_mod_mode", "Ring Mod", {"Off", "On"}, 0));
+        addParam(mpc::logParam("ring_mod_frequency", "Ring Freq", 20.0f, 2000.0f, 110.0f, "Hz", 0));
+        addParam(mpc::floatParam("ring_mod_bias", "Ring Bias", 0.0f, 100.0f, 0.0f, "%", 0));
+        addParam(mpc::floatParam("ring_mod_mix", "Ring Mix", 0.0f, 100.0f, 50.0f, "%", 0));
 
         if (numParams() != kNumParams)
             mpc::log("Dubstep Suite: parameter count mismatch (%d vs %d)", numParams(), kNumParams);
@@ -236,6 +246,7 @@ public:
             v.phaser.reset();
             v.flanger.reset();
             v.bitcrush.reset();
+            v.ringMod.reset();
             v.harmonics.prepare(static_cast<float>(sampleRate_));
         }
         master_.setTime(10.0f, sampleRate_);
@@ -257,6 +268,9 @@ public:
         flangerMix_.setTime(8.0f, sampleRate_);
         bitcrushRate_.setTime(8.0f, sampleRate_);
         bitcrushMix_.setTime(5.0f, sampleRate_);
+        ringModFrequency_.setTime(8.0f, sampleRate_);
+        ringModBias_.setTime(8.0f, sampleRate_);
+        ringModMix_.setTime(5.0f, sampleRate_);
         macroWeight_.setTime(10.0f, sampleRate_);
         macroBite_.setTime(10.0f, sampleRate_);
         macroMotion_.setTime(10.0f, sampleRate_);
@@ -284,6 +298,7 @@ public:
             v.phaser.reset();
             v.flanger.reset();
             v.bitcrush.reset();
+            v.ringMod.reset();
             v.harmonics.reset();
             v.oscA.resetPhase();
             v.oscB.resetPhase();
@@ -323,6 +338,7 @@ public:
         cachedPhaserMode_ = -1;
         cachedFlangerMode_ = -1;
         cachedBitcrushMode_ = -1;
+        cachedRingModMode_ = -1;
         phaserCoefficient_ = dubstep::PhaserSweep::coefficientFromPosition(0.5f, static_cast<float>(sampleRate_));
         cachedWahPedal_ = -1.0f;
         cachedWahRelease_ = -1.0f;
@@ -354,6 +370,9 @@ public:
         flangerMix_.snap(get(kFlangerMix) * 0.01f);
         bitcrushRate_.snap(get(kBitcrushRate));
         bitcrushMix_.snap(get(kBitcrushMix) * 0.01f);
+        ringModFrequency_.snap(get(kRingModFrequency));
+        ringModBias_.snap(get(kRingModBias) * 0.01f);
+        ringModMix_.snap(get(kRingModMix) * 0.01f);
         polyGain_.snap(dubstep::VoiceMix::polyphonyGain(1));
         fmAmountCurrent_ = fmSafetyAmount_ = get(kFmAmount) * 0.01f;
     }
@@ -428,6 +447,10 @@ public:
         const int bitcrushBits = getInt(kBitcrushBits);
         const float bitcrushRate = get(kBitcrushRate);
         const float bitcrushMix = get(kBitcrushMix) * 0.01f;
+        const int ringModMode = getInt(kRingModMode);
+        const float ringModFrequency = get(kRingModFrequency);
+        const float ringModBias = get(kRingModBias) * 0.01f;
+        const float ringModMix = get(kRingModMix) * 0.01f;
         const float bendRange = get(kBendRange);
         macroWeight_.setTarget(get(kMacroWeight) * 0.01f);
         macroBite_.setTarget(macroBiteTarget);
@@ -568,6 +591,9 @@ public:
         flangerMix_.setTarget(flangerMix);
         bitcrushRate_.setTarget(bitcrushRate);
         bitcrushMix_.setTarget(bitcrushMix);
+        ringModFrequency_.setTarget(ringModFrequency);
+        ringModBias_.setTarget(ringModBias);
+        ringModMix_.setTarget(ringModMix);
         if (filterBMode != cachedFilterBMode_)
         {
             if (filterBMode == 0)
@@ -616,7 +642,7 @@ public:
             const mpc::MidiEvent& event = ctx.midi[e];
             const int offset = mpc::clamp(event.sampleOffset, pos, ctx.numFrames);
             if (offset > pos)
-                render(ctx, pos, offset, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, wahSensitivityGain, formantMode, formantVowel, phaserMode, flangerMode, bitcrushMode, bitcrushBits, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
+                render(ctx, pos, offset, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, wahSensitivityGain, formantMode, formantVowel, phaserMode, flangerMode, bitcrushMode, bitcrushBits, ringModMode, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
             handleMidi(event);
             pos = offset;
         }
@@ -693,7 +719,7 @@ private:
 
     void render(mpc::ProcessContext& ctx, int start, int end, int filterAMode, int filterBMode,
                 int driveCharacter, int lfoTarget, int lfo2Target, int wahMode, float wahSensitivityGain,
-                int formantMode, int formantVowel, int phaserMode, int flangerMode, int bitcrushMode, int bitcrushBits, float baseWaveA, float baseWaveB,
+                int formantMode, int formantVowel, int phaserMode, int flangerMode, int bitcrushMode, int bitcrushBits, int ringModMode, float baseWaveA, float baseWaveB,
                 float baseCutoffA, float baseResA, float baseCutoffB, float baseResB)
     {
         float* outL = ctx.outputs[0];
@@ -716,6 +742,9 @@ private:
             const float flangerMixCurrent = flangerMix_.process();
             const float bitcrushRateCurrent = bitcrushRate_.process();
             const float bitcrushMixCurrent = bitcrushMix_.process();
+            const float ringModFrequencyCurrent = ringModFrequency_.process();
+            const float ringModBiasCurrent = ringModBias_.process();
+            const float ringModMixCurrent = ringModMix_.process();
             const float lfoValue = lfo_.process(lfoAdvance_);
             const float lfoDepth = lfoDepth_.process();
             const float lfo2Value = lfo2_.process(lfo2Advance_);
@@ -765,6 +794,11 @@ private:
                 {
                     for (Voice& v : voices_) v.bitcrush.reset();
                     cachedBitcrushMode_ = bitcrushMode;
+                }
+                if (ringModMode != cachedRingModMode_)
+                {
+                    for (Voice& v : voices_) v.ringMod.reset();
+                    cachedRingModMode_ = ringModMode;
                 }
                 if (phaserMode == 1)
                 {
@@ -896,8 +930,12 @@ private:
                     ? voice.bitcrush.process(flangerLayer, bitcrushRateCurrent,
                         static_cast<float>(sampleRate_), bitcrushBits, bitcrushMixCurrent)
                     : flangerLayer;
-                // Phaser, Flanger and Bitcrush touch only the upper layer; clean sub is summed afterwards.
-                const float oscillatorMix = bitcrushLayer + voice.subOsc.process() * effectiveSubLevel;
+                const float ringModLayer = ringModMode == 1
+                    ? voice.ringMod.process(bitcrushLayer, wavetableBank_, ringModFrequencyCurrent,
+                        static_cast<float>(sampleRate_), ringModBiasCurrent, ringModMixCurrent)
+                    : bitcrushLayer;
+                // Phaser, Flanger, Bitcrush and Ring Mod touch only the upper layer; clean sub is summed afterwards.
+                const float oscillatorMix = ringModLayer + voice.subOsc.process() * effectiveSubLevel;
                 float sample = voice.filterA.process(oscillatorMix, filterAMode);
                 if (filterBMode > 0)
                     sample = voice.filterB.process(sample, filterBMode - 1);
@@ -964,6 +1002,7 @@ private:
                     voices_[index].phaser.reset();
                     voices_[index].flanger.reset();
                     voices_[index].bitcrush.reset();
+                    voices_[index].ringMod.reset();
                     voices_[index].harmonics.reset();
                     voices_[index].velocity = 0.0f;
                 });
@@ -983,6 +1022,7 @@ private:
             voice.phaser.reset();
             voice.flanger.reset();
             voice.bitcrush.reset();
+            voice.ringMod.reset();
             if (!stolen)
             {
                 voice.oscA.resetPhase();
@@ -1023,6 +1063,7 @@ private:
     int cachedPhaserMode_ = -1;
     int cachedFlangerMode_ = -1;
     int cachedBitcrushMode_ = -1;
+    int cachedRingModMode_ = -1;
     float phaserCoefficient_ = 0.0f;
     float cachedWahPedal_ = -1.0f;
     float cachedWahRelease_ = -1.0f;
@@ -1038,6 +1079,7 @@ private:
     mpc::dsp::Smoother phaserDepth_, phaserFeedback_, phaserMix_;
     mpc::dsp::Smoother flangerDepth_, flangerFeedback_, flangerMix_;
     mpc::dsp::Smoother bitcrushRate_, bitcrushMix_;
+    mpc::dsp::Smoother ringModFrequency_, ringModBias_, ringModMix_;
     mpc::dsp::Smoother oscALevel_, oscBLevel_, subLevel_, lfoDepth_, lfo2Depth_, fmAmount_, drive_, polyGain_;
     mpc::dsp::Smoother macroWeight_, macroBite_, macroMotion_, macroGrowl_;
     mpc::dsp::Smoother macroSpace_, macroGrit_, macroSub_, macroShape_;
