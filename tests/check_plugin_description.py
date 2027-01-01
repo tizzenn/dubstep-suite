@@ -21,6 +21,7 @@ EXPECTED_PARAMS = [
     "macro_space", "macro_grit", "macro_sub", "macro_shape",
     "wah_mode", "wah_pedal", "wah_sensitivity", "wah_release",
     "formant_mode", "formant_vowel", "formant_morph", "formant_mix",
+    "phaser_mode", "phaser_depth", "phaser_feedback", "phaser_mix",
 ]
 
 if len(sys.argv) != 4:
@@ -66,6 +67,7 @@ expected_choices = {
     "wah_mode": ["Off", "Manual", "Auto", "LFO"],
     "formant_mode": ["Off", "On"],
     "formant_vowel": ["A", "E", "I", "O", "U"],
+    "phaser_mode": ["Off", "On"],
 }
 for param_id, choices in expected_choices.items():
     if by_id[param_id].get("choices") != choices:
@@ -76,6 +78,12 @@ if abs(by_id["lfo_rate"].get("min", 0) - 0.05) > 1e-6 or abs(by_id["lfo_rate"].g
     raise SystemExit("FAIL: LFO Rate range must be 0.05–20 Hz")
 if abs(by_id["lfo2_rate"].get("min", 0) - 0.05) > 1e-6 or abs(by_id["lfo2_rate"].get("max", 0) - 20.0) > 1e-6:
     raise SystemExit("FAIL: LFO 2 Rate range must be 0.05–20 Hz")
+if by_id["phaser_depth"].get("min") != 0 or by_id["phaser_depth"].get("max") != 100:
+    raise SystemExit("FAIL: Phaser Depth range must be 0–100%")
+if by_id["phaser_feedback"].get("min") != 0 or by_id["phaser_feedback"].get("max") != 95:
+    raise SystemExit("FAIL: Phaser Feedback range must be 0–95%")
+if by_id["phaser_mix"].get("min") != 0 or by_id["phaser_mix"].get("max") != 100:
+    raise SystemExit("FAIL: Phaser Mix range must be 0–100%")
 if by_id["lfo2_depth"].get("min") != 0 or by_id["lfo2_depth"].get("max") != 100:
     raise SystemExit("FAIL: LFO 2 Depth range must be 0–100%")
 if by_id["lfo_depth"].get("min") != 0 or by_id["lfo_depth"].get("max") != 100:
@@ -144,7 +152,7 @@ expected_layout = {
         ["A Mode", "A Cutoff", "A Res", "empty"],
         ["B Mode", "B Cutoff", "B Res", "empty"],
         ["Wah Mode", "Wah Pedal", "Wah Sens", "Wah Rel"],
-        empty_column,
+        ["Phaser", "Phs Depth", "Phs Fdbk", "Phs Mix"],
     ],
     "ENV": [
         ["Attack", "Decay", "Sustain", "Release"],
