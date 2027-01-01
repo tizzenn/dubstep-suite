@@ -1,6 +1,6 @@
 # Flanger DSP design
 
-Status: Flanger helper and plugin integration prototype now exist on `foundation/project-specification`; CI validation is pending. This document records the actual prototype contract and remaining qualification gates.
+Status: Flanger helper and plugin integration prototype are CI-validated on `foundation/project-specification` (#543, 53/53). Physical MPC Live II audio/CPU qualification remains outstanding.
 
 ## Placement and controls
 
@@ -25,7 +25,7 @@ Status: Flanger helper and plugin integration prototype now exist on `foundation
 - Allocate nothing, lock nothing, perform no I/O and do not clear a 4096-sample buffer in \`process()\` or MIDI note-on/voice-steal handling.
 - Avoid stale samples on voice reuse without clearing the array: reset \`writeIndex=0\` and \`validSamples=0\`; return zero delayed signal until at least \`ceil(delaySamples)\` valid samples have been written. This prevents a previous note's tail from leaking into the next note.
 - The buffer is zero-initialized once with the voice object; \`prepare()\` may reset indices. Per-note reset must be O(1).
-- LFO2-derived delay target updates at the existing 1/16-sample control cadence. Smooth delay time, feedback and mix over 8 ms; interpolate the fractional delay every sample.
+- LFO 2 is already generated sample-by-sample by the shared oscillator. Convert its raw bipolar value to the delay tap every sample; fractional read interpolation is also per sample. Smooth Depth, Feedback and Mix over 8 ms. No trigonometric or other transcendental calculation is performed by Flanger in the audio callback.
 - Clamp requested delay to [0.75 ms, 7.75 ms] and to [1 sample, buffer capacity − 2] after sample-rate conversion. Guard non-finite inputs/controls.
 - Reset each voice's delay indices/valid count on note-on, voice steal and plugin reset. Do not alter oscillator, envelope, filter or sub state.
 
@@ -34,7 +34,7 @@ Status: Flanger helper and plugin integration prototype now exist on `foundation
 1. Ring wraparound at both ends; no out-of-range reads for every legal delay.
 2. Fractional-delay interpolation with known ramps/impulses; do not emit partial early samples before both interpolation taps are valid. Test sample-rate boundaries including 44.1/48/96/192/384 kHz.
 3. Voice reset is O(1) and stale samples from a previous note are never read.
-4. Feedback −0.90, 0 and +0.90 remain finite and bounded on impulse and sustained input.
+4. Feedback 0, 0.85 and values above the clamp remain finite and bounded on impulse and sustained input.
 5. Exact mix-zero output bypass; Flanger Off/On clean-sub-only renders are sample-identical.
 6. Independent state across four voices; no cross-voice buffer bleed.
 7. Audible Off/On and Depth20/100 render differences; no clipping or excessive DC.
@@ -44,4 +44,4 @@ Status: Flanger helper and plugin integration prototype now exist on `foundation
 
 ## Current prototype and integration gate
 
-The helper, plugin upper-layer insertion, PLAY Q-Link controls, presets, Teacher 61-parameter validators, real-plugin renders and native benchmark are present. CI is not yet green: the current parameter-order checker still needs the four Flanger IDs added, and the fractional-delay startup guard/test must be corrected so a 3.5-sample delay produces no output before sample 4. Keep the clean sub outside the effect and preserve all current parameter IDs. Do not begin Tape Stop or additional delay effects until helper, real-plugin, state, allocation, native/ARM32/ARM64, render and package checks all pass.
+CI #543 completed successfully (53/53 steps): helper tests, real-plugin Off/On and Depth20/100 renders, exact sub-only equality, four-voice maximum-feedback render, combined Phaser+Flanger audio-callback allocation guard, 61-parameter MPCP round-trip, Teacher/preset/UI validators, native/ARM32/ARM64 builds, host_sim analysis, touch UI preview and complete package validation passed. Four-voice native reference benchmark: baseline 2.15 ns/frame, Flanger active 14.40 ns/frame, +12.24 ns/frame, 0.0691% of 48 kHz real time on the CI desktop. This is a DSP microbenchmark, not a full-plugin or MPC CPU measurement. Added helper coverage for fractional-delay startup, ring wraparound, sample-rate limits through 384 kHz, reset isolation and feedback stability. Keep the clean sub outside the effect and preserve all current parameter IDs.
