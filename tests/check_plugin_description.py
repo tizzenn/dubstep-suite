@@ -25,6 +25,7 @@ EXPECTED_PARAMS = [
     "flanger_mode", "flanger_depth", "flanger_feedback", "flanger_mix",
     "bitcrush_mode", "bitcrush_bits", "bitcrush_rate", "bitcrush_mix",
     "ring_mod_mode", "ring_mod_frequency", "ring_mod_bias", "ring_mod_mix",
+    "stutter_mode", "stutter_division", "stutter_mix",
 ]
 
 if len(sys.argv) != 4:
@@ -74,6 +75,8 @@ expected_choices = {
     "flanger_mode": ["Off", "On"],
     "bitcrush_mode": ["Off", "On"],
     "ring_mod_mode": ["Off", "On"],
+    "stutter_mode": ["Off", "On"],
+    "stutter_division": ["1/16", "1/8", "1/4"],
 }
 for param_id, choices in expected_choices.items():
     if by_id[param_id].get("choices") != choices:
@@ -108,6 +111,8 @@ if by_id["ring_mod_bias"].get("min") != 0 or by_id["ring_mod_bias"].get("max") !
     raise SystemExit("FAIL: Ring Mod bias range must be 0–100%")
 if by_id["ring_mod_mix"].get("min") != 0 or by_id["ring_mod_mix"].get("max") != 100:
     raise SystemExit("FAIL: Ring Mod mix range must be 0–100%")
+if by_id["stutter_mix"].get("min") != 0 or by_id["stutter_mix"].get("max") != 100:
+    raise SystemExit("FAIL: Stutter mix range must be 0–100%")
 if by_id["lfo2_depth"].get("min") != 0 or by_id["lfo2_depth"].get("max") != 100:
     raise SystemExit("FAIL: LFO 2 Depth range must be 0–100%")
 if by_id["lfo_depth"].get("min") != 0 or by_id["lfo_depth"].get("max") != 100:
@@ -164,7 +169,7 @@ empty_column = ["empty", "empty", "empty", "empty"]
 expected_layout = {
     "MIX": [
         ["Master", "A Level", "B Level", "Sub Level"],
-        empty_column, empty_column, empty_column,
+        ["Stutter", "Stut Div", "Stut Mix", "empty"], empty_column, empty_column,
     ],
     "OSC": [
         ["A Wave", "A Oct", "B Wave", "B Oct"],
