@@ -1,8 +1,8 @@
 # DSP implementation roadmap
 
-## Current milestone update — 2027-01-01 (Flanger prototype validated)
+## Current milestone update — 2027-01-01 (Bitcrush prototype integrated; validation underway)
 
-- Teacher control core is complete and validated: CI #473 passed 47/47 steps, including real-plugin exercise of all 7 lessons / 23 steps / 23 targets, the SDK parameter adapter, complete 61-parameter snapshot restore and MIDI/ADSR regression checks. Documentation workflows #474 and #475 also passed 47/47 each. The callable control API is not an interactive MPC Teacher screen; Lab remains design-only.
+- Teacher control core is complete and validated: CI #473 passed 47/47 steps, including real-plugin exercise of all 7 lessons / 23 steps / 23 targets, the SDK parameter adapter, complete 53-parameter snapshot restore at that milestone and MIDI/ADSR regression checks. Documentation workflows #474 and #475 also passed 47/47 each. The current live 65-parameter fixtures are being revalidated after Flanger and Bitcrush additions. The callable control API is not an interactive MPC Teacher screen; Lab remains design-only.
 - Phaser is the next expressive effect after Teacher. Added `dsp/Phaser.h`: four fixed first-order all-pass stages per voice, bounded feedback capped at 0.95, logarithmic 150 Hz–4.5 kHz sweep, finite-value guards and exact wet/dry zero bypass. Coefficient calculation is intended for the existing 1/16-sample control cadence, not per-sample trigonometry.
 - Integrated Phaser after Formant and Wah on the upper layer and before clean sub summing. It reuses LFO 2 raw waveform/rate/tempo-sync phase; dedicated Depth, Feedback and Mix smoothers control sweep width, feedback and wet blend. The sub is added after Phaser and must remain sample-identical with Phaser Off/On when A/B are muted.
 - Appended four IDs after the existing 53, total 57: `phaser_mode`, `phaser_depth`, `phaser_feedback`, `phaser_mix`. Defaults are Off / 65 / 35 / 55; mode is off by default. Added the fourth FILTER Q-Link column (Phaser, Phs Depth, Phs Fdbk, Phs Mix) without changing the existing three columns or six pages. Updated all seven complete base factory presets.
