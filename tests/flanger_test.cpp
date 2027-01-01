@@ -22,6 +22,7 @@ int main()
                                         std::numeric_limits<float>::quiet_NaN(),
                                         std::numeric_limits<float>::infinity());
     assert(guarded == 0.0f);
+    voice.reset(); // isolate the impulse history from the non-finite-input guard probe
     const float impulse = 1.0f;
     float outputAtThree = 0.0f;
     float outputAtFour = 0.0f;
