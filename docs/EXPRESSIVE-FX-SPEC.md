@@ -1,6 +1,6 @@
 # Expressive FX — product and DSP specification
 
-Status: Manual Wah, per-voice Auto-Wah, LFO Wah, two-formant Vowel Filter, four-stage Phaser and fixed-memory Flanger prototypes are integrated and CI-validated on `foundation/project-specification` (Phaser #511, 50/50; Flanger #562, 53/53). Physical MPC Live II audio/CPU qualification remains outstanding; other listed effects remain staged.
+Status: Manual Wah, per-voice Auto-Wah, LFO Wah, two-formant Vowel Filter, four-stage Phaser and fixed-memory Flanger prototypes are integrated and CI-validated on `foundation/project-specification` (Phaser #511, 50/50; Flanger #562, 53/53). Physical MPC Live II audio/CPU qualification remains outstanding. Bitcrush is now integrated as a prototype with CI validation pending; other listed effects remain staged.
 Target: Dubstep Suite on MPC Live II Gen 1, pinned MPC Plugin Builder SDK 1.2.
 
 ## Product direction
@@ -29,7 +29,7 @@ Wah must be available as a performance gesture: one main sweep control, one dept
 
 ### Tier 3 — aggressive texture
 
-- **Bitcrush / sample-rate reduction** — explicit bit-depth and rate controls, with anti-aliasing/character choices documented honestly.
+- **Bitcrush (prototype integrated; CI validation pending)** — per-voice sample-and-hold plus signed PCM quantization on the upper layer after Flanger and before clean-sub summing. Mode Off/On, Bits 4–16 (default12), Rate 500–48000 Hz (default24000), Mix0–100 (default100). PLAY Q-Link column4. No allocation in process; reset hold phase/sample on voice reuse. Intentional aliasing and quantization are part of the creative sound, not transparent sample-rate conversion. Require helper, render, sub bypass, four-voice allocation, MPCP state, native/ARM32/ARM64 and benchmark validation before calling it green.
 - **Additional distortion colours** — fold/wavefold or asymmetric variants only where they offer a clearly different sound from existing Harmonic Lab (Smooth/Tube/Round/Hard).
 - **Tape-stop / pitch-drop transition** — defer until transport, note lifecycle, and automation behaviour can be tested reliably.
 
@@ -50,10 +50,10 @@ Consequences:
 ## Parameter and UI compatibility
 
 - Never rename, reorder or repurpose the existing 45 stable parameter IDs.
-- Manual Wah appended `wah_mode` (Off/Manual/Auto/LFO) and `wah_pedal` (0–100%); Auto-Wah then appended `wah_sensitivity` (0–100%, default 45) and `wah_release` (20–500 ms, default 140). The contract is now 61 parameters. Preset defaults keep Wah Off, pedal 50, sensitivity 45 and release 140; Formant Off, vowel A, morph 0 and mix 70; Phaser Off, depth 65, feedback 35 and mix 55; Flanger Off, depth 65, feedback 25 and mix 50. Never change the original 45 IDs or the sixteen appended Wah/Formant/Phaser/Flanger IDs.
+- Manual Wah appended `wah_mode` (Off/Manual/Auto/LFO) and `wah_pedal` (0–100%); Auto-Wah then appended `wah_sensitivity` (0–100%, default 45) and `wah_release` (20–500 ms, default 140). The contract is now 65 parameters. Preset defaults keep Wah Off, pedal 50, sensitivity 45 and release 140; Formant Off, vowel A, morph 0 and mix 70; Phaser Off, depth 65, feedback 35 and mix 55; Flanger Off, depth 65, feedback 25 and mix 50; Bitcrush Off, Bits12, Rate24000 and Mix100. Never change the original 45 IDs or the twenty appended Wah/Formant/Phaser/Flanger/Bitcrush IDs.
 - Any future parameters are appended with new stable IDs and added to the MPCP state, preset manifest, description checks, Teacher catalog validation and render tests.
 - Do not claim a parameter exists until it is declared in the plugin and exposed through the validated host contract.
-- The current six pages (MIX, OSC, FILTER, ENV, MOTION, PLAY) and vertical Q-Link group contract remain unchanged. Formant controls occupy the third Q-Link column on OSC (Formant / Vowel / Morph / Fmnt Mix); Wah controls remain on the third FILTER column; Phaser controls occupy the fourth FILTER column; Flanger controls occupy the third PLAY column.
+- The current six pages (MIX, OSC, FILTER, ENV, MOTION, PLAY) and vertical Q-Link group contract remain unchanged. Formant controls occupy the third Q-Link column on OSC (Formant / Vowel / Morph / Fmnt Mix); Wah controls remain on the third FILTER column; Phaser controls occupy the fourth FILTER column; Flanger controls occupy the third PLAY column; Bitcrush controls occupy the fourth PLAY column.
 - The pinned SDK's ordinary touch UI is function-key pages. Its GUI-Popout.json / GUI-ProgramEdit.json are desktop GUI layouts, not a supported MPC Live II touch overlay. Do not use a desktop popout as proof of a hardware Teacher/Lab or FX overlay.
 - Wah uses the spare third Q-Link column on FILTER (Wah Mode / Wah Pedal / Wah Sens / Wah Rel) while preserving the six-page structure and current first two columns. The static SDK preview is a layout check only; real MPC touch/Q-Link interaction remains unverified.
 
@@ -75,7 +75,7 @@ Consequences:
 2. Integrate Manual Wah as an optional upper-layer-only SVF stage, with a fixed-state per-voice implementation, appended host parameters, a dedicated FILTER Q-Link column, unit tests and isolated on/off/pedal render tests.
 3. Add Auto-Wah with a per-voice envelope source, adjustable sensitivity/release, precomputed release coefficients, isolated render tests and clean-sub verification.
 4. Add LFO Wah by reusing the existing tempo-synchronised LFO controls, with render and clean-sub checks and no additional parameter IDs.
-5. The two-formant Vowel Filter, Phaser and Flanger prototypes are CI-validated on native/ARM32/ARM64 builds and automated renders. Physical MPC qualification remains outstanding; next candidates are Bitcrush/sample-rate reduction and Stutter/Repeat, pending architecture review.
+5. The two-formant Vowel Filter, Phaser and Flanger prototypes are CI-validated on native/ARM32/ARM64 builds and automated renders. Bitcrush is now integrated as a prototype with CI validation pending. Physical MPC qualification remains outstanding; Stutter/Repeat remains staged.
 
 This document is a design constraint and prioritisation record, not a promise that all listed effects will ship.
 
@@ -97,6 +97,16 @@ This document is a design constraint and prioritisation record, not a promise th
 - Four-voice native reference benchmark (#511): baseline 2.17 ns/frame; Phaser active 14.36 ns/frame; incremental 12.19 ns/frame; active processing 0.0689% of 48 kHz real time on the CI desktop. This is a microbenchmark of four PhaserVoice instances, not a whole-plugin or ARM32/MPC measurement. ARM builds establish compatibility, not target CPU headroom. Do not claim MPC Live II performance until measured on hardware.
 - Phaser prototype is validated for automated builds and renders. Physical MPC sound, CPU, latency and Q-Link feel remain unverified. Flanger has now been implemented and budgeted independently; its own benchmark and validation are recorded below. Neither effect's desktop benchmark predicts MPC CPU cost.
 
+
+
+
+## Bitcrush prototype — validation pending
+
+- Four parameters append after Flanger: `bitcrush_mode` Off/On, `bitcrush_bits` 4–16 (default12), `bitcrush_rate` 500–48000 Hz (default24000), `bitcrush_mix` 0–100 (default100). Current contract: 65 parameters.
+- Per voice, the effect holds a quantized sample at the selected rate and blends it with the original upper-layer signal. The sub is added afterwards and must remain sample-identical with Bitcrush Off/On when A/B are muted.
+- The PLAY fourth Q-Link column contains Bitcrush / Crush Bits / Crush Rate / Crush Mix. The effect defaults Off.
+- Helper tests cover quantization levels, rate clamp/sample hold, exact mix-zero bypass, finite-value handling and independent voice state. Real-plugin render/sub/four-voice/callback-allocation/state checks and native benchmark are present; full CI is not yet green for the 65-parameter contract.
+- Bitcrush intentionally creates quantization distortion and sample-rate aliasing. Do not describe it as a transparent downsampler or add anti-alias filtering unless the user-facing sound design is explicitly changed.
 
 ## Flanger prototype — validated by CI #562
 
