@@ -11,7 +11,7 @@
 class FakeTeacherBridge
 {
 public:
-    static constexpr std::size_t kCount = 69;
+    static constexpr std::size_t kCount = 72;
 
     FakeTeacherBridge()
     {
