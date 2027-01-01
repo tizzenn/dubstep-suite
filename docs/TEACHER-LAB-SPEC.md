@@ -78,7 +78,7 @@ No lesson may claim the sound is correct based only on numeric thresholds when t
 
 ### Lesson authoring rules
 
-- Every named control must exist in the live 57-parameter inventory; the original 45 IDs remain stable.
+- Every named control must exist in the live 61-parameter inventory; the original 45 IDs remain stable.
 - Explain the actual mapping. For example, Weight changes oscillator-layer gain and Filter A cutoff; Bite affects FM and Filter A cutoff; Motion changes both LFO depths; Growl changes both filter resonances; Space adds a stereo side path with low-frequency rejection and mono fold-down cancellation; Grit controls Harmonic Lab drive; Sub changes clean sub level; Shape changes A/B balance.
 - Do not claim that the current engine has formant filters, sample playback, wavetable import, multiband distortion, oversampling controls, sequencers, or per-step automation.
 - Do not ask the learner to change a parameter that is not available on the current plugin.
@@ -90,8 +90,8 @@ No lesson may claim the sound is correct based only on numeric thresholds when t
 
 Lab is an experiment workspace, not a random preset generator. It uses a bounded parameter snapshot model:
 
-- **A snapshot**: immutable copy of all 57 current parameter values.
-- **B snapshot**: second immutable copy for comparison, also covering all 57 current parameter values.
+- **A snapshot**: immutable copy of all 61 current parameter values.
+- **B snapshot**: second immutable copy for comparison, also covering all 61 current parameter values.
 - **Working state**: current live parameter values.
 - **Reset**: restore the selected snapshot through the host's supported parameter/state API.
 - **A/B**: switch between snapshots using a non-audio-thread state transition; parameter updates must be smoothed by the existing DSP path.
@@ -130,7 +130,7 @@ Keep the feature engine independent of SDK UI code:
 
 - `LessonCatalog`: immutable lesson definitions and schema validation.
 - `LessonSession`: current lesson, step, completion flags and learner actions.
-- `ParameterSnapshot`: fixed-size storage indexed by the 57 live stable parameter indices.
+- `ParameterSnapshot`: fixed-size storage indexed by the 61 live stable parameter indices.
 - `LabHistory`: bounded ring/stack of snapshots with deterministic undo/redo.
 - `MutationEngine`: deterministic PRNG, explicit parameter mask, group validation and range-safe mutation.
 - `LearningController`: coordinates lessons/Lab with the host parameter interface; no DSP internals or direct audio-thread calls.
@@ -215,7 +215,7 @@ The session engine should use a fixed-capacity parameter snapshot sized for at l
 
 - The fixed-capacity `dsp/TeacherSession.h` state machine is implemented and CI-validated. It stores a 64-float step-start snapshot, tracks Listen → Explain → Try → Compare → Check → Complete, and requires explicit listening confirmation alongside numeric target/tolerance checks.
 - The authored curriculum remains `plugins/Dubstep Suite/learning/lessons.json` (7 lessons / 23 steps). `tests/generate_teacher_catalog.py` parses the authoritative 61 live `addParam` declarations and emits an immutable C++ catalog at build time. The MPC runtime does not parse JSON or access lesson files.
-- `dsp/TeacherParameterAdapter.h` uses the pinned SDK parameter metadata and its `set()` / `notifyHostParameterChanged()` path on the control thread. It captures/restores all 57 parameters, validates complete batches before writes, and resolves numeric, integer, choice-label and boolean lesson targets. Float target checks use a bounded tolerance (max 0.01 or 2% of the target); integer, choice and boolean checks are exact.
+- `dsp/TeacherParameterAdapter.h` uses the pinned SDK parameter metadata and its `set()` / `notifyHostParameterChanged()` path on the control thread. It captures/restores all 61 parameters, validates complete batches before writes, and resolves numeric, integer, choice-label and boolean lesson targets. Float target checks use a bounded tolerance (max 0.01 or 2% of the target); integer, choice and boolean checks are exact.
 - `dsp/TeacherController.h` coordinates the generated catalog, session state and SDK adapter. The plugin exposes control-thread entry points for beginning a lesson, marking each learning phase, checking with listening confirmation, continuing, resetting the step-start snapshot and ending a lesson. It does not call these from `process()`.
 - CI #460 (run `53156132325`) passed all 45 steps, validating generated catalog construction, native/ARM32/ARM64 builds, renders, touch UI preview and package validation. CI #470 (run `53159446537`) passed all 46 steps with the controller attached to the plugin object and the generated-header include path resolved.
 - `tests/teacher_controller_test.cpp` exercises all 7 lessons / 23 steps / 23 targets, choice and boolean mapping, explicit listening confirmation, targetless steps, progression and reset. The real-plugin integration exercise in `tests/plugin_midi_integration_test.cpp` drives the public control entry points against the actual plugin's 61 SDK parameters, checks all lesson targets and restores the original parameter state before the existing MIDI tests. CI #473 completed successfully with all 47/47 workflow steps green, including the real-plugin Teacher curriculum exercise and MIDI/ADSR regressions.
