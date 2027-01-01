@@ -1,6 +1,6 @@
 # Ring Mod DSP design
 
-Status: integrated prototype on `foundation/project-specification`; full 69-parameter CI and physical MPC Live II qualification are pending.
+Status: CI-validated prototype on `foundation/project-specification` (CI #675, 60/60). Physical MPC Live II audio/CPU qualification remains pending.
 
 ## Signal path and controls
 
