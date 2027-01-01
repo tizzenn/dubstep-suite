@@ -8,12 +8,12 @@ Status: Flanger helper and plugin integration prototype are CI-validated on `fou
 - Flanger processes only the upper layer. The dedicated sub is summed after it and must remain sample-identical with Flanger Off/On when A/B are muted.
 - Reuse LFO 2 raw waveform, rate and tempo-sync phase. Flanger has an independent Depth control; it does not depend on LFO 2 Depth and does not add another LFO.
 - Use the third Q-Link column on PLAY for Flanger, Flng Depth, Flng Fdbk, Flng Mix. This keeps modulation/effects controls grouped with the performance macros; existing six pages and all previous Q-Link assignments remain intact.
-- Append four stable IDs after the current 57: \`flanger_mode\` Off/On, \`flanger_depth\` 0–100 (default 65), \`flanger_feedback\` -90–90 (default 0), \`flanger_mix\` 0–100 (default 50). Mode Off by default. Total parameter contract becomes 61; do not repurpose the existing 57 IDs.
+- Append four stable IDs after the current 57: `flanger_mode` Off/On, `flanger_depth` 0–100 (default 65), `flanger_feedback` -90–90 (default 0), `flanger_mix` 0–100 (default 50). Mode Off by default. Total parameter contract becomes 61; do not repurpose the existing 57 IDs.
 
 ## Delay architecture and resource budget
 
-- Four independent per-voice delay lines. Fixed \`std::array<float, 4096>\` per voice; four voices require 16,384 floats / 65,536 bytes (64 KiB) total. No heap allocation.
-- Power-of-two ring size 4096 and mask 4095. \`writeIndex\` wraps with the mask.
+- Four independent per-voice delay lines. Fixed `std::array<float, 4096>` per voice; four voices require 16,384 floats / 65,536 bytes (64 KiB) total. No heap allocation.
+- Power-of-two ring size 4096 and mask 4095. `writeIndex` wraps with the mask.
 - Delay sweep: 4.25 ms centre ±3.5 ms at full depth, yielding 0.75–7.75 ms. At 384 kHz, 7.75 ms is 2976 samples, leaving margin for linear interpolation in a 4096-sample ring.
 - Linear interpolation between adjacent delay samples. Keep interpolation bounded to two reads and one lerp per voice/sample; no cubic interpolation in the first version. Add high-frequency / maximum-LFO-rate render checks for modulation aliasing. If the measured aliasing is objectionable, stop and evaluate a bounded higher-order interpolator or low-pass strategy before integration; do not silently accept it.
 - Feedback is positive-only and clamped to 0–0.85. The write value is input + delayed × feedback and bounded to ±8.0. No extra feedback gain after the loop.
@@ -22,9 +22,9 @@ Status: Flanger helper and plugin integration prototype are CI-validated on `fou
 
 ## Real-time and voice-reuse constraints
 
-- Allocate nothing, lock nothing, perform no I/O and do not clear a 4096-sample buffer in \`process()\` or MIDI note-on/voice-steal handling.
-- Avoid stale samples on voice reuse without clearing the array: reset \`writeIndex=0\` and \`validSamples=0\`; return zero delayed signal until at least \`ceil(delaySamples)\` valid samples have been written. This prevents a previous note's tail from leaking into the next note.
-- The buffer is zero-initialized once with the voice object; \`prepare()\` may reset indices. Per-note reset must be O(1).
+- Allocate nothing, lock nothing, perform no I/O and do not clear a 4096-sample buffer in `process()` or MIDI note-on/voice-steal handling.
+- Avoid stale samples on voice reuse without clearing the array: reset `writeIndex=0` and `validSamples=0`; return zero delayed signal until at least `ceil(delaySamples)` valid samples have been written. This prevents a previous note's tail from leaking into the next note.
+- The buffer is zero-initialized once with the voice object; `prepare()` may reset indices. Per-note reset must be O(1).
 - LFO 2 is already generated sample-by-sample by the shared oscillator. Convert its raw bipolar value to the delay tap every sample; fractional read interpolation is also per sample. Smooth Depth, Feedback and Mix over 8 ms. No trigonometric or other transcendental calculation is performed by Flanger in the audio callback.
 - Clamp requested delay to [0.75 ms, 7.75 ms] and to [1 sample, buffer capacity − 2] after sample-rate conversion. Guard non-finite inputs/controls.
 - Reset each voice's delay indices/valid count on note-on, voice steal and plugin reset. Do not alter oscillator, envelope, filter or sub state.
