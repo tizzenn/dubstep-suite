@@ -26,6 +26,7 @@
 #include "../../../dsp/SpaceSide.h"
 #include "../../../dsp/Wah.h"
 #include "../../../dsp/Formant.h"
+#include "../../../dsp/TeacherController.h"
 
 namespace {
 
@@ -112,7 +113,7 @@ struct Voice
 class DubstepSuite : public mpc::Plugin
 {
 public:
-    DubstepSuite() : mpc::Plugin(makeInfo())
+    DubstepSuite() : mpc::Plugin(makeInfo()), teacherParameters_(*this), teacherController_(teacherParameters_)
     {
         // Parameter order and IDs are saved into MPC projects. Do not reorder
         // or rename them after the first public release.
@@ -800,6 +801,18 @@ private:
     }
 
 
+    // Teacher actions are control-thread entry points for a future supported UI.
+    // Never call these from process() or an audio callback.
+    bool teacherBegin(std::size_t lessonIndex) noexcept { return teacherController_.begin(lessonIndex); }
+    bool teacherMarkListened() noexcept { return teacherController_.markListened(); }
+    bool teacherMarkExplained() noexcept { return teacherController_.markExplained(); }
+    bool teacherMarkTried() noexcept { return teacherController_.markTried(); }
+    bool teacherMarkCompared() noexcept { return teacherController_.markCompared(); }
+    bool teacherCheck(bool listeningConfirmed) noexcept { return teacherController_.check(listeningConfirmed); }
+    dubstep::TeacherSession::Result teacherContinue() noexcept { return teacherController_.continueStep(); }
+    bool teacherResetStep() noexcept { return teacherController_.resetStepStart(); }
+    void teacherEnd() noexcept { teacherController_.end(); }
+
     void handleMidi(const mpc::MidiEvent& event)
     {
         const int channel = event.channel();
@@ -908,6 +921,8 @@ private:
     int cachedLfoShape_ = -1, cachedLfoTarget_ = -1;
     int cachedLfo2Shape_ = -1, cachedLfo2Target_ = -1;
     unsigned int lfoControlCounter_ = 0;
+    dubstep::TeacherParameterAdapter teacherParameters_;
+    dubstep::TeacherController<> teacherController_;
 };
 
 #ifndef DUBSTEP_SUITE_NO_ENTRY
