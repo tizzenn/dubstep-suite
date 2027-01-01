@@ -50,12 +50,14 @@ public:
         const bool discontinuity = active_ &&
             (std::fabs(bpm - lastBpm_) > 0.01 ||
              std::fabs(static_cast<double>(divisionBeats) - lastDivisionBeats_) > 1.0e-6 ||
+             std::fabs(sampleRate - lastSampleRate_) > 0.1 ||
              std::fabs(ppqPosition - expectedPpq_) > 0.02);
         if (!active_ || discontinuity)
         {
             reset();
             loopSamples_ = requestedLength;
             lastBpm_ = bpm;
+            lastSampleRate_ = sampleRate;
             lastDivisionBeats_ = static_cast<double>(divisionBeats);
             double phase = std::fmod(ppqPosition, static_cast<double>(divisionBeats));
             if (phase < 0.0)
@@ -123,6 +125,7 @@ public:
         playbackPosition_ = 0;
         waitSamples_ = 0;
         lastBpm_ = 0.0;
+        lastSampleRate_ = 0.0;
         lastDivisionBeats_ = 0.0;
         expectedPpq_ = 0.0;
     }
@@ -147,6 +150,7 @@ private:
     std::size_t playbackPosition_ = 0;
     std::size_t waitSamples_ = 0;
     double lastBpm_ = 0.0;
+    double lastSampleRate_ = 0.0;
     double lastDivisionBeats_ = 0.0;
     double expectedPpq_ = 0.0;
     bool active_ = false;
