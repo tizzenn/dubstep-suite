@@ -98,7 +98,7 @@ This document is a design constraint and prioritisation record, not a promise th
 - Phaser prototype is validated for automated builds and renders. Physical MPC sound, CPU, latency and Q-Link feel remain unverified. Flanger has now been implemented and budgeted independently; its own benchmark and validation are recorded below. Neither effect's desktop benchmark predicts MPC CPU cost.
 
 
-## Flanger prototype — validated by CI #543
+## Flanger prototype — validated by CI #562
 
 - Flanger uses one fixed 4096-sample ring buffer per voice, with fractional linear interpolation and a 7.75 ms maximum delay sweep. Reset invalidates the history without clearing the full buffer; the warm-up guard prevents stale samples from being read after note-on or voice reuse.
 - It reuses LFO 2 at audio sample rate for modulation. Delay moves around 4.25 ms with ±3.5 ms excursion at full depth (0.75–7.75 ms); feedback is bounded to 0.85. It is serial after Phaser and before the clean sub is summed.
