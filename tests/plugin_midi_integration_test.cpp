@@ -633,6 +633,135 @@ bool exerciseBitcrush(DubstepSuite& plugin)
     return true;
 }
 
+
+bool exerciseRingMod(DubstepSuite& plugin)
+{
+    constexpr int kFrames = 16384;
+    constexpr int kBlocks = kFrames / 512;
+    float dry[kFrames] = {};
+    float wet[kFrames] = {};
+    const mpc::MidiEvent note = mpc::MidiEvent::noteOn(0, 45, 115);
+
+    plugin.set(kMaster, 0.0f);
+    plugin.set(kOscALevel, 100.0f);
+    plugin.set(kOscBLevel, 0.0f);
+    plugin.set(kSubLevel, 0.0f);
+    plugin.set(kOscAWave, 0.0f);
+    plugin.set(kAttack, 1.0f);
+    plugin.set(kDecay, 1.0f);
+    plugin.set(kSustain, 100.0f);
+    plugin.set(kRelease, 1.0f);
+    plugin.set(kFilterAMode, 0.0f);
+    plugin.set(kFilterACutoff, 18000.0f);
+    plugin.set(kFilterAResonance, 0.0f);
+    plugin.set(kFilterBMode, 0.0f);
+    plugin.set(kFmAmount, 0.0f);
+    plugin.set(kDrive, 0.0f);
+    plugin.set(kWahMode, 0.0f);
+    plugin.set(kFormantMode, 0.0f);
+    plugin.set(kPhaserMode, 0.0f);
+    plugin.set(kFlangerMode, 0.0f);
+    plugin.set(kBitcrushMode, 0.0f);
+    plugin.set(kRingModFrequency, 110.0f);
+    plugin.set(kRingModBias, 0.0f);
+    plugin.set(kRingModMix, 100.0f);
+
+    plugin.set(kRingModMode, 0.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, dry, kBlocks);
+    plugin.set(kRingModMode, 1.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, wet, kBlocks);
+
+    double differenceEnergy = 0.0;
+    double wetEnergy = 0.0;
+    float peak = 0.0f;
+    for (int i = 0; i < kFrames; ++i)
+    {
+        if (!std::isfinite(wet[i]))
+            return false;
+        differenceEnergy += static_cast<double>(wet[i] - dry[i]) * (wet[i] - dry[i]);
+        wetEnergy += static_cast<double>(wet[i]) * wet[i];
+        peak = std::max(peak, std::fabs(wet[i]));
+    }
+    const double differenceRms = std::sqrt(differenceEnergy / kFrames);
+    const double wetRms = std::sqrt(wetEnergy / kFrames);
+    if (differenceRms < 0.001 || wetRms < 0.0001 || peak > 0.999f)
+    {
+        std::fprintf(stderr, "Ring Mod wet render metrics: diff=%g rms=%g peak=%g\n",
+                     differenceRms, wetRms, peak);
+        return false;
+    }
+
+    // Frequency and bias each produce an independent audible change.
+    plugin.set(kRingModFrequency, 20.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, dry, kBlocks);
+    plugin.set(kRingModFrequency, 2000.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, wet, kBlocks);
+    double frequencyDifference = 0.0;
+    for (int i = 0; i < kFrames; ++i)
+        frequencyDifference += static_cast<double>(wet[i] - dry[i]) * (wet[i] - dry[i]);
+    if (std::sqrt(frequencyDifference / kFrames) < 0.001)
+        return false;
+
+    plugin.set(kRingModFrequency, 440.0f);
+    plugin.set(kRingModBias, 0.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, dry, kBlocks);
+    plugin.set(kRingModBias, 100.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, wet, kBlocks);
+    double biasDifference = 0.0;
+    for (int i = 0; i < kFrames; ++i)
+        biasDifference += static_cast<double>(wet[i] - dry[i]) * (wet[i] - dry[i]);
+    if (std::sqrt(biasDifference / kFrames) < 0.001)
+        return false;
+
+    // Exact sub bypass: Ring Mod is before clean-sub summing.
+    plugin.set(kOscALevel, 0.0f);
+    plugin.set(kOscBLevel, 0.0f);
+    plugin.set(kSubLevel, 100.0f);
+    plugin.set(kRingModMode, 0.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, dry, kBlocks);
+    plugin.set(kRingModMode, 1.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, wet, kBlocks);
+    float maxSubDelta = 0.0f;
+    for (int i = 0; i < kFrames; ++i)
+        maxSubDelta = std::max(maxSubDelta, std::fabs(wet[i] - dry[i]));
+    if (maxSubDelta > 1.0e-7f)
+    {
+        std::fprintf(stderr, "Ring Mod changed sub-only render: max delta=%g\n", maxSubDelta);
+        return false;
+    }
+
+    // Four voices at the highest carrier frequency and full unipolar bias stay bounded.
+    plugin.set(kOscALevel, 100.0f);
+    plugin.set(kSubLevel, 0.0f);
+    plugin.set(kRingModFrequency, 2000.0f);
+    plugin.set(kRingModBias, 100.0f);
+    plugin.set(kRingModMix, 100.0f);
+    plugin.set(kRingModMode, 1.0f);
+    plugin.reset();
+    const mpc::MidiEvent chord[] = {
+        mpc::MidiEvent::noteOn(0, 36, 110),
+        mpc::MidiEvent::noteOn(0, 43, 110),
+        mpc::MidiEvent::noteOn(0, 48, 110),
+        mpc::MidiEvent::noteOn(0, 55, 110)
+    };
+    renderSamples(plugin, chord, 4, wet, kBlocks);
+    for (int i = 0; i < kFrames; ++i)
+        if (!std::isfinite(wet[i]) || std::fabs(wet[i]) > 8.0f)
+        {
+            std::fprintf(stderr, "Ring Mod four-voice render invalid at %d: %g\n", i, wet[i]);
+            return false;
+        }
+    return true;
+}
+
 } // namespace
 
 int main()
@@ -671,6 +800,14 @@ int main()
     {
         std::fprintf(stderr, "Bitcrush render, sub bypass or four-voice stability test failed\n");
         return 64;
+    }
+    configure(plugin);
+    plugin.reset();
+
+    if (!exerciseRingMod(plugin))
+    {
+        std::fprintf(stderr, "Ring Mod render, frequency/bias, sub bypass or four-voice test failed\n");
+        return 65;
     }
     configure(plugin);
     plugin.reset();
@@ -1170,6 +1307,7 @@ int main()
     plugin.set(kPhaserMode, 0.0f);
     plugin.set(kFlangerMode, 0.0f);
     plugin.set(kBitcrushMode, 0.0f);
+    plugin.set(kRingModMode, 0.0f);
     plugin.reset();
     if (callbackHeapAllocations != 0 || callbackCAllocations != 0)
     {
