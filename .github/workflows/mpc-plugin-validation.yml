@@ -85,6 +85,11 @@ jobs:
           c++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Werror tests/ring_mod_benchmark.cpp -o /tmp/dubstep-ring-mod-benchmark
           /tmp/dubstep-ring-mod-benchmark
 
+      - name: Test transport-synced Beat Repeat timing and safety
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/beat_repeat_test.cpp -o /tmp/dubstep-beat-repeat-test
+          /tmp/dubstep-beat-repeat-test
+
       - name: Test deterministic Teacher session engine
         run: |
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/teacher_session_test.cpp -o /tmp/dubstep-teacher-session-test
