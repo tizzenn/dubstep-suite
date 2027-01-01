@@ -30,6 +30,7 @@
 #include "../../../dsp/Flanger.h"
 #include "../../../dsp/Bitcrush.h"
 #include "../../../dsp/RingMod.h"
+#include "../../../dsp/BeatRepeat.h"
 #include "../../../dsp/TeacherController.h"
 
 namespace {
@@ -105,6 +106,9 @@ enum ParamIndex
     kRingModFrequency,
     kRingModBias,
     kRingModMix,
+    kStutterMode,
+    kStutterDivision,
+    kStutterMix,
     kNumParams
 };
 
@@ -211,6 +215,9 @@ public:
         addParam(mpc::logParam("ring_mod_frequency", "Ring Freq", 20.0f, 2000.0f, 110.0f, "Hz", 0));
         addParam(mpc::floatParam("ring_mod_bias", "Ring Bias", 0.0f, 100.0f, 0.0f, "%", 0));
         addParam(mpc::floatParam("ring_mod_mix", "Ring Mix", 0.0f, 100.0f, 50.0f, "%", 0));
+        addParam(mpc::choiceParam("stutter_mode", "Stutter", {"Off", "On"}, 0));
+        addParam(mpc::choiceParam("stutter_division", "Stut Div", {"1/16", "1/8", "1/4"}, 1));
+        addParam(mpc::floatParam("stutter_mix", "Stut Mix", 0.0f, 100.0f, 100.0f, "%", 0));
 
         if (numParams() != kNumParams)
             mpc::log("Dubstep Suite: parameter count mismatch (%d vs %d)", numParams(), kNumParams);
@@ -280,12 +287,14 @@ public:
         macroSub_.setTime(10.0f, sampleRate_);
         macroShape_.setTime(10.0f, sampleRate_);
         spaceSide_.prepare(static_cast<float>(sampleRate_));
+        beatRepeat_.prepare(sampleRate_, get(kStutterMix) * 0.01f);
         polyGain_.setTime(10.0f, sampleRate_);
         reset();
     }
 
     void reset() override
     {
+        beatRepeat_.reset();
         for (Voice& v : voices_)
         {
             v.amp.reset();
@@ -451,6 +460,9 @@ public:
         const float ringModFrequency = get(kRingModFrequency);
         const float ringModBias = get(kRingModBias) * 0.01f;
         const float ringModMix = get(kRingModMix) * 0.01f;
+        const int stutterMode = getInt(kStutterMode);
+        const int stutterDivision = getInt(kStutterDivision);
+        const float stutterMix = get(kStutterMix) * 0.01f;
         const float bendRange = get(kBendRange);
         macroWeight_.setTarget(get(kMacroWeight) * 0.01f);
         macroBite_.setTarget(macroBiteTarget);
@@ -648,6 +660,18 @@ public:
         }
         if (pos < ctx.numFrames)
             render(ctx, pos, ctx.numFrames, filterAMode, filterBMode, driveCharacter, lfoTarget, lfo2Target, wahMode, wahSensitivityGain, formantMode, formantVowel, phaserMode, flangerMode, bitcrushMode, bitcrushBits, ringModMode, waveToTable(waveA), waveToTable(waveB), filterACutoff, filterAResonance, filterBCutoff, filterBResonance);
+
+        if (ctx.numFrames > 0)
+        {
+            const float divisionBeats = stutterDivision == 0 ? 0.25f :
+                                        stutterDivision == 1 ? 0.5f : 1.0f;
+            float* outputRight = ctx.numOutputs > 1 ? ctx.outputs[1] : nullptr;
+            beatRepeat_.process(ctx.outputs[0], outputRight, ctx.numFrames, ctx.sampleRate,
+                                stutterMode != 0, ctx.transport.valid, ctx.transport.playing,
+                                ctx.transport.tempoValid, ctx.transport.ppqValid,
+                                ctx.transport.bpm, ctx.transport.ppqPos,
+                                divisionBeats, stutterMix);
+        }
     }
 
 private:
@@ -1084,6 +1108,7 @@ private:
     mpc::dsp::Smoother macroWeight_, macroBite_, macroMotion_, macroGrowl_;
     mpc::dsp::Smoother macroSpace_, macroGrit_, macroSub_, macroShape_;
     dubstep::SpaceSide spaceSide_;
+    dubstep::BeatRepeat beatRepeat_;
     dubstep::LFO lfo_;
     dubstep::LFO lfo2_;
     bool lfoAdvance_ = true, lfo2Advance_ = true;
