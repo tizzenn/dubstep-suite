@@ -80,6 +80,11 @@ jobs:
           c++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Werror tests/bitcrush_benchmark.cpp -o /tmp/dubstep-bitcrush-benchmark
           /tmp/dubstep-bitcrush-benchmark
 
+      - name: Benchmark four-voice Ring Mod native reference cost
+        run: |
+          c++ -std=c++17 -O3 -DNDEBUG -Wall -Wextra -Werror tests/ring_mod_benchmark.cpp -o /tmp/dubstep-ring-mod-benchmark
+          /tmp/dubstep-ring-mod-benchmark
+
       - name: Test deterministic Teacher session engine
         run: |
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/teacher_session_test.cpp -o /tmp/dubstep-teacher-session-test
