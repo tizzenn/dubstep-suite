@@ -528,6 +528,14 @@ int main()
     configure(plugin);
     plugin.reset();
 
+    if (!exerciseFlanger(plugin))
+    {
+        std::fprintf(stderr, "Flanger render, sub bypass or four-voice stability test failed\n");
+        return 63;
+    }
+    configure(plugin);
+    plugin.reset();
+
     // Negative plugin-level offsets clamp to the start of the current block.
     plugin.reset();
     const mpc::MidiEvent negativeOffsetNote = mpc::MidiEvent::noteOn(0, 60, 110, -12);
