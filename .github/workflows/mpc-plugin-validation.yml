@@ -88,6 +88,12 @@ jobs:
           ref: 0e1866d2bb7d7527b4a1bde532aa754516bd0544
           path: mpc-plugin-builder-sdk
 
+      - name: Generate and test immutable Teacher lesson catalog
+        run: |
+          python3 tests/generate_teacher_catalog.py "plugins/Dubstep Suite/src/DubstepSuite.cpp" "plugins/Dubstep Suite/learning/lessons.json" "plugins/Dubstep Suite/src/TeacherLessonCatalog.generated.h"
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror -Idsp -Impc-plugin-builder-sdk/framework tests/teacher_catalog_generated_test.cpp -o /tmp/dubstep-teacher-catalog-generated-test
+          /tmp/dubstep-teacher-catalog-generated-test
+
       - name: Test Teacher SDK parameter adapter and snapshot roundtrip
         run: |
           c++ -std=c++17 -O2 -Wall -Wextra -Werror -Impc-plugin-builder-sdk/framework tests/teacher_parameter_adapter_test.cpp -o /tmp/dubstep-teacher-adapter-test
