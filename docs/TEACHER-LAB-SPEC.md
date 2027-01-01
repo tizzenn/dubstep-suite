@@ -1,6 +1,6 @@
 # Teacher / Lab — implementable product and test specification
 
-Status: Teacher control-thread runtime prototype implemented and exercised through the real plugin SDK; Teacher/Lab interactive UI is not implemented. Lab remains a design specification.
+Status: Teacher control-thread runtime and headless Lab state/controller prototypes implemented and exercised through the real plugin SDK; interactive Teacher/Lab UI is not implemented.
 Target: Dubstep Suite on MPC Live II Gen 1, pinned MPC Plugin Builder SDK 1.2.
 Branch: `foundation/project-specification`.
 
@@ -230,5 +230,6 @@ The session engine should use a fixed-capacity parameter snapshot sized for at l
 
 - `dsp/LabState.h` provides a fixed 16-entry undo/redo history for up to 80 finite parameter values, plus deterministic selected-only mutation for Float, Integer, Choice and Boolean parameter specs. Mutations validate the full selected set before writing output and clamp to legal ranges.
 - `dsp/LabController.h` coordinates session-local A/B snapshots, recall, undo/redo and mutation through a parameter bridge. It is UI/control-thread-only and uses the existing SDK adapter's capture/restore path; no audio callback or filesystem access.
+- `TeacherParameterAdapter::describeLabParameters()` derives Float (including logarithmic Float), Integer, Choice and Boolean ranges from the pinned SDK's live parameter descriptions. `LabController::mutateSelected()` requests this metadata automatically, so the Lab does not maintain a second handwritten range/type table. The real-plugin integration test exercises metadata and mutation across all69 live parameters, including Ring Mod's choice and log-frequency controls.
 - `tests/lab_state_test.cpp` and `tests/lab_controller_test.cpp` cover history branching/eviction, deterministic mutation, selected-only isolation and A/B/undo/redo. `tests/teacher_parameter_adapter_test.cpp` also exercises LabController against a real pinned-SDK test plugin, not only a fake bridge.
 - This is the Lab state engine prototype, not an interactive MPC Lab UI or persistent snapshot format. Snapshots remain session-local; no runtime preset-file writing is claimed. CI #675 passed all 60 steps, including the 69-parameter Teacher catalog, Lab A/B controller and SDK bridge tests, Ring Mod helper/real-plugin/host renders, native/ARM32/ARM64 builds, touch UI preview and package validation.
