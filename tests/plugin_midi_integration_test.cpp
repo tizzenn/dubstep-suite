@@ -311,7 +311,10 @@ bool exercisePhaser(DubstepSuite& plugin)
     const double wetRms = std::sqrt(wetEnergy / kFrames);
     mean /= kFrames;
     if (differenceRms < 0.001 || wetRms < 0.0001 || peak > 0.999f || std::fabs(mean) > 0.03)
+    {
+        std::fprintf(stderr, "Phaser wet render metrics: diff=%g rms=%g peak=%g dc=%g\\n", differenceRms, wetRms, peak, mean);
         return false;
+    }
 
     // Exact sub bypass: when A/B are silent, Phaser On must not touch the sub.
     plugin.set(kOscALevel, 0.0f);
@@ -327,7 +330,10 @@ bool exercisePhaser(DubstepSuite& plugin)
     for (int i = 0; i < kFrames; ++i)
         maxSubDelta = std::max(maxSubDelta, std::fabs(wet[i] - dry[i]));
     if (maxSubDelta > 1.0e-7f)
+    {
+        std::fprintf(stderr, "Phaser changed sub-only render: max delta=%g\\n", maxSubDelta);
         return false;
+    }
 
     // Four simultaneous voices at maximum feedback remain finite and bounded.
     plugin.set(kOscALevel, 100.0f);
@@ -343,7 +349,10 @@ bool exercisePhaser(DubstepSuite& plugin)
     renderSamples(plugin, chord, 4, wet);
     for (int i = 0; i < kFrames; ++i)
         if (!std::isfinite(wet[i]) || std::fabs(wet[i]) > 8.0f)
+        {
+            std::fprintf(stderr, "Phaser four-voice render invalid at %d: %g\\n", i, wet[i]);
             return false;
+        }
     return true;
 }
 
