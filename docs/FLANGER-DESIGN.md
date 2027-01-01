@@ -39,7 +39,7 @@ Status: Flanger helper and plugin integration prototype are CI-validated on `fou
 6. Independent state across four voices; no cross-voice buffer bleed.
 7. Audible Off/On and Depth20/100 render differences; no clipping or excessive DC.
 8. Audio callback allocation guard with four voices, Flanger On and maximum feedback.
-9. MPCP save/load roundtrip for all 61 parameters; base preset defaults and PLAY third Q-Link column validation.
+9. MPCP save/load roundtrip for all 65 current parameters; base preset defaults and PLAY third Q-Link column validation.
 10. Native, ARM32 and ARM64 package builds, host render analysis and a native four-voice CPU/memory benchmark. Desktop timing is not MPC hardware qualification.
 
 ## Current prototype and integration gate
