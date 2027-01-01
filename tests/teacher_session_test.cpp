@@ -8,7 +8,7 @@
 int main()
 {
     using Session = dubstep::TeacherSession;
-    std::array<float, 53> values{};
+    std::array<float, 57> values{};
     values[3] = 42.0f;
     Session session;
 
