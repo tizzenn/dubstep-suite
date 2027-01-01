@@ -2,7 +2,9 @@
 // Directly exercise the real plugin process() MIDI dispatch and DSP callbacks.
 #include "../plugins/Dubstep Suite/src/DubstepSuite.cpp"
 
+#include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <new>
@@ -243,6 +245,72 @@ bool exerciseTeacherCurriculum(DubstepSuite& plugin)
         plugin.notifyHostParameterChanged(i);
     }
     return stepsSeen == 23 && targetsSeen == 23;
+}
+
+
+bool exerciseLabController(DubstepSuite& plugin)
+{
+    constexpr std::size_t kCount = 69;
+    if (plugin.numParams() != static_cast<int>(kCount))
+        return false;
+
+    dubstep::TeacherParameterAdapter adapter(plugin);
+    dubstep::LabController<dubstep::TeacherParameterAdapter> lab(adapter);
+    std::array<float, kCount> initial{};
+    std::array<float, kCount> mutated{};
+    std::array<float, kCount> restored{};
+    std::array<dubstep::LabParameterSpec, dubstep::LabHistory::kMaxParameters> specs{};
+    if (!adapter.capture(initial.data(), kCount) || !adapter.describeLabParameters(specs.data(), kCount))
+        return false;
+    if (specs[kRingModMode].kind != dubstep::LabParameterKind::Choice ||
+        specs[kRingModMode].choiceCount != 2 ||
+        specs[kRingModFrequency].kind != dubstep::LabParameterKind::Float ||
+        specs[kRingModFrequency].minimum != 20.0f ||
+        specs[kRingModFrequency].maximum != 2000.0f)
+        return false;
+
+    if (!lab.begin() || !lab.saveA())
+        return false;
+    const std::uint8_t selected[] = {
+        static_cast<std::uint8_t>(kRingModMode),
+        static_cast<std::uint8_t>(kRingModFrequency)
+    };
+    if (!lab.mutateSelected(selected, 2, 1.0f, 0x2468ace1u) ||
+        !adapter.capture(mutated.data(), kCount))
+        return false;
+    if (mutated[kRingModMode] != 1.0f ||
+        mutated[kRingModFrequency] < 20.0f || mutated[kRingModFrequency] > 2000.0f ||
+        std::fabs(mutated[kRingModFrequency] - initial[kRingModFrequency]) < 0.01f)
+        return false;
+    for (std::size_t i = 0; i < kCount; ++i)
+    {
+        if (i == static_cast<std::size_t>(kRingModMode) ||
+            i == static_cast<std::size_t>(kRingModFrequency))
+            continue;
+        if (std::fabs(mutated[i] - initial[i]) > 1.0e-4f * (1.0f + std::fabs(initial[i])))
+            return false;
+    }
+
+    if (!lab.saveB() || !lab.undo() || !adapter.capture(restored.data(), kCount))
+        return false;
+    for (std::size_t i = 0; i < kCount; ++i)
+        if (std::fabs(restored[i] - initial[i]) > 1.0e-4f * (1.0f + std::fabs(initial[i])))
+            return false;
+
+    if (!lab.redo() || !adapter.capture(restored.data(), kCount))
+        return false;
+    for (std::size_t i = 0; i < kCount; ++i)
+        if (std::fabs(restored[i] - mutated[i]) > 1.0e-4f * (1.0f + std::fabs(mutated[i])))
+            return false;
+
+    if (!lab.recallA() || !lab.recallB() || !adapter.capture(restored.data(), kCount))
+        return false;
+    for (std::size_t i = 0; i < kCount; ++i)
+        if (std::fabs(restored[i] - mutated[i]) > 1.0e-4f * (1.0f + std::fabs(mutated[i])))
+            return false;
+
+    lab.end();
+    return adapter.restore(initial.data(), kCount);
 }
 
 
@@ -776,6 +844,14 @@ int main()
     {
         std::fprintf(stderr, "Teacher runtime curriculum integration failed\n");
         return 61;
+    }
+    configure(plugin);
+    plugin.reset();
+
+    if (!exerciseLabController(plugin))
+    {
+        std::fprintf(stderr, "69-parameter Lab SDK metadata, A/B or undo/redo integration failed\n");
+        return 66;
     }
     configure(plugin);
     plugin.reset();
