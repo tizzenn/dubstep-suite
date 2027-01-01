@@ -1268,7 +1268,7 @@ int main()
     if (rms(negativeEventLeft, 128) > 1.0e-8) return 36;
 
     // The steady-state audio callback must not allocate from the C++ heap,
-    // including four-voice Phaser, Flanger and Bitcrush paths at maximum settings.
+    // including four-voice Phaser, Flanger, Bitcrush and Ring Mod paths at maximum settings.
     // Preparation and parameter setup happen before tracking is enabled.
     plugin.set(kPhaserMode, 1.0f);
     plugin.set(kPhaserDepth, 100.0f);
@@ -1282,6 +1282,10 @@ int main()
     plugin.set(kBitcrushBits, 4.0f);
     plugin.set(kBitcrushRate, 500.0f);
     plugin.set(kBitcrushMix, 100.0f);
+    plugin.set(kRingModMode, 1.0f);
+    plugin.set(kRingModFrequency, 2000.0f);
+    plugin.set(kRingModBias, 100.0f);
+    plugin.set(kRingModMix, 100.0f);
     plugin.reset();
     const mpc::MidiEvent allocationProbe[] = {
         mpc::MidiEvent::noteOn(11, 36, 110, 0),
