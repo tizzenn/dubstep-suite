@@ -26,8 +26,8 @@ for match in declaration.finditer(source):
             raise SystemExit(f"{parameter_id}: cannot parse choices")
         spec["choices"] = re.findall(r'"([^"]+)"', block.group(1))
     parameter_specs.append(spec)
-if len(parameter_specs) != 65 or len({p["id"] for p in parameter_specs}) != 61:
-    raise SystemExit(f"expected 61 unique live parameters, parsed {len(parameter_specs)}")
+if len(parameter_specs) != 65 or len({p["id"] for p in parameter_specs}) != 65:
+    raise SystemExit(f"expected 65 unique live parameters, parsed {len(parameter_specs)}")
 indices = {p["id"]: i for i, p in enumerate(parameter_specs)}
 
 def cpp_string(value):
