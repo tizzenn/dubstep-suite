@@ -78,7 +78,7 @@ No lesson may claim the sound is correct based only on numeric thresholds when t
 
 ### Lesson authoring rules
 
-- Every named control must exist in the live 65-parameter inventory; the original 45 IDs remain stable.
+- Every named control must exist in the live 69-parameter inventory; the original 45 IDs remain stable.
 - Explain the actual mapping. For example, Weight changes oscillator-layer gain and Filter A cutoff; Bite affects FM and Filter A cutoff; Motion changes both LFO depths; Growl changes both filter resonances; Space adds a stereo side path with low-frequency rejection and mono fold-down cancellation; Grit controls Harmonic Lab drive; Sub changes clean sub level; Shape changes A/B balance.
 - Do not claim that the current engine has formant filters, sample playback, wavetable import, multiband distortion, oversampling controls, sequencers, or per-step automation.
 - Do not ask the learner to change a parameter that is not available on the current plugin.
@@ -90,8 +90,8 @@ No lesson may claim the sound is correct based only on numeric thresholds when t
 
 Lab is an experiment workspace, not a random preset generator. It uses a bounded parameter snapshot model:
 
-- **A snapshot**: immutable copy of all 65 current parameter values.
-- **B snapshot**: second immutable copy for comparison, also covering all 65 current parameter values.
+- **A snapshot**: immutable copy of all 69 current parameter values.
+- **B snapshot**: second immutable copy for comparison, also covering all 69 current parameter values.
 - **Working state**: current live parameter values.
 - **Reset**: restore the selected snapshot through the host's supported parameter/state API.
 - **A/B**: switch between snapshots using a non-audio-thread state transition; parameter updates must be smoothed by the existing DSP path.
@@ -130,7 +130,7 @@ Keep the feature engine independent of SDK UI code:
 
 - `LessonCatalog`: immutable lesson definitions and schema validation.
 - `LessonSession`: current lesson, step, completion flags and learner actions.
-- `ParameterSnapshot`: fixed-size storage indexed by the 65 live stable parameter indices.
+- `ParameterSnapshot`: fixed-size storage indexed by the 69 live stable parameter indices.
 - `LabHistory`: bounded ring/stack of snapshots with deterministic undo/redo.
 - `MutationEngine`: deterministic PRNG, explicit parameter mask, group validation and range-safe mutation.
 - `LearningController`: coordinates lessons/Lab with the host parameter interface; no DSP internals or direct audio-thread calls.
@@ -158,7 +158,7 @@ Rules:
 - Validate every lesson schema, unique ID, prerequisite graph (no cycles), known preset references and parameter IDs.
 - Reject out-of-range values and invalid choice labels.
 - Verify step progression, retry, reset and completion deterministically.
-- Snapshot round-trip across all 65 parameters, including choices, booleans, Wah modes, Formant choices and Shape's 50% centre.
+- Snapshot round-trip across all 69 parameters, including choices, booleans, Wah modes, Formant choices and Shape's 50% centre.
 - A/B switching preserves exact values and never modifies unrelated parameters.
 - Undo/redo ordering, empty history, full history wrap and reset behavior.
 - Mutation determinism for a fixed seed; different seeds produce variation; selected-only mask; group isolation; min/max clamping; legal enum/boolean selection.
@@ -208,19 +208,19 @@ The original inventory above described the 45-parameter instrument before the ex
 | Flanger | Flanger, Flng Depth, Flng Fdbk, Flng Mix | Off/On; 0–100%; 0–85%; 0–100% |
 | Bitcrush | Bitcrush, Crush Bits, Crush Rate, Crush Mix | Off/On; 4–16 bits; 500–48000 Hz; 0–100% |
 
-Teacher/Lab implementations must read the authoritative live parameter description and validate against all 65 IDs; do not hard-code the obsolete 45-ID count. Existing T01–T07 lessons remain valid, and new lessons may teach Wah, Formant, Phaser, Flanger and Bitcrush only through these real controls. All five expressive effects affect only the upper layer; the clean sub bypasses them. Formant is a simplified synthetic two-formant colour, not a talkbox or physical vocal model. Phaser and Flanger reuse LFO 2 for movement and have bounded feedback.
+Teacher/Lab implementations must read the authoritative live parameter description and validate against all 69 IDs; do not hard-code the obsolete 45-ID count. Existing T01–T07 lessons remain valid, and new lessons may teach Wah, Formant, Phaser, Flanger and Bitcrush only through these real controls. All six expressive effects (Wah, Formant, Phaser, Flanger, Bitcrush and Ring Mod) affect only the upper layer; the clean sub bypasses them. Formant is a simplified synthetic two-formant colour, not a talkbox or physical vocal model. Phaser and Flanger reuse LFO 2 for movement and have bounded feedback. Ring Mod uses a per-voice sine carrier and a bias control that morphs bipolar ring modulation into unipolar amplitude modulation.
 
-The session engine should use a fixed-capacity parameter snapshot sized for at least 65 values (a small compile-time reserve is acceptable), preserving stable parameter order. The audio callback must remain unaware of lesson/session state.
+The session engine should use a fixed-capacity parameter snapshot sized for at least 69 values (a small compile-time reserve is acceptable), preserving stable parameter order. The audio callback must remain unaware of lesson/session state.
 
 
 ## 8. Implementation status — 2027-01-01
 
 - The fixed-capacity `dsp/TeacherSession.h` state machine is implemented and CI-validated. It stores an 80-float-capacity step-start snapshot, tracks Listen → Explain → Try → Compare → Check → Complete, and requires explicit listening confirmation alongside numeric target/tolerance checks.
-- The authored curriculum remains `plugins/Dubstep Suite/learning/lessons.json` (7 lessons / 23 steps). `tests/generate_teacher_catalog.py` parses the authoritative 65 live `addParam` declarations and emits an immutable C++ catalog at build time. The MPC runtime does not parse JSON or access lesson files.
-- `dsp/TeacherParameterAdapter.h` uses the pinned SDK parameter metadata and its `set()` / `notifyHostParameterChanged()` path on the control thread. It captures/restores all 65 parameters, validates complete batches before writes, and resolves numeric, integer, choice-label and boolean lesson targets. Float target checks use a bounded tolerance (max 0.01 or 2% of the target); integer, choice and boolean checks are exact.
+- The authored curriculum remains `plugins/Dubstep Suite/learning/lessons.json` (7 lessons / 23 steps). `tests/generate_teacher_catalog.py` parses the authoritative 69 live `addParam` declarations and emits an immutable C++ catalog at build time. The MPC runtime does not parse JSON or access lesson files.
+- `dsp/TeacherParameterAdapter.h` uses the pinned SDK parameter metadata and its `set()` / `notifyHostParameterChanged()` path on the control thread. It captures/restores all 69 parameters, validates complete batches before writes, and resolves numeric, integer, choice-label and boolean lesson targets. Float target checks use a bounded tolerance (max 0.01 or 2% of the target); integer, choice and boolean checks are exact.
 - `dsp/TeacherController.h` coordinates the generated catalog, session state and SDK adapter. The plugin exposes control-thread entry points for beginning a lesson, marking each learning phase, checking with listening confirmation, continuing, resetting the step-start snapshot and ending a lesson. It does not call these from `process()`.
 - CI #460 (run `53156132325`) passed all 45 steps, validating generated catalog construction, native/ARM32/ARM64 builds, renders, touch UI preview and package validation. CI #470 (run `53159446537`) passed all 46 steps with the controller attached to the plugin object and the generated-header include path resolved.
-- `tests/teacher_controller_test.cpp` exercises all 7 lessons / 23 steps / 23 targets, choice and boolean mapping, explicit listening confirmation, targetless steps, progression and reset. The real-plugin integration exercise in `tests/plugin_midi_integration_test.cpp` drives the public control entry points against the current 65 SDK parameters, checks all lesson targets and restores the original parameter state before the existing MIDI tests. CI #631 completed successfully (55/55), validating the current 65-parameter Bitcrush-inclusive Teacher catalog, controller, real-plugin state restore, native/ARM32/ARM64 builds, render, UI and package checks.
+- `tests/teacher_controller_test.cpp` exercises all 7 lessons / 23 steps / 23 targets, choice and boolean mapping, explicit listening confirmation, targetless steps, progression and reset. The real-plugin integration exercise in `tests/plugin_midi_integration_test.cpp` drives the public control entry points against the current 69 SDK parameters, checks all lesson targets and restores the original parameter state before the existing MIDI tests. CI #631 completed successfully (55/55), validating the historical 65-parameter Bitcrush-inclusive Teacher catalog, controller, real-plugin state restore, native/ARM32/ARM64 builds, render, UI and package checks.
 - The controller currently exposes a callable control API, not an interactive Teacher screen. No verified SDK overlay, secondary view or MPC touch navigation has been added. The existing six pages remain; Flanger uses the third PLAY Q-Link column and Bitcrush uses the fourth; all six pages and prior controls remain intact. Lesson preset IDs are catalog metadata; the controller does not automatically load MPC-native presets.
 - Lab A/B snapshots, history, mutation engine and Lab UI remain unimplemented. Interactive host acceptance and physical MPC Live II testing remain separate gates. Do not claim an on-device Teacher/Lab UI, MPC performance qualification or hardware validation based on these headless tests.
 - Teacher control API, catalog and real-plugin tests were green at the 53-parameter milestone (CI #473, 47/47); current 65-parameter fixtures are being revalidated. Phaser is implemented and CI-validated as a prototype (CI #511, 50/50 steps); Flanger is implemented and CI-validated as a prototype (CI #562, 53/53 steps); Bitcrush is implemented and CI-validated as a prototype (CI #631, 55/55 steps). Physical MPC Live II audio/CPU qualification remains outstanding. No merge to `main`, release or hardware installation has been performed.
