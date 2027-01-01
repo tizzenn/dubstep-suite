@@ -35,7 +35,7 @@ Wah must be available as a performance gesture: one main sweep control, one dept
 
 ## Current signal path (verified)
 
-Per voice: oscillator A/B and FM -> Harmonic Lab -> Formant (upper layer) -> Wah (upper layer) -> Phaser (upper layer) -> Flanger (upper layer) -> dedicated clean sub added -> Filter A -> optional Filter B -> amp envelope / voice mix. A final master safety stage follows polyphony summing, then the stereo Space side processor. The sub is added before Filter A/B, so it is undistorted by Harmonic Lab but is not filter-isolated.
+Per voice: oscillator A/B and FM -> Harmonic Lab -> Formant (upper layer) -> Wah (upper layer) -> Phaser (upper layer) -> Flanger (upper layer) -> Bitcrush (upper layer) -> dedicated clean sub added -> Filter A -> optional Filter B -> amp envelope / voice mix. A final master safety stage follows polyphony summing, then the stereo Space side processor. The sub is added before Filter A/B, so it is undistorted by Harmonic Lab but is not filter-isolated.
 
 Consequences:
 - Reusing Filter A for wah would override the user's existing filter mode/cutoff and sweep the sub along with the upper layer. The preferred first implementation is therefore a dedicated, fixed-state SVF per voice, active only in Manual Wah mode and applied to the Harmonic Lab upper layer before the existing sub is summed. The sub must not enter this additional wah stage; it remains on the existing Filter A/B path so current patches retain their routing. This adds one filter state per voice and must pass ARM32 and four-voice stress gates before acceptance.
@@ -64,7 +64,7 @@ Consequences:
 - Smooth all continuous controls and coefficient changes; prevent zipper noise and unstable resonant feedback.
 - Bound envelope follower state and all feedback loops; clamp pathological parameter combinations.
 - Test silence, DC, clipping, denormals, NaN/Inf, abrupt parameter changes, note stealing, reset, polyphonic overlap and mono fold-down.
-- Render isolated effect on/off and parameter sweeps at native sample rates; compare spectral output and confirm the effect is audible at moderate settings. For Formant, verify A/E and adjacent-vowel morph differences, wet/dry operation, and sub-only equality. For Flanger, verify fractional delay interpolation and startup guard, depth/mix, bounded feedback, reset/no stale voice bleed, four-voice stability, callback allocation, state roundtrip and exact sub-only equality.
+- Render isolated effect on/off and parameter sweeps at native sample rates; compare spectral output and confirm the effect is audible at moderate settings. For Formant, verify A/E and adjacent-vowel morph differences, wet/dry operation, and sub-only equality. For Flanger, verify fractional delay interpolation and startup guard, depth/mix, bounded feedback, reset/no stale voice bleed, four-voice stability, callback allocation, state roundtrip and exact sub-only equality. For Bitcrush, verify bit-depth and rate changes, exact mix-zero bypass, intentional aliasing, finite values, four-voice load, callback allocation and exact sub-only equality.
 - Measure worst-case ARM32 cost on the MPC Live II target. Native desktop benchmarks are reference data only.
 - Stress four voices, both existing filters, FM, Drive, both LFOs and the proposed effect simultaneously at 44.1/48 kHz and multiple block sizes.
 - No release or hardware installation without explicit authorisation.
@@ -115,3 +115,12 @@ This document is a design constraint and prioritisation record, not a promise th
 - Four new stable parameters append after Phaser: `flanger_mode` (Off/On), `flanger_depth` (0–100, default 65), `flanger_feedback` (0–85, default 25), and `flanger_mix` (0–100, default 50). Total contract: 61 parameters. The third PLAY Q-Link column is used; existing six MPC pages and earlier assignments remain unchanged.
 - CI #562 completed successfully (53/53 steps): helper interpolation/finite/feedback tests, four-voice native benchmark, real-plugin Off/On and Depth20/100 renders, exact sub-only equality, four-voice maximum-feedback render, combined Phaser+Flanger audio-callback allocation guard, 61-parameter MPCP round-trip, native/ARM32/ARM64 builds, Teacher/preset/UI validators, touch UI preview and package validation all passed.
 - Four-voice native reference benchmark: baseline 2.90 ns/frame, Flanger active 12.96 ns/frame, incremental 10.06 ns/frame, 0.0622% of 48 kHz real time on the CI desktop. This is a DSP microbenchmark, not a full-plugin or ARM32/MPC measurement. ARM builds establish compatibility only. No hardware installation or release.
+
+
+## Bitcrush / sample-rate reduction prototype — validation pending
+
+- Added `dsp/Bitcrush.h`: per-voice sample-and-hold phase accumulator plus signed PCM quantizer. It uses no buffer, allocation, locks or I/O; state is only a phase and held sample per voice. Quantization clamps the signal to the signed normalized range, with 4–16 bit depth. Sample-and-hold rate clamps to the host sample rate.
+- Appended four IDs after Flanger: `bitcrush_mode` Off/On (default Off), `bitcrush_bits` 4–16 (default 12), `bitcrush_rate` 500–48000 Hz (default 24000), `bitcrush_mix` 0–100% (default 100). Total contract: 65 parameters. Controls occupy the fourth PLAY Q-Link column.
+- Signal path is Phaser → Flanger → Bitcrush → clean sub summing. The sub is outside Bitcrush. Bitcrush is intentionally aliasing and quantizing; it is a creative effect, not transparent sample-rate conversion. No anti-alias filtering is promised.
+- Teacher snapshot/adapter capacity increased from 64 to 80 so 65 live parameters fit with headroom. All 30 factory preset entries include safe Bitcrush Off defaults.
+- Helper tests and a four-voice native worst-case benchmark (full-rate quantization) are wired into CI. Real-plugin Off/On, Bits4/16, Rate1000/48000, sub bypass, four-voice bounds and combined callback-allocation tests are integrated; host_sim render gates cover bit depth, rate, clipping/DC and exact sub bypass. Full CI is pending; do not call Bitcrush validated until it completes.
