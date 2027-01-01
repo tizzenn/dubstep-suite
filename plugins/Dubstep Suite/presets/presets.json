@@ -70,7 +70,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -143,7 +147,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -216,7 +224,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -289,7 +301,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -362,7 +378,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -435,7 +455,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -508,7 +532,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -533,7 +561,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -557,7 +589,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -581,7 +617,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -606,7 +646,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -631,7 +675,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -655,7 +703,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -681,7 +733,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -706,7 +762,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -733,7 +793,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -759,7 +823,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -786,7 +854,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -810,7 +882,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -835,7 +911,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -859,7 +939,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -885,7 +969,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -913,7 +1001,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -938,7 +1030,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -964,7 +1060,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -990,7 +1090,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -1018,7 +1122,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -1046,7 +1154,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -1072,7 +1184,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     },
     {
@@ -1100,7 +1216,11 @@
         "bitcrush_mode": "Off",
         "bitcrush_bits": 12,
         "bitcrush_rate": 24000,
-        "bitcrush_mix": 100
+        "bitcrush_mix": 100,
+        "ring_mod_mode": "Off",
+        "ring_mod_frequency": 110,
+        "ring_mod_bias": 0,
+        "ring_mod_mix": 50
       }
     }
   ]
