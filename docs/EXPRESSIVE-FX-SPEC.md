@@ -24,7 +24,7 @@ Wah must be available as a performance gesture: one main sweep control, one dept
 
 - **Vowel / Formant Filter** — implemented as two parallel resonant band-pass SVFs per voice, with A/E/I/O/U targets and cyclic logarithmic morph between adjacent vowels. A wet/dry control blends the filtered upper layer. This is a deliberately simplified two-formant synthetic colour, not a physical vocal model and not a true talkbox.
 - **Phaser (CI-validated prototype; MPC qualification pending)** — four first-order all-pass stages per voice on the upper layer only, with bounded feedback (maximum 0.95) and wet/dry mix. Reuses LFO 2 raw waveform, rate and tempo-sync phase; dedicated Depth, Feedback, Mix and On/Off controls occupy the fourth FILTER Q-Link column. Coefficients update at the existing 1/16-sample cadence, not per sample. The sub is summed after Phaser. CI validates maximum-feedback stability, audible movement, clipping/DC, four-voice load, callback allocation guard, MPCP state round-trip and exact sub bypass. The CI host_sim CPU comparison is desktop-only and does not qualify MPC hardware performance.
-- **Flanger** — short modulated delay with feedback and mix; fixed memory allocated in prepare(). Stage after Phaser because it requires a delay line and a separate memory/aliasing budget.
+- **Flanger (prototype integrated; CI validation pending)** — four fixed 4096-sample delay buffers per voice (64 KiB total), linear fractional interpolation, 0.75–7.75 ms sweep driven by LFO 2, positive feedback capped at 0.85, wet/dry mix and O(1) voice reset using a valid-sample warm-up count. It follows Phaser on the upper layer; clean sub is summed afterwards. Controls occupy PLAY Q-Link column 3. No allocation or full-buffer clearing on note-on/process. The helper, real-plugin renders, state, allocation and four-voice benchmark gates must all pass before calling it validated.
 - **Stutter / repeat** — only if transport/event timing can be handled deterministically and bounded without allocating or blocking in process().
 
 ### Tier 3 — aggressive texture
@@ -50,7 +50,7 @@ Consequences:
 ## Parameter and UI compatibility
 
 - Never rename, reorder or repurpose the existing 45 stable parameter IDs.
-- Manual Wah appended `wah_mode` (Off/Manual/Auto/LFO) and `wah_pedal` (0–100%); Auto-Wah then appended `wah_sensitivity` (0–100%, default 45) and `wah_release` (20–500 ms, default 140). The contract is now 61 parameters. Preset defaults keep Wah Off, pedal 50, sensitivity 45 and release 140; Formant Off, vowel A, morph 0 and mix 70; Phaser Off, depth 65, feedback 35 and mix 55. Never change the original 45 IDs or the sixteen appended Wah/Formant/Phaser/Flanger IDs.
+- Manual Wah appended `wah_mode` (Off/Manual/Auto/LFO) and `wah_pedal` (0–100%); Auto-Wah then appended `wah_sensitivity` (0–100%, default 45) and `wah_release` (20–500 ms, default 140). The contract is now 61 parameters. Preset defaults keep Wah Off, pedal 50, sensitivity 45 and release 140; Formant Off, vowel A, morph 0 and mix 70; Phaser Off, depth 65, feedback 35 and mix 55; Flanger Off, depth 65, feedback 25 and mix 50. Never change the original 45 IDs or the sixteen appended Wah/Formant/Phaser/Flanger IDs.
 - Any future parameters are appended with new stable IDs and added to the MPCP state, preset manifest, description checks, Teacher catalog validation and render tests.
 - Do not claim a parameter exists until it is declared in the plugin and exposed through the validated host contract.
 - The current six pages (MIX, OSC, FILTER, ENV, MOTION, PLAY) and vertical Q-Link group contract remain unchanged. Formant controls occupy the third Q-Link column on OSC (Formant / Vowel / Morph / Fmnt Mix); Wah controls remain on the third FILTER column; Phaser controls occupy the fourth FILTER column.
@@ -64,7 +64,7 @@ Consequences:
 - Smooth all continuous controls and coefficient changes; prevent zipper noise and unstable resonant feedback.
 - Bound envelope follower state and all feedback loops; clamp pathological parameter combinations.
 - Test silence, DC, clipping, denormals, NaN/Inf, abrupt parameter changes, note stealing, reset, polyphonic overlap and mono fold-down.
-- Render isolated effect on/off and parameter sweeps at native sample rates; compare spectral output and confirm the effect is audible at moderate settings. For Formant, verify A/E and adjacent-vowel morph differences, wet/dry operation, and sub-only equality. For Flanger, verify delay interpolation, depth/mix, bounded feedback, four-voice stability and exact sub-only equality.
+- Render isolated effect on/off and parameter sweeps at native sample rates; compare spectral output and confirm the effect is audible at moderate settings. For Formant, verify A/E and adjacent-vowel morph differences, wet/dry operation, and sub-only equality. For Flanger, verify fractional delay interpolation and startup guard, depth/mix, bounded feedback, reset/no stale voice bleed, four-voice stability, callback allocation, state roundtrip and exact sub-only equality.
 - Measure worst-case ARM32 cost on the MPC Live II target. Native desktop benchmarks are reference data only.
 - Stress four voices, both existing filters, FM, Drive, both LFOs and the proposed effect simultaneously at 44.1/48 kHz and multiple block sizes.
 - No release or hardware installation without explicit authorisation.
@@ -75,7 +75,7 @@ Consequences:
 2. Integrate Manual Wah as an optional upper-layer-only SVF stage, with a fixed-state per-voice implementation, appended host parameters, a dedicated FILTER Q-Link column, unit tests and isolated on/off/pedal render tests.
 3. Add Auto-Wah with a per-voice envelope source, adjustable sensitivity/release, precomputed release coefficients, isolated render tests and clean-sub verification.
 4. Add LFO Wah by reusing the existing tempo-synchronised LFO controls, with render and clean-sub checks and no additional parameter IDs.
-5. Validate the two-formant Vowel Filter on native/ARM32/ARM64 builds and isolated renders; then consider Phaser/Flanger and destructive transition effects only after ARM32 headroom is measured.
+5. Validate the two-formant Vowel Filter on native/ARM32/ARM64 builds and isolated renders; Phaser is now CI-validated as a prototype, and Flanger is in prototype validation. Physical MPC qualification remains outstanding.
 
 This document is a design constraint and prioritisation record, not a promise that all listed effects will ship.
 
