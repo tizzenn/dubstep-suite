@@ -1,6 +1,6 @@
 # Bitcrush DSP design
 
-Status: a per-voice helper and plugin integration prototype are present on `foundation/project-specification`; full CI validation of the current 65-parameter contract is pending.
+Status: Bitcrush prototype is CI-validated on `foundation/project-specification` (#631, 55/55). Physical MPC Live II audio/CPU qualification remains outstanding.
 
 ## Signal path and controls
 
@@ -27,7 +27,7 @@ Status: a per-voice helper and plugin integration prototype are present on `foun
 - Guard non-finite input/rate/sample-rate/mix; clamp bits and rate to legal ranges.
 - Keep the clean sub outside the effect and preserve all previous parameter IDs.
 
-## Required tests before calling it validated
+## Automated validation
 
 1. Quantization step sizes and signed rails at 4, 8, 12 and 16 bits.
 2. Sample-and-hold cadence at full, half and quarter sample rates; rate clamp at host sample rate.
@@ -41,4 +41,4 @@ Status: a per-voice helper and plugin integration prototype are present on `foun
 
 ## Qualification boundary
 
-The helper currently covers bit-depth quantization, sample-and-hold cadence, full-rate behavior, finite-value handling, mix-zero bypass, reset and four-voice independence. The plugin prototype adds Off/On, parameter smoothing, clean-sub bypass, state, allocation and benchmark gates. Do not call Bitcrush validated until the complete 65-parameter CI workflow passes. Physical MPC Live II audio/CPU qualification remains separate.
+CI #618 completed successfully (55/55 steps) for the initial prototype; CI #631 also completed successfully (55/55) after expanding helper tests. Coverage includes 4/8/12/16-bit quantization steps and signed rails, full/half/quarter sample-rate cadence, rate clamp, exact mix-zero bypass, reset, finite inputs and four-voice independence. Real-plugin Off/On, Bits4/16, Rate1000/48000, exact clean-sub equality, four-voice bounds, combined Phaser+Flanger+Bitcrush callback-allocation guard and 65-parameter MPCP round-trip passed. Host renders were audible and unclipped: Off/On difference RMS 0.02012, 4-bit/16-bit difference RMS 0.00367, 4 kHz/1 kHz difference RMS 0.03698; clean-sub renders were sample-identical. Four-voice full-rate native worst-case benchmark: baseline 3.28 ns/frame, Bitcrush active 14.84 ns/frame, incremental 11.56 ns/frame, 0.0713% of 48 kHz real time on the CI desktop. This is a DSP microbenchmark, not a full-plugin or MPC/ARM32 CPU measurement. Physical MPC Live II audio/CPU qualification remains separate.
