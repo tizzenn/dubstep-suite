@@ -27,7 +27,7 @@ for match in declaration.finditer(source):
         spec["choices"] = re.findall(r'"([^"]+)"', block.group(1))
     parameter_specs.append(spec)
 if len(parameter_specs) != 69 or len({p["id"] for p in parameter_specs}) != 65:
-    raise SystemExit(f"expected 65 unique live parameters, parsed {len(parameter_specs)}")
+    raise SystemExit(f"expected 69 unique live parameters, parsed {len(parameter_specs)}")
 indices = {p["id"]: i for i, p in enumerate(parameter_specs)}
 
 def cpp_string(value):
