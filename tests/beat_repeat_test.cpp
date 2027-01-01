@@ -97,7 +97,10 @@ int main()
         assert(mixZeroR[i] == probeR[i]);
     }
 
-    // Tempo change and transport seek invalidate the captured loop.
+    // Sample-rate change, tempo change and transport seek invalidate the captured loop.
+    assert(repeat.process(left.data(), right.data(), blockSize, 44100.0,
+                          true, true, true, true, true, bpm, ppq, division, 1.0f));
+    assert(!repeat.loopReady());
     assert(repeat.process(left.data(), right.data(), blockSize, sampleRate,
                           true, true, true, true, true, 90.0, ppq, division, 1.0f));
     assert(!repeat.loopReady());
