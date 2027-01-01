@@ -23,6 +23,7 @@ EXPECTED_PARAMS = [
     "formant_mode", "formant_vowel", "formant_morph", "formant_mix",
     "phaser_mode", "phaser_depth", "phaser_feedback", "phaser_mix",
     "flanger_mode", "flanger_depth", "flanger_feedback", "flanger_mix",
+    "bitcrush_mode", "bitcrush_bits", "bitcrush_rate", "bitcrush_mix",
 ]
 
 if len(sys.argv) != 4:
@@ -70,6 +71,7 @@ expected_choices = {
     "formant_vowel": ["A", "E", "I", "O", "U"],
     "phaser_mode": ["Off", "On"],
     "flanger_mode": ["Off", "On"],
+    "bitcrush_mode": ["Off", "On"],
 }
 for param_id, choices in expected_choices.items():
     if by_id[param_id].get("choices") != choices:
@@ -92,6 +94,12 @@ if by_id["flanger_feedback"].get("min") != 0 or by_id["flanger_feedback"].get("m
     raise SystemExit("FAIL: Flanger Feedback range must be 0–85%")
 if by_id["flanger_mix"].get("min") != 0 or by_id["flanger_mix"].get("max") != 100:
     raise SystemExit("FAIL: Flanger Mix range must be 0–100%")
+if by_id["bitcrush_bits"].get("min") != 4 or by_id["bitcrush_bits"].get("max") != 16:
+    raise SystemExit("FAIL: Bitcrush Bits range must be 4–16")
+if abs(by_id["bitcrush_rate"].get("min", 0) - 500.0) > 1e-6 or abs(by_id["bitcrush_rate"].get("max", 0) - 48000.0) > 1e-6:
+    raise SystemExit("FAIL: Bitcrush Rate range must be 500–48000 Hz")
+if by_id["bitcrush_mix"].get("min") != 0 or by_id["bitcrush_mix"].get("max") != 100:
+    raise SystemExit("FAIL: Bitcrush Mix range must be 0–100%")
 if by_id["lfo2_depth"].get("min") != 0 or by_id["lfo2_depth"].get("max") != 100:
     raise SystemExit("FAIL: LFO 2 Depth range must be 0–100%")
 if by_id["lfo_depth"].get("min") != 0 or by_id["lfo_depth"].get("max") != 100:
@@ -177,7 +185,7 @@ expected_layout = {
         ["Weight", "Bite", "Motion", "Growl"],
         ["Space", "Grit", "Sub", "Shape"],
         ["Flanger", "Flng Depth", "Flng Fdbk", "Flng Mix"],
-        empty_column,
+        ["Bitcrush", "Crush Bits", "Crush Rate", "Crush Mix"],
     ],
 }
 if [page["name"] for page in pages] != list(expected_layout):
