@@ -274,7 +274,10 @@
           "param": "Space",
           "widget": "knob"
         },
-        "empty",
+        {
+          "param": "Flanger",
+          "widget": "switch"
+        },
         "empty",
         {
           "param": "Bite",
@@ -284,7 +287,10 @@
           "param": "Grit",
           "widget": "knob"
         },
-        "empty",
+        {
+          "param": "Flng Depth",
+          "widget": "knob"
+        },
         "empty",
         {
           "param": "Motion",
@@ -294,7 +300,10 @@
           "param": "Sub",
           "widget": "knob"
         },
-        "empty",
+        {
+          "param": "Flng Fdbk",
+          "widget": "knob"
+        },
         "empty",
         {
           "param": "Growl",
@@ -304,7 +313,10 @@
           "param": "Shape",
           "widget": "knob"
         },
-        "empty",
+        {
+          "param": "Flng Mix",
+          "widget": "knob"
+        },
         "empty"
       ]
     }
