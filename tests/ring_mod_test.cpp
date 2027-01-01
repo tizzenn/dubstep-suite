@@ -71,17 +71,15 @@ int main()
     assert(frequencyDifference > 1.0);
 
     voice.reset();
+    float ringValues[2048] = {};
+    for (int i = 0; i < 2048; ++i)
+        ringValues[i] = voice.process(0.5f, bank, 440.0f, 48000.0f, 0.0f, 1.0f);
+    voice.reset();
     double biasDifference = 0.0;
     for (int i = 0; i < 2048; ++i)
     {
-        const float ring = voice.process(0.5f, bank, 440.0f, 48000.0f, 0.0f, 1.0f);
-        (void)ring;
-    }
-    voice.reset();
-    for (int i = 0; i < 2048; ++i)
-    {
         const float am = voice.process(0.5f, bank, 440.0f, 48000.0f, 1.0f, 1.0f);
-        biasDifference += static_cast<double>(am) * am;
+        biasDifference += static_cast<double>(am - ringValues[i]) * (am - ringValues[i]);
     }
     assert(biasDifference > 1.0);
 
