@@ -55,7 +55,7 @@ int main()
     invalidValues = values;
     invalidValues[3] = std::numeric_limits<float>::quiet_NaN();
     session.captureStepStart(invalidValues.data(), invalidValues.size());
-    std::array<float, 53> restored{};
+    std::array<float, 57> restored{};
     assert(session.resetStepStart(restored.data(), restored.size()));
     assert(restored[3] == previousSnapshot);
     assert(!session.resetStepStart(restored.data(), 52));
