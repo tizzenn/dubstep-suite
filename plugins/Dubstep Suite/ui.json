@@ -50,7 +50,10 @@
           "param": "Formant",
           "widget": "switch"
         },
-        "empty",
+        {
+          "param": "Ring Mod",
+          "widget": "switch"
+        },
         {
           "param": "A Oct",
           "widget": "knob",
@@ -66,7 +69,10 @@
           "widget": "knob",
           "overlay": "menu"
         },
-        "empty",
+        {
+          "param": "Ring Freq",
+          "widget": "knob"
+        },
         {
           "param": "B Wave",
           "widget": "switch"
@@ -76,7 +82,10 @@
           "param": "Morph",
           "widget": "knob"
         },
-        "empty",
+        {
+          "param": "Ring Bias",
+          "widget": "knob"
+        },
         {
           "param": "B Oct",
           "widget": "knob",
@@ -87,7 +96,10 @@
           "param": "Fmnt Mix",
           "widget": "knob"
         },
-        "empty"
+        {
+          "param": "Ring Mix",
+          "widget": "knob"
+        }
       ]
     },
     {
