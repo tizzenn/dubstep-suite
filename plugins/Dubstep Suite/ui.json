@@ -9,21 +9,30 @@
           "param": "Master",
           "widget": "fader"
         },
-        "empty",
+        {
+          "param": "Stutter",
+          "widget": "switch"
+        },
         "empty",
         "empty",
         {
           "param": "A Level",
           "widget": "fader"
         },
-        "empty",
+        {
+          "param": "Stut Div",
+          "widget": "switch"
+        },
         "empty",
         "empty",
         {
           "param": "B Level",
           "widget": "fader"
         },
-        "empty",
+        {
+          "param": "Stut Mix",
+          "widget": "knob"
+        },
         "empty",
         "empty",
         {
