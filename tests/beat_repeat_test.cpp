@@ -17,6 +17,7 @@ int main()
     constexpr int blockSize = 256;
 
     BeatRepeat repeat;
+    repeat.prepare(sampleRate, 1.0f);
     std::array<float, blockSize> left{};
     std::array<float, blockSize> right{};
 
@@ -85,12 +86,20 @@ int main()
     }
 
     // Mix zero is always a dry output, even after the loop is ready.
+    BeatRepeat dryRepeat;
+    dryRepeat.prepare(sampleRate, 0.0f);
+    std::vector<float> dryCaptureL(loopSamples, 0.1f);
+    std::vector<float> dryCaptureR(loopSamples, -0.1f);
+    assert(dryRepeat.process(dryCaptureL.data(), dryCaptureR.data(),
+                             static_cast<int>(loopSamples), sampleRate,
+                             true, true, true, true, true, bpm, 0.0, division, 0.0f));
+    assert(dryRepeat.loopReady());
     const float probeL[] = {0.25f, -0.5f, 0.75f};
     const float probeR[] = {-0.25f, 0.5f, -0.75f};
     float mixZeroL[] = {0.25f, -0.5f, 0.75f};
     float mixZeroR[] = {-0.25f, 0.5f, -0.75f};
-    assert(repeat.process(mixZeroL, mixZeroR, 3, sampleRate, true, true, true,
-                          true, true, bpm, ppq, division, 0.0f));
+    assert(dryRepeat.process(mixZeroL, mixZeroR, 3, sampleRate, true, true, true,
+                             true, true, bpm, 0.25, division, 0.0f));
     for (int i = 0; i < 3; ++i)
     {
         assert(mixZeroL[i] == probeL[i]);
