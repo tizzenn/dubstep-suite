@@ -17,6 +17,11 @@ int main()
     assert(FlangerSweep::delaySamples(0.0f, 1.0f, 0.0f) == 1.0f);
 
     FlangerVoice voice;
+    const float guarded = voice.process(std::numeric_limits<float>::quiet_NaN(),
+                                        std::numeric_limits<float>::infinity(),
+                                        std::numeric_limits<float>::quiet_NaN(),
+                                        std::numeric_limits<float>::infinity());
+    assert(guarded == 0.0f);
     const float impulse = 1.0f;
     float outputAtThree = 0.0f;
     float outputAtFour = 0.0f;
