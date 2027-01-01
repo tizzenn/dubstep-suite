@@ -25,12 +25,12 @@ public:
         mix = std::max(0.0f, std::min(mix, 1.0f));
 
         const float increment = rateHz / sampleRate;
-        phase_ += increment;
-        if (phase_ >= 1.0f)
+        if (phase_ <= 0.0f)
         {
-            phase_ -= 1.0f;
             heldSample_ = quantize(input, bits);
+            phase_ += 1.0f;
         }
+        phase_ -= increment;
 
         const float output = input + (heldSample_ - input) * mix;
         return std::isfinite(output) ? output : 0.0f;
@@ -38,7 +38,7 @@ public:
 
     void reset() noexcept
     {
-        phase_ = 1.0f;
+        phase_ = 0.0f;
         heldSample_ = 0.0f;
     }
 
@@ -52,7 +52,7 @@ private:
         return code / scale;
     }
 
-    float phase_ = 1.0f;
+    float phase_ = 0.0f;
     float heldSample_ = 0.0f;
 };
 
