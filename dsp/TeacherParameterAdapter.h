@@ -16,7 +16,7 @@ namespace dubstep
 class TeacherParameterAdapter
 {
 public:
-    static constexpr std::size_t kMaxParameters = 64;
+    static constexpr std::size_t kMaxParameters = 80;
 
     enum class TargetKind : std::uint8_t { Numeric, Choice, Boolean };
 
