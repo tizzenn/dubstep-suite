@@ -477,7 +477,7 @@ jobs:
           python ../tests/compare_host_renders.py "../plugins/Dubstep Suite/build/ringmod-off.wav" "../plugins/Dubstep Suite/build/ringmod-on.wav"
           python ../tests/compare_host_renders.py "../plugins/Dubstep Suite/build/ringmod-lowfreq.wav" "../plugins/Dubstep Suite/build/ringmod-highfreq.wav"
           python ../tests/compare_host_renders.py "../plugins/Dubstep Suite/build/ringmod-on.wav" "../plugins/Dubstep Suite/build/ringmod-am.wav"
-          python ../tests/compare_host_renders.py "../plugins/Dubstep Suite/build/ringmod-off.wav" "../plugins/Dubstep Suite/build/ringmod-dry.wav"
+          python ../tests/assert_wah_sub_unchanged.py "../plugins/Dubstep Suite/build/ringmod-off.wav" "../plugins/Dubstep Suite/build/ringmod-dry.wav"
           sub_common=(--seconds 1.5 --set "A Level=0" --set "B Level=0" --set "Sub Level=100" --notes "0.1:36:100:0.8")
           .sdk-tools/host_sim "$native_plugin" render "${sub_common[@]}" --set "Ring Mod=Off" --out "../plugins/Dubstep Suite/build/ringmod-sub-off.wav"
           .sdk-tools/host_sim "$native_plugin" render "${sub_common[@]}" --set "Ring Mod=On" --set "Ring Freq=2000" --set "Ring Bias=100" --set "Ring Mix=100" --out "../plugins/Dubstep Suite/build/ringmod-sub-on.wav"
