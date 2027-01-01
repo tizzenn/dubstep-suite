@@ -333,7 +333,10 @@ bool exercisePhaser(DubstepSuite& plugin)
         maxSubDelta = std::max(maxSubDelta, std::fabs(wet[i] - dry[i]));
     if (maxSubDelta > 1.0e-7f)
     {
-        std::fprintf(stderr, "Phaser changed sub-only render: max delta=%g\\n", maxSubDelta);
+        double dryRms = 0.0, wetRmsSub = 0.0;
+        for (int i = 0; i < kFrames; ++i) { dryRms += static_cast<double>(dry[i]) * dry[i]; wetRmsSub += static_cast<double>(wet[i]) * wet[i]; }
+        dryRms = std::sqrt(dryRms / kFrames); wetRmsSub = std::sqrt(wetRmsSub / kFrames);
+        std::fprintf(stderr, "Phaser changed sub-only render: max delta=%g dry=%g wet=%g A=%g B=%g Sub=%g\\n", maxSubDelta, dryRms, wetRmsSub, plugin.get(kOscALevel), plugin.get(kOscBLevel), plugin.get(kSubLevel));
         return false;
     }
 
