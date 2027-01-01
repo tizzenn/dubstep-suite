@@ -15,7 +15,7 @@ Status: design only. Do not implement until the fixed-memory, interpolation, res
 - Four independent per-voice delay lines. Fixed \`std::array<float, 4096>\` per voice; four voices require 16,384 floats / 65,536 bytes (64 KiB) total. No heap allocation.
 - Power-of-two ring size 4096 and mask 4095. \`writeIndex\` wraps with the mask.
 - Delay sweep: 4.0 ms centre ±3.5 ms at full depth, clamped to 0.5–7.5 ms. At 384 kHz, 7.5 ms is 2880 samples, leaving margin for linear interpolation in a 4096-sample ring.
-- Linear interpolation between adjacent delay samples. Keep interpolation bounded to two reads and one lerp per voice/sample; no cubic interpolation in the first version.
+- Linear interpolation between adjacent delay samples. Keep interpolation bounded to two reads and one lerp per voice/sample; no cubic interpolation in the first version. Add high-frequency / maximum-LFO-rate render checks for modulation aliasing. If the measured aliasing is objectionable, stop and evaluate a bounded higher-order interpolator or low-pass strategy before integration; do not silently accept it.
 - Feedback is bipolar and clamped to ±0.90. The write value is input + delayed × feedback. No extra feedback gain after the loop.
 - Wet/dry: input + (delayed − input) × mix. Mix zero must be an exact output bypass while the ring continues to advance.
 - Flanger Off bypasses the DSP stage. A mode transition resets the per-voice delay history logically.
