@@ -255,8 +255,17 @@ No merge to `main`, public release or MPC installation is authorised by this roa
 ## Phaser prototype validated — 2027-01-01
 
 - Phaser is implemented and validated as a four-stage first-order all-pass effect per voice, upper layer only, with the clean sub bypassing it. It reuses LFO 2, updates coefficients every 16 samples, smooths Depth/Feedback/Mix and clamps feedback to 95%.
-- Four appended parameter IDs bring the plugin to 57 parameters; the fourth FILTER Q-Link column is used without changing the six-page MPC layout.
+- Four Phaser parameter IDs brought the plugin to 57 parameters; the fourth FILTER Q-Link column is used without changing the six-page MPC layout. Flanger appends four more stable IDs, bringing the current contract to 61 parameters; its controls use the third PLAY Q-Link column.
 - CI #506–#511 completed successfully. Gates include helper tests, real-plugin Off/On and Depth20/100 renders, exact sub-only equality, four-voice maximum-feedback stability, audio callback allocation guard, MPCP 57-parameter roundtrip, host_sim silence/clipping/DC and Phaser render analysis, native/ARM32/ARM64 builds, UI preview and complete package validation.
 - Four-voice native reference microbenchmark: 2.17 ns/frame baseline, 14.36 ns/frame Phaser active, 12.19 ns/frame incremental, 0.0689% of 48 kHz real time. This is not a full-plugin benchmark or an MPC/ARM32 CPU measurement. Do not infer target headroom from it.
 - Next expressive effect candidate: Flanger. Before implementation, keep its delay buffer fixed-size and preallocated per voice, define a conservative maximum delay/depth/rate/feedback range, interpolate delay taps without allocation, bound feedback, keep the clean sub outside the effect, and update modulation/read positions at bounded control rate. Add unit tests for delay bounds, interpolation, feedback stability, reset/voice stealing, finite values and exact bypass; add real-plugin render gates for audible sweep, depth/mix, clean-sub equality, clipping/DC, four voices and audio callback allocation. Benchmark four voices separately; no hardware CPU claim.
 - Phaser is validated in CI, but not installed or tested on a physical MPC Live II. No merge to main, release or hardware installation without explicit authorisation.
+
+
+## Flanger prototype — implementation underway
+
+- Added `dsp/Flanger.h`: per-voice fixed 4096-sample ring buffer, fractional linear interpolation, 0.75–7.75 ms delay sweep driven by sample-rate LFO 2, and feedback bounded to 0.85. Reset invalidates history without clearing the buffer; warm-up gating prevents stale voice data.
+- Added four appended controls (Flanger On/Off, Depth, Feedback, Mix) and mapped them to the third PLAY Q-Link column. Signal path is Phaser → Flanger → clean sub summing; the sub remains outside both effects.
+- Updated all 30 factory preset entries with Flanger Off defaults, preserving previous sound behavior. Teacher catalog, controller and state fixtures are being expanded from 57 to 61 live parameters.
+- Helper tests cover fractional impulse interpolation, exact dry output at Mix 0, reset/voice isolation, finite input guards and bounded feedback. Real-plugin render tests and native/ARM32/ARM64 CI validation are still pending. Do not mark Flanger validated until complete.
+- Four-voice buffer footprint is 64 KiB total (4 × 4096 float samples), fixed at construction. Native benchmark and audio callback allocation guard will quantify processing cost; neither substitutes for an actual MPC Live II CPU test.
