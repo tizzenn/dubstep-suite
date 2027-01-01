@@ -9,7 +9,7 @@ Dubstep Suite should feel playable and characterful, not merely expose technical
 
 The user explicitly called out wah-wah and asked for similarly fun effects. Treat wah as a first-class design goal, not a throwaway preset trick.
 
-## Effect roadmap (proposed, not implemented)
+## Effect roadmap and implementation status
 
 ### Tier 1 — expressive filter movement
 
@@ -24,7 +24,7 @@ Wah must be available as a performance gesture: one main sweep control, one dept
 
 - **Vowel / Formant Filter** — implemented as two parallel resonant band-pass SVFs per voice, with A/E/I/O/U targets and cyclic logarithmic morph between adjacent vowels. A wet/dry control blends the filtered upper layer. This is a deliberately simplified two-formant synthetic colour, not a physical vocal model and not a true talkbox.
 - **Phaser (CI-validated prototype; MPC qualification pending)** — four first-order all-pass stages per voice on the upper layer only, with bounded feedback (maximum 0.95) and wet/dry mix. Reuses LFO 2 raw waveform, rate and tempo-sync phase; dedicated Depth, Feedback, Mix and On/Off controls occupy the fourth FILTER Q-Link column. Coefficients update at the existing 1/16-sample cadence, not per sample. The sub is summed after Phaser. CI validates maximum-feedback stability, audible movement, clipping/DC, four-voice load, callback allocation guard, MPCP state round-trip and exact sub bypass. The CI host_sim CPU comparison is desktop-only and does not qualify MPC hardware performance.
-- **Flanger (prototype integrated; CI validation pending)** — four fixed 4096-sample delay buffers per voice (64 KiB total), linear fractional interpolation, 0.75–7.75 ms sweep driven by LFO 2, positive feedback capped at 0.85, wet/dry mix and O(1) voice reset using a valid-sample warm-up count. It follows Phaser on the upper layer; clean sub is summed afterwards. Controls occupy PLAY Q-Link column 3. No allocation or full-buffer clearing on note-on/process. The helper, real-plugin renders, state, allocation and four-voice benchmark gates must all pass before calling it validated.
+- **Flanger (CI-validated prototype; MPC qualification pending)** — four fixed 4096-sample delay buffers per voice (64 KiB total), linear fractional interpolation, 0.75–7.75 ms sweep driven by LFO 2, positive feedback capped at 0.85, wet/dry mix and O(1) voice reset using a valid-sample warm-up count. It follows Phaser on the upper layer; clean sub is summed afterwards. Controls occupy PLAY Q-Link column 3. CI #543 passed helper, real-plugin render, state, allocation, native/ARM32/ARM64, host_sim and package gates. Desktop benchmark is not an MPC CPU result.
 - **Stutter / repeat** — only if transport/event timing can be handled deterministically and bounded without allocating or blocking in process().
 
 ### Tier 3 — aggressive texture
@@ -35,7 +35,7 @@ Wah must be available as a performance gesture: one main sweep control, one dept
 
 ## Current signal path (verified)
 
-Per voice: oscillator A/B and FM -> Harmonic Lab -> Formant (upper layer) -> Wah (upper layer) -> Phaser (upper layer) -> dedicated clean sub added -> Filter A -> optional Filter B -> amp envelope / voice mix. A final master safety stage follows polyphony summing, then the stereo Space side processor. The sub is added before Filter A/B, so it is undistorted by Harmonic Lab but is not filter-isolated.
+Per voice: oscillator A/B and FM -> Harmonic Lab -> Formant (upper layer) -> Wah (upper layer) -> Phaser (upper layer) -> Flanger (upper layer) -> dedicated clean sub added -> Filter A -> optional Filter B -> amp envelope / voice mix. A final master safety stage follows polyphony summing, then the stereo Space side processor. The sub is added before Filter A/B, so it is undistorted by Harmonic Lab but is not filter-isolated.
 
 Consequences:
 - Reusing Filter A for wah would override the user's existing filter mode/cutoff and sweep the sub along with the upper layer. The preferred first implementation is therefore a dedicated, fixed-state SVF per voice, active only in Manual Wah mode and applied to the Harmonic Lab upper layer before the existing sub is summed. The sub must not enter this additional wah stage; it remains on the existing Filter A/B path so current patches retain their routing. This adds one filter state per voice and must pass ARM32 and four-voice stress gates before acceptance.
@@ -53,7 +53,7 @@ Consequences:
 - Manual Wah appended `wah_mode` (Off/Manual/Auto/LFO) and `wah_pedal` (0–100%); Auto-Wah then appended `wah_sensitivity` (0–100%, default 45) and `wah_release` (20–500 ms, default 140). The contract is now 61 parameters. Preset defaults keep Wah Off, pedal 50, sensitivity 45 and release 140; Formant Off, vowel A, morph 0 and mix 70; Phaser Off, depth 65, feedback 35 and mix 55; Flanger Off, depth 65, feedback 25 and mix 50. Never change the original 45 IDs or the sixteen appended Wah/Formant/Phaser/Flanger IDs.
 - Any future parameters are appended with new stable IDs and added to the MPCP state, preset manifest, description checks, Teacher catalog validation and render tests.
 - Do not claim a parameter exists until it is declared in the plugin and exposed through the validated host contract.
-- The current six pages (MIX, OSC, FILTER, ENV, MOTION, PLAY) and vertical Q-Link group contract remain unchanged. Formant controls occupy the third Q-Link column on OSC (Formant / Vowel / Morph / Fmnt Mix); Wah controls remain on the third FILTER column; Phaser controls occupy the fourth FILTER column.
+- The current six pages (MIX, OSC, FILTER, ENV, MOTION, PLAY) and vertical Q-Link group contract remain unchanged. Formant controls occupy the third Q-Link column on OSC (Formant / Vowel / Morph / Fmnt Mix); Wah controls remain on the third FILTER column; Phaser controls occupy the fourth FILTER column; Flanger controls occupy the third PLAY column.
 - The pinned SDK's ordinary touch UI is function-key pages. Its GUI-Popout.json / GUI-ProgramEdit.json are desktop GUI layouts, not a supported MPC Live II touch overlay. Do not use a desktop popout as proof of a hardware Teacher/Lab or FX overlay.
 - Wah uses the spare third Q-Link column on FILTER (Wah Mode / Wah Pedal / Wah Sens / Wah Rel) while preserving the six-page structure and current first two columns. The static SDK preview is a layout check only; real MPC touch/Q-Link interaction remains unverified.
 
@@ -75,7 +75,7 @@ Consequences:
 2. Integrate Manual Wah as an optional upper-layer-only SVF stage, with a fixed-state per-voice implementation, appended host parameters, a dedicated FILTER Q-Link column, unit tests and isolated on/off/pedal render tests.
 3. Add Auto-Wah with a per-voice envelope source, adjustable sensitivity/release, precomputed release coefficients, isolated render tests and clean-sub verification.
 4. Add LFO Wah by reusing the existing tempo-synchronised LFO controls, with render and clean-sub checks and no additional parameter IDs.
-5. Validate the two-formant Vowel Filter on native/ARM32/ARM64 builds and isolated renders; Phaser is now CI-validated as a prototype, and Flanger is in prototype validation. Physical MPC qualification remains outstanding.
+5. The two-formant Vowel Filter, Phaser and Flanger prototypes are CI-validated on native/ARM32/ARM64 builds and automated renders. Physical MPC qualification remains outstanding; next candidates are Bitcrush/sample-rate reduction and Stutter/Repeat, pending architecture review.
 
 This document is a design constraint and prioritisation record, not a promise that all listed effects will ship.
 
