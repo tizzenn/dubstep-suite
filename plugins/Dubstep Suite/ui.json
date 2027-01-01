@@ -278,7 +278,10 @@
           "param": "Flanger",
           "widget": "switch"
         },
-        "empty",
+        {
+          "param": "Bitcrush",
+          "widget": "switch"
+        },
         {
           "param": "Bite",
           "widget": "knob"
@@ -291,7 +294,10 @@
           "param": "Flng Depth",
           "widget": "knob"
         },
-        "empty",
+        {
+          "param": "Crush Bits",
+          "widget": "knob"
+        },
         {
           "param": "Motion",
           "widget": "knob"
@@ -304,7 +310,10 @@
           "param": "Flng Fdbk",
           "widget": "knob"
         },
-        "empty",
+        {
+          "param": "Crush Rate",
+          "widget": "knob"
+        },
         {
           "param": "Growl",
           "widget": "knob"
@@ -317,7 +326,10 @@
           "param": "Flng Mix",
           "widget": "knob"
         },
-        "empty"
+        {
+          "param": "Crush Mix",
+          "widget": "knob"
+        }
       ]
     }
   ],
