@@ -61,9 +61,16 @@ int main()
     assert(outputEnergy > 1.0);
 
     FlangerVoice a, b;
-    const float firstA = a.process(0.5f, 64.0f, 0.7f, 1.0f);
-    const float firstB = b.process(0.0f, 64.0f, 0.7f, 1.0f);
-    assert(firstA != firstB);
+    a.process(0.5f, 64.0f, 0.0f, 1.0f);
+    b.process(0.0f, 64.0f, 0.0f, 1.0f);
+    float firstA = 0.0f, firstB = 0.0f;
+    for (int i = 0; i < 64; ++i)
+    {
+        firstA = a.process(0.0f, 64.0f, 0.0f, 1.0f);
+        firstB = b.process(0.0f, 64.0f, 0.0f, 1.0f);
+    }
+    assert(std::fabs(firstA - 0.5f) < 0.001f);
+    assert(firstB == 0.0f);
     b.reset();
     for (int i = 0; i < 128; ++i)
         assert(b.process(0.0f, 64.0f, 0.7f, 1.0f) == 0.0f);
