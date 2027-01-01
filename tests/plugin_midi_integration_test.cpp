@@ -154,6 +154,7 @@ void configure(DubstepSuite& plugin)
     plugin.set(kFormantMode, 0.0f);
     plugin.set(kPhaserMode, 0.0f);
     plugin.set(kFlangerMode, 0.0f);
+    plugin.set(kBitcrushMode, 0.0f);
 }
 
 
@@ -502,6 +503,135 @@ bool exerciseFlanger(DubstepSuite& plugin)
     return true;
 }
 
+
+bool exerciseBitcrush(DubstepSuite& plugin)
+{
+    constexpr int kFrames = 16384;
+    constexpr int kBlocks = kFrames / 512;
+    float dry[kFrames] = {};
+    float wet[kFrames] = {};
+    const mpc::MidiEvent note = mpc::MidiEvent::noteOn(0, 45, 115);
+
+    plugin.set(kMaster, 0.0f);
+    plugin.set(kOscALevel, 100.0f);
+    plugin.set(kOscBLevel, 0.0f);
+    plugin.set(kSubLevel, 0.0f);
+    plugin.set(kOscAWave, 2.0f);
+    plugin.set(kAttack, 1.0f);
+    plugin.set(kDecay, 1.0f);
+    plugin.set(kSustain, 100.0f);
+    plugin.set(kRelease, 1.0f);
+    plugin.set(kFilterAMode, 0.0f);
+    plugin.set(kFilterACutoff, 18000.0f);
+    plugin.set(kFilterAResonance, 0.0f);
+    plugin.set(kFilterBMode, 0.0f);
+    plugin.set(kFmAmount, 0.0f);
+    plugin.set(kDrive, 0.0f);
+    plugin.set(kWahMode, 0.0f);
+    plugin.set(kFormantMode, 0.0f);
+    plugin.set(kPhaserMode, 0.0f);
+    plugin.set(kFlangerMode, 0.0f);
+    plugin.set(kBitcrushBits, 4.0f);
+    plugin.set(kBitcrushRate, 4000.0f);
+    plugin.set(kBitcrushMix, 100.0f);
+
+    plugin.set(kBitcrushMode, 0.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, dry, kBlocks);
+    plugin.set(kBitcrushMode, 1.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, wet, kBlocks);
+
+    double differenceEnergy = 0.0;
+    double wetEnergy = 0.0;
+    float peak = 0.0f;
+    double mean = 0.0;
+    for (int i = 0; i < kFrames; ++i)
+    {
+        if (!std::isfinite(wet[i]))
+            return false;
+        differenceEnergy += static_cast<double>(wet[i] - dry[i]) * (wet[i] - dry[i]);
+        wetEnergy += static_cast<double>(wet[i]) * wet[i];
+        peak = std::max(peak, std::fabs(wet[i]));
+        if (i >= 4096)
+            mean += wet[i];
+    }
+    const double differenceRms = std::sqrt(differenceEnergy / kFrames);
+    const double wetRms = std::sqrt(wetEnergy / kFrames);
+    mean /= (kFrames - 4096);
+    if (differenceRms < 0.001 || wetRms < 0.0001 || peak > 0.999f || std::fabs(mean) > 0.03)
+    {
+        std::fprintf(stderr, "Bitcrush wet render metrics: diff=%g rms=%g peak=%g dc=%g\n",
+                     differenceRms, wetRms, peak, mean);
+        return false;
+    }
+
+    // Bit depth and sample rate must each make a measurable, independent change.
+    plugin.set(kBitcrushBits, 16.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, dry, kBlocks);
+    double bitDifferenceEnergy = 0.0;
+    for (int i = 0; i < kFrames; ++i)
+        bitDifferenceEnergy += static_cast<double>(wet[i] - dry[i]) * (wet[i] - dry[i]);
+    if (std::sqrt(bitDifferenceEnergy / kFrames) < 0.001)
+        return false;
+
+    plugin.set(kBitcrushBits, 8.0f);
+    plugin.set(kBitcrushRate, 1000.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, dry, kBlocks);
+    plugin.set(kBitcrushRate, 48000.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, wet, kBlocks);
+    double rateDifferenceEnergy = 0.0;
+    for (int i = 0; i < kFrames; ++i)
+        rateDifferenceEnergy += static_cast<double>(wet[i] - dry[i]) * (wet[i] - dry[i]);
+    if (std::sqrt(rateDifferenceEnergy / kFrames) < 0.001)
+        return false;
+
+    // Exact sub bypass: Bitcrush On must not touch the dedicated sub.
+    plugin.set(kOscALevel, 0.0f);
+    plugin.set(kOscBLevel, 0.0f);
+    plugin.set(kSubLevel, 100.0f);
+    plugin.set(kBitcrushMode, 0.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, dry, kBlocks);
+    plugin.set(kBitcrushMode, 1.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, wet, kBlocks);
+    float maxSubDelta = 0.0f;
+    for (int i = 0; i < kFrames; ++i)
+        maxSubDelta = std::max(maxSubDelta, std::fabs(wet[i] - dry[i]));
+    if (maxSubDelta > 1.0e-7f)
+    {
+        std::fprintf(stderr, "Bitcrush changed sub-only render: max delta=%g\n", maxSubDelta);
+        return false;
+    }
+
+    // Four simultaneous voices at the most aggressive bit/rate settings stay bounded.
+    plugin.set(kOscALevel, 100.0f);
+    plugin.set(kSubLevel, 0.0f);
+    plugin.set(kBitcrushBits, 4.0f);
+    plugin.set(kBitcrushRate, 500.0f);
+    plugin.set(kBitcrushMix, 100.0f);
+    plugin.set(kBitcrushMode, 1.0f);
+    plugin.reset();
+    const mpc::MidiEvent chord[] = {
+        mpc::MidiEvent::noteOn(0, 36, 110),
+        mpc::MidiEvent::noteOn(0, 43, 110),
+        mpc::MidiEvent::noteOn(0, 48, 110),
+        mpc::MidiEvent::noteOn(0, 55, 110)
+    };
+    renderSamples(plugin, chord, 4, wet, kBlocks);
+    for (int i = 0; i < kFrames; ++i)
+        if (!std::isfinite(wet[i]) || std::fabs(wet[i]) > 8.0f)
+        {
+            std::fprintf(stderr, "Bitcrush four-voice render invalid at %d: %g\n", i, wet[i]);
+            return false;
+        }
+    return true;
+}
+
 } // namespace
 
 int main()
@@ -532,6 +662,14 @@ int main()
     {
         std::fprintf(stderr, "Flanger render, sub bypass or four-voice stability test failed\n");
         return 63;
+    }
+    configure(plugin);
+    plugin.reset();
+
+    if (!exerciseBitcrush(plugin))
+    {
+        std::fprintf(stderr, "Bitcrush render, sub bypass or four-voice stability test failed\n");
+        return 64;
     }
     configure(plugin);
     plugin.reset();
@@ -992,7 +1130,7 @@ int main()
     if (rms(negativeEventLeft, 128) > 1.0e-8) return 36;
 
     // The steady-state audio callback must not allocate from the C++ heap,
-    // including four-voice Phaser and Flanger paths at maximum feedback.
+    // including four-voice Phaser, Flanger and Bitcrush paths at maximum settings.
     // Preparation and parameter setup happen before tracking is enabled.
     plugin.set(kPhaserMode, 1.0f);
     plugin.set(kPhaserDepth, 100.0f);
@@ -1002,6 +1140,10 @@ int main()
     plugin.set(kFlangerDepth, 100.0f);
     plugin.set(kFlangerFeedback, 85.0f);
     plugin.set(kFlangerMix, 100.0f);
+    plugin.set(kBitcrushMode, 1.0f);
+    plugin.set(kBitcrushBits, 4.0f);
+    plugin.set(kBitcrushRate, 500.0f);
+    plugin.set(kBitcrushMix, 100.0f);
     plugin.reset();
     const mpc::MidiEvent allocationProbe[] = {
         mpc::MidiEvent::noteOn(11, 36, 110, 0),
@@ -1026,6 +1168,7 @@ int main()
     trackHeapAllocations = false;
     plugin.set(kPhaserMode, 0.0f);
     plugin.set(kFlangerMode, 0.0f);
+    plugin.set(kBitcrushMode, 0.0f);
     plugin.reset();
     if (callbackHeapAllocations != 0 || callbackCAllocations != 0)
     {
@@ -1046,7 +1189,8 @@ int main()
         2.0f, 35.0f, 65.0f, 180.0f,
         1.0f, 2.0f, 75.0f, 85.0f,
         1.0f, 83.0f, 91.0f, 62.0f,
-        1.0f, 83.0f, 81.0f, 62.0f
+        1.0f, 83.0f, 81.0f, 62.0f,
+        1.0f, 8.0f, 3200.0f, 75.0f
     };
     for (int i = 0; i < kNumParams; ++i)
         statePlugin.set(i, stateValues[i]);
