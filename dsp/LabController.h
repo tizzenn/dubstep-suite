@@ -87,11 +87,8 @@ public:
 
     bool capture(float* destination, std::size_t count) const noexcept
     {
-        if (!active_ || destination == nullptr || count != count_)
-            return false;
-        for (std::size_t i = 0; i < count_; ++i)
-            destination[i] = working_[i];
-        return true;
+        return active_ && destination != nullptr && count == count_ &&
+               parameters_.capture(destination, count_);
     }
 
     void end() noexcept
