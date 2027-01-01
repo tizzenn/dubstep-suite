@@ -233,6 +233,120 @@ bool exerciseTeacherCurriculum(DubstepSuite& plugin)
     return stepsSeen == 23 && targetsSeen == 23;
 }
 
+
+void renderSamples(DubstepSuite& plugin, const mpc::MidiEvent* events,
+                   int eventCount, float* destination, int blocks = 8)
+{
+    for (int block = 0; block < blocks; ++block)
+    {
+        float left[512] = {};
+        float right[512] = {};
+        float* outputs[2] = {left, right};
+        mpc::ProcessContext context;
+        context.outputs = outputs;
+        context.numOutputs = 2;
+        context.numFrames = 512;
+        context.midi = block == 0 ? events : nullptr;
+        context.numMidiEvents = block == 0 ? eventCount : 0;
+        context.sampleRate = 44100.0;
+        plugin.process(context);
+        for (int i = 0; i < 512; ++i)
+            destination[block * 512 + i] = left[i];
+    }
+}
+
+bool exercisePhaser(DubstepSuite& plugin)
+{
+    constexpr int kFrames = 4096;
+    float dry[kFrames] = {};
+    float wet[kFrames] = {};
+    const mpc::MidiEvent note = mpc::MidiEvent::noteOn(0, 45, 115);
+
+    plugin.set(kMaster, 0.0f);
+    plugin.set(kOscALevel, 100.0f);
+    plugin.set(kOscBLevel, 0.0f);
+    plugin.set(kSubLevel, 0.0f);
+    plugin.set(kOscAWave, 2.0f);
+    plugin.set(kAttack, 1.0f);
+    plugin.set(kDecay, 1.0f);
+    plugin.set(kSustain, 100.0f);
+    plugin.set(kRelease, 1.0f);
+    plugin.set(kFilterAMode, 0.0f);
+    plugin.set(kFilterACutoff, 18000.0f);
+    plugin.set(kFilterAResonance, 0.0f);
+    plugin.set(kFilterBMode, 0.0f);
+    plugin.set(kFmAmount, 0.0f);
+    plugin.set(kDrive, 0.0f);
+    plugin.set(kWahMode, 0.0f);
+    plugin.set(kFormantMode, 0.0f);
+    plugin.set(kLfo2Rate, 0.7f);
+    plugin.set(kLfo2Shape, 1.0f);
+    plugin.set(kLfo2Target, 0.0f);
+    plugin.set(kLfo2Sync, 0.0f);
+    plugin.set(kPhaserDepth, 100.0f);
+    plugin.set(kPhaserFeedback, 95.0f);
+    plugin.set(kPhaserMix, 75.0f);
+
+    plugin.set(kPhaserMode, 0.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, dry);
+    plugin.set(kPhaserMode, 1.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, wet);
+
+    double differenceEnergy = 0.0;
+    double wetEnergy = 0.0;
+    float peak = 0.0f;
+    double mean = 0.0;
+    for (int i = 0; i < kFrames; ++i)
+    {
+        if (!std::isfinite(wet[i]))
+            return false;
+        differenceEnergy += static_cast<double>(wet[i] - dry[i]) * (wet[i] - dry[i]);
+        wetEnergy += static_cast<double>(wet[i]) * wet[i];
+        peak = std::max(peak, std::fabs(wet[i]));
+        mean += wet[i];
+    }
+    const double differenceRms = std::sqrt(differenceEnergy / kFrames);
+    const double wetRms = std::sqrt(wetEnergy / kFrames);
+    mean /= kFrames;
+    if (differenceRms < 0.001 || wetRms < 0.0001 || peak > 0.999f || std::fabs(mean) > 0.03)
+        return false;
+
+    // Exact sub bypass: when A/B are silent, Phaser On must not touch the sub.
+    plugin.set(kOscALevel, 0.0f);
+    plugin.set(kOscBLevel, 0.0f);
+    plugin.set(kSubLevel, 100.0f);
+    plugin.set(kPhaserMode, 0.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, dry);
+    plugin.set(kPhaserMode, 1.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, wet);
+    float maxSubDelta = 0.0f;
+    for (int i = 0; i < kFrames; ++i)
+        maxSubDelta = std::max(maxSubDelta, std::fabs(wet[i] - dry[i]));
+    if (maxSubDelta > 1.0e-7f)
+        return false;
+
+    // Four simultaneous voices at maximum feedback remain finite and bounded.
+    plugin.set(kOscALevel, 100.0f);
+    plugin.set(kSubLevel, 0.0f);
+    plugin.set(kPhaserMode, 1.0f);
+    plugin.reset();
+    const mpc::MidiEvent chord[] = {
+        mpc::MidiEvent::noteOn(0, 36, 110),
+        mpc::MidiEvent::noteOn(0, 43, 110),
+        mpc::MidiEvent::noteOn(0, 48, 110),
+        mpc::MidiEvent::noteOn(0, 55, 110)
+    };
+    renderSamples(plugin, chord, 4, wet);
+    for (int i = 0; i < kFrames; ++i)
+        if (!std::isfinite(wet[i]) || std::fabs(wet[i]) > 8.0f)
+            return false;
+    return true;
+}
+
 } // namespace
 
 int main()
@@ -247,6 +361,14 @@ int main()
     {
         std::fprintf(stderr, "Teacher runtime curriculum integration failed\n");
         return 61;
+    }
+    configure(plugin);
+    plugin.reset();
+
+    if (!exercisePhaser(plugin))
+    {
+        std::fprintf(stderr, "Phaser render, sub bypass or four-voice stability test failed\n");
+        return 62;
     }
     configure(plugin);
     plugin.reset();
