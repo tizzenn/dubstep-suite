@@ -1,5 +1,17 @@
 # DSP implementation roadmap
 
+## Current milestone update — 2027-01-01 (Teacher control API integrated; final CI pending)
+
+- CI #460 (run ID `53156132325`, commit `aa7c4656404838103cd9dbbe40c431ea69e08dba`) passed all 45 steps, including immutable build-time catalog generation for 7 lessons / 23 steps / 53 parameters, native/ARM32/ARM64 builds, renders, UI preview and package validation.
+- Added `dsp/TeacherParameterAdapter.h::resolveTargets()` to resolve numeric/int, choice-label and boolean lesson targets against the real SDK parameter declarations. Float checks use bounded 2%/0.01 tolerance; integer, choice and boolean checks are exact. Parameter writes and restore use the pinned SDK control-thread API.
+- Added `dsp/TeacherController.h` and attached it to the plugin object. Public control-thread entry points begin lessons, advance Listen/Explain/Try/Compare, check target values plus explicit listening confirmation, continue steps, reset the 53-value step snapshot and end a lesson. No runtime JSON/filesystem dependency; no calls from `process()`.
+- `tests/teacher_controller_test.cpp` exercises all 7 lessons / 23 steps / 23 targets using a deterministic fake bridge. The real-plugin exercise in `tests/plugin_midi_integration_test.cpp` drives the same entry points against the actual plugin and SDK metadata, then restores all 53 parameters before the existing MIDI tests.
+- CI #470 (run ID `53159446537`, commit `e3a510bc8bc949a010bd6c8099d1838976f5cfdd`) passed all 46 steps with the controller wired into the plugin and native/ARM32/ARM64 package builds.
+- CI #473 (run ID `53159911333`, commit `d2441bf1608d1afee4678d5d04ccb8e47fce8fb2`) passed the real-plugin Teacher curriculum integration step and the existing MIDI/ADSR integration checks. Full package workflow was still building native/ARM32/ARM64 at the time of this note; confirm its final conclusion before declaring the complete milestone green.
+- Scope boundary: this is a tested control API, not an interactive MPC Teacher screen. No supported secondary view/overlay has been verified; six MPC pages and Q-Link assignments remain untouched. Lesson preset labels are metadata only; no automatic .xpl load. Lab A/B/history/mutation and on-device UI remain unimplemented.
+- Once CI #473 and this documentation update are green, Teacher control core is ready for the next milestone. Phaser remains deferred until that confirmation. No merge to main, release, or physical MPC installation/test.
+
+
 ## Current milestone update — 2026-12-31 (Teacher session core validated; catalog hardening underway)
 
 - Teacher fixed-capacity session engine `dsp/TeacherSession.h` passed CI #438 (run ID `52881749963`, commit `197646e946d95e8384de3735e3f862f471cbcbbd`): all 43 workflow steps passed, including deterministic stage progression, 53-value snapshots, numeric target checks, listening confirmation, native/ARM32/ARM64 package builds, all synth/Wah/Formant renders, Teacher catalog, touch UI preview and complete package validation.
