@@ -32,8 +32,8 @@ int main()
         if (i == 4) outputAtFour = output;
         assert(std::isfinite(output));
     }
-    assert(std::fabs(outputAtThree - 0.5f) < 0.001f);
-    assert(std::fabs(outputAtFour - 0.5f) < 0.001f);
+    assert(outputAtThree == 0.0f); // no negative-time history is available yet
+    assert(std::fabs(outputAtFour - 0.5f) < 0.001f); // interpolation between x[0] and x[1]
 
     voice.reset();
     for (int i = 0; i < 128; ++i)
