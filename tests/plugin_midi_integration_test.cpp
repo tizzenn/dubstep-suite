@@ -153,6 +153,7 @@ void configure(DubstepSuite& plugin)
     plugin.set(kWahMode, 0.0f);
     plugin.set(kFormantMode, 0.0f);
     plugin.set(kPhaserMode, 0.0f);
+    plugin.set(kFlangerMode, 0.0f);
 }
 
 
@@ -377,6 +378,125 @@ bool exercisePhaser(DubstepSuite& plugin)
         if (!std::isfinite(wet[i]) || std::fabs(wet[i]) > 8.0f)
         {
             std::fprintf(stderr, "Phaser four-voice render invalid at %d: %g\\n", i, wet[i]);
+            return false;
+        }
+    return true;
+}
+
+
+bool exerciseFlanger(DubstepSuite& plugin)
+{
+    constexpr int kFrames = 16384;
+    constexpr int kBlocks = kFrames / 512;
+    float dry[kFrames] = {};
+    float wet[kFrames] = {};
+    const mpc::MidiEvent note = mpc::MidiEvent::noteOn(0, 45, 115);
+
+    plugin.set(kMaster, 0.0f);
+    plugin.set(kOscALevel, 100.0f);
+    plugin.set(kOscBLevel, 0.0f);
+    plugin.set(kSubLevel, 0.0f);
+    plugin.set(kOscAWave, 2.0f);
+    plugin.set(kAttack, 1.0f);
+    plugin.set(kDecay, 1.0f);
+    plugin.set(kSustain, 100.0f);
+    plugin.set(kRelease, 1.0f);
+    plugin.set(kFilterAMode, 0.0f);
+    plugin.set(kFilterACutoff, 18000.0f);
+    plugin.set(kFilterAResonance, 0.0f);
+    plugin.set(kFilterBMode, 0.0f);
+    plugin.set(kFmAmount, 0.0f);
+    plugin.set(kDrive, 0.0f);
+    plugin.set(kWahMode, 0.0f);
+    plugin.set(kFormantMode, 0.0f);
+    plugin.set(kPhaserMode, 0.0f);
+    plugin.set(kLfo2Rate, 0.7f);
+    plugin.set(kLfo2Shape, 1.0f);
+    plugin.set(kLfo2Target, 0.0f);
+    plugin.set(kLfo2Sync, 0.0f);
+    plugin.set(kFlangerDepth, 100.0f);
+    plugin.set(kFlangerFeedback, 85.0f);
+    plugin.set(kFlangerMix, 75.0f);
+
+    plugin.set(kFlangerMode, 0.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, dry, kBlocks);
+    plugin.set(kFlangerMode, 1.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, wet, kBlocks);
+
+    double differenceEnergy = 0.0;
+    double wetEnergy = 0.0;
+    float peak = 0.0f;
+    double mean = 0.0;
+    for (int i = 0; i < kFrames; ++i)
+    {
+        if (!std::isfinite(wet[i]))
+            return false;
+        differenceEnergy += static_cast<double>(wet[i] - dry[i]) * (wet[i] - dry[i]);
+        wetEnergy += static_cast<double>(wet[i]) * wet[i];
+        peak = std::max(peak, std::fabs(wet[i]));
+        if (i >= 4096)
+            mean += wet[i];
+    }
+    const double differenceRms = std::sqrt(differenceEnergy / kFrames);
+    const double wetRms = std::sqrt(wetEnergy / kFrames);
+    mean /= (kFrames - 4096);
+    if (differenceRms < 0.001 || wetRms < 0.0001 || peak > 0.999f || std::fabs(mean) > 0.03)
+    {
+        std::fprintf(stderr, "Flanger wet render metrics: diff=%g rms=%g peak=%g dc=%g\n",
+                     differenceRms, wetRms, peak, mean);
+        return false;
+    }
+
+    // Dedicated Depth must change the delay sweep independently of LFO 2 rate/shape.
+    plugin.set(kFlangerDepth, 20.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, dry, kBlocks);
+    double depthDifferenceEnergy = 0.0;
+    for (int i = 0; i < kFrames; ++i)
+        depthDifferenceEnergy += static_cast<double>(wet[i] - dry[i]) * (wet[i] - dry[i]);
+    if (std::sqrt(depthDifferenceEnergy / kFrames) < 0.001)
+        return false;
+
+    // Exact sub bypass: when A/B are silent, Flanger On must not touch the sub.
+    plugin.set(kOscALevel, 0.0f);
+    plugin.set(kOscBLevel, 0.0f);
+    plugin.set(kSubLevel, 100.0f);
+    plugin.set(kFlangerMode, 0.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, dry, kBlocks);
+    plugin.set(kFlangerMode, 1.0f);
+    plugin.reset();
+    renderSamples(plugin, &note, 1, wet, kBlocks);
+    float maxSubDelta = 0.0f;
+    for (int i = 0; i < kFrames; ++i)
+        maxSubDelta = std::max(maxSubDelta, std::fabs(wet[i] - dry[i]));
+    if (maxSubDelta > 1.0e-7f)
+    {
+        std::fprintf(stderr, "Flanger changed sub-only render: max delta=%g\n", maxSubDelta);
+        return false;
+    }
+
+    // Four simultaneous voices at maximum feedback remain finite and bounded.
+    plugin.set(kOscALevel, 100.0f);
+    plugin.set(kSubLevel, 0.0f);
+    plugin.set(kFlangerDepth, 100.0f);
+    plugin.set(kFlangerFeedback, 85.0f);
+    plugin.set(kFlangerMix, 100.0f);
+    plugin.set(kFlangerMode, 1.0f);
+    plugin.reset();
+    const mpc::MidiEvent chord[] = {
+        mpc::MidiEvent::noteOn(0, 36, 110),
+        mpc::MidiEvent::noteOn(0, 43, 110),
+        mpc::MidiEvent::noteOn(0, 48, 110),
+        mpc::MidiEvent::noteOn(0, 55, 110)
+    };
+    renderSamples(plugin, chord, 4, wet, kBlocks);
+    for (int i = 0; i < kFrames; ++i)
+        if (!std::isfinite(wet[i]) || std::fabs(wet[i]) > 8.0f)
+        {
+            std::fprintf(stderr, "Flanger four-voice render invalid at %d: %g\n", i, wet[i]);
             return false;
         }
     return true;
@@ -864,12 +984,16 @@ int main()
     if (rms(negativeEventLeft, 128) > 1.0e-8) return 36;
 
     // The steady-state audio callback must not allocate from the C++ heap,
-    // including the four-voice Phaser path at maximum feedback.
+    // including four-voice Phaser and Flanger paths at maximum feedback.
     // Preparation and parameter setup happen before tracking is enabled.
     plugin.set(kPhaserMode, 1.0f);
     plugin.set(kPhaserDepth, 100.0f);
     plugin.set(kPhaserFeedback, 95.0f);
     plugin.set(kPhaserMix, 75.0f);
+    plugin.set(kFlangerMode, 1.0f);
+    plugin.set(kFlangerDepth, 100.0f);
+    plugin.set(kFlangerFeedback, 85.0f);
+    plugin.set(kFlangerMix, 100.0f);
     plugin.reset();
     const mpc::MidiEvent allocationProbe[] = {
         mpc::MidiEvent::noteOn(11, 36, 110, 0),
@@ -893,6 +1017,7 @@ int main()
     plugin.process(allocationContext);
     trackHeapAllocations = false;
     plugin.set(kPhaserMode, 0.0f);
+    plugin.set(kFlangerMode, 0.0f);
     plugin.reset();
     if (callbackHeapAllocations != 0 || callbackCAllocations != 0)
     {
@@ -912,7 +1037,8 @@ int main()
         63.0f, 74.0f, 28.0f, 52.0f, 81.0f, 39.0f, 66.0f, 72.0f,
         2.0f, 35.0f, 65.0f, 180.0f,
         1.0f, 2.0f, 75.0f, 85.0f,
-        1.0f, 83.0f, 91.0f, 62.0f
+        1.0f, 83.0f, 91.0f, 62.0f,
+        1.0f, 83.0f, 81.0f, 62.0f
     };
     for (int i = 0; i < kNumParams; ++i)
         statePlugin.set(i, stateValues[i]);
