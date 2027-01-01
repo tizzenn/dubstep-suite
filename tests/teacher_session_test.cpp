@@ -8,7 +8,7 @@
 int main()
 {
     using Session = dubstep::TeacherSession;
-    std::array<float, 57> values{};
+    std::array<float, 61> values{};
     values[3] = 42.0f;
     Session session;
 
@@ -41,7 +41,7 @@ int main()
     const float duplicateTargets[] = {42.0f, 42.0f};
     const float duplicateTolerances[] = {0.01f, 0.01f};
     assert(!session.check(values.data(), duplicateIndices, duplicateTargets, duplicateTolerances, 2, true));
-    assert(!session.check(values.data(), indices, targets, tolerances, 58, true));
+    assert(!session.check(values.data(), indices, targets, tolerances, 62, true));
     assert(session.check(values.data(), indices, targets, tolerances, 1, true));
     assert(session.checked());
     assert(session.continueLesson() == Session::Result::StepComplete);
@@ -55,7 +55,7 @@ int main()
     invalidValues = values;
     invalidValues[3] = std::numeric_limits<float>::quiet_NaN();
     session.captureStepStart(invalidValues.data(), invalidValues.size());
-    std::array<float, 57> restored{};
+    std::array<float, 61> restored{};
     assert(session.resetStepStart(restored.data(), restored.size()));
     assert(restored[3] == previousSnapshot);
     assert(!session.resetStepStart(restored.data(), 52));
