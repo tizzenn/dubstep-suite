@@ -888,6 +888,7 @@ private:
                     voices_[index].wahEnvelope.reset();
                     voices_[index].formantLow.reset();
                     voices_[index].formantHigh.reset();
+                    voices_[index].phaser.reset();
                     voices_[index].harmonics.reset();
                     voices_[index].velocity = 0.0f;
                 });
@@ -904,6 +905,7 @@ private:
             voice.wahEnvelope.reset();
             voice.formantLow.reset();
             voice.formantHigh.reset();
+            voice.phaser.reset();
             if (!stolen)
             {
                 voice.oscA.resetPhase();
