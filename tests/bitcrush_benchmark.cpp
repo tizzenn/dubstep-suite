@@ -10,7 +10,7 @@
 int main()
 {
     constexpr float sampleRate = 48000.0f;
-    constexpr float crushRate = 4000.0f;
+    constexpr float crushRate = sampleRate;
     constexpr int samples = 1 << 18;
     constexpr int passes = 12;
     constexpr std::size_t voices = 4;
@@ -20,7 +20,7 @@ int main()
             0.2f * std::sin(6.2831853071795864769f * 997.0f * static_cast<float>(i) / sampleRate);
 
     volatile double sink = 0.0;
-    std::puts("Bitcrush native reference benchmark (four voices; not an ARM32/MPC measurement)");
+    std::puts("Bitcrush native worst-case reference benchmark (four voices, full-rate quantization; not an ARM32/MPC measurement)");
     const auto baselineStart = std::chrono::steady_clock::now();
     for (int pass = 0; pass < passes; ++pass)
     {
