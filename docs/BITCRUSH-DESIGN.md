@@ -8,7 +8,7 @@ Status: Bitcrush prototype is CI-validated on `foundation/project-specification`
 - Bitcrush touches only the upper layer. The dedicated sub is summed afterwards and must remain sample-identical with Bitcrush Off/On when A/B are muted.
 - Per voice, hold one quantized sample at the selected sample rate, then blend it with the original upper-layer signal.
 - Controls use PLAY Q-Link column 4: Bitcrush, Crush Bits, Crush Rate, Crush Mix. Flanger remains in PLAY column 3.
-- Four stable IDs append after Flanger: `bitcrush_mode` Off/On (default Off), `bitcrush_bits` 4–16 (default12), `bitcrush_rate` 500–48000 Hz (default24000), `bitcrush_mix` 0–100% (default100). The current plugin contract is 65 parameters; preserve all previous IDs.
+- Four stable IDs append after Flanger: `bitcrush_mode` Off/On (default Off), `bitcrush_bits` 4–16 (default12), `bitcrush_rate` 500–48000 Hz (default24000), `bitcrush_mix` 0–100% (default100). At the Bitcrush milestone the plugin contract was 65 parameters; Ring Mod has since appended four IDs, so the current contract is 69. Preserve all previous IDs.
 
 ## Quantizer and sample clock
 
