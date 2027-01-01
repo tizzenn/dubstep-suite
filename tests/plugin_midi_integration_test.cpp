@@ -159,6 +159,7 @@ void configure(DubstepSuite& plugin)
     plugin.set(kFlangerMode, 0.0f);
     plugin.set(kBitcrushMode, 0.0f);
     plugin.set(kRingModMode, 0.0f);
+    plugin.set(kStutterMode, 0.0f);
 }
 
 
@@ -703,6 +704,84 @@ bool exerciseBitcrush(DubstepSuite& plugin)
 }
 
 
+
+bool exerciseBeatRepeat(DubstepSuite& plugin)
+{
+    constexpr int kBlock = 256;
+    constexpr int kLoopSamples = 6000; // 1/16 at 120 BPM / 48 kHz.
+    constexpr int kTotalSamples = kLoopSamples * 2;
+    constexpr double sampleRate = 48000.0;
+    constexpr double bpm = 120.0;
+    std::array<float, kLoopSamples> firstLeft{};
+    std::array<float, kLoopSamples> firstRight{};
+    std::array<float, kBlock> outputLeft{};
+    std::array<float, kBlock> outputRight{};
+    const mpc::MidiEvent note = mpc::MidiEvent::noteOn(0, 48, 115);
+
+    configure(plugin);
+    plugin.set(kStutterMode, 1.0f);
+    plugin.set(kStutterDivision, 0.0f);
+    plugin.set(kStutterMix, 100.0f);
+    plugin.reset();
+
+    double ppq = 0.0;
+    float maxRepeatDelta = 0.0f;
+    for (int base = 0; base < kTotalSamples; base += kBlock)
+    {
+        const int frames = std::min(kBlock, kTotalSamples - base);
+        float* outputs[2] = {outputLeft.data(), outputRight.data()};
+        mpc::ProcessContext context;
+        context.outputs = outputs;
+        context.numOutputs = 2;
+        context.numFrames = frames;
+        context.midi = base == 0 ? &note : nullptr;
+        context.numMidiEvents = base == 0 ? 1 : 0;
+        context.sampleRate = sampleRate;
+        context.transport.valid = true;
+        context.transport.playing = true;
+        context.transport.tempoValid = true;
+        context.transport.ppqValid = true;
+        context.transport.bpm = bpm;
+        context.transport.ppqPos = ppq;
+        context.transport.samplePos = static_cast<double>(base);
+        plugin.process(context);
+
+        for (int i = 0; i < frames; ++i)
+        {
+            const int absolute = base + i;
+            if (absolute < kLoopSamples)
+            {
+                firstLeft[static_cast<std::size_t>(absolute)] = outputLeft[static_cast<std::size_t>(i)];
+                firstRight[static_cast<std::size_t>(absolute)] = outputRight[static_cast<std::size_t>(i)];
+            }
+            else
+            {
+                const int loopIndex = absolute - kLoopSamples;
+                if (loopIndex >= static_cast<int>(dubstep::BeatRepeat::kCrossfadeSamples))
+                {
+                    maxRepeatDelta = std::max(maxRepeatDelta,
+                        std::fabs(outputLeft[static_cast<std::size_t>(i)] -
+                                  firstLeft[static_cast<std::size_t>(loopIndex)]));
+                    maxRepeatDelta = std::max(maxRepeatDelta,
+                        std::fabs(outputRight[static_cast<std::size_t>(i)] -
+                                  firstRight[static_cast<std::size_t>(loopIndex)]));
+                }
+            }
+        }
+        ppq += static_cast<double>(frames) * bpm / (60.0 * sampleRate);
+    }
+
+    plugin.set(kStutterMode, 0.0f);
+    plugin.reset();
+    if (maxRepeatDelta > 1.0e-5f)
+    {
+        std::fprintf(stderr, "Beat Repeat did not reproduce captured stereo loop: max delta=%g\n",
+                     maxRepeatDelta);
+        return false;
+    }
+    return true;
+}
+
 bool exerciseRingMod(DubstepSuite& plugin)
 {
     constexpr int kFrames = 16384;
@@ -853,6 +932,14 @@ int main()
     {
         std::fprintf(stderr, "72-parameter Lab SDK metadata, A/B or undo/redo integration failed\n");
         return 66;
+    }
+    configure(plugin);
+    plugin.reset();
+
+    if (!exerciseBeatRepeat(plugin))
+    {
+        std::fprintf(stderr, "Beat Repeat synthetic transport integration failed\n");
+        return 67;
     }
     configure(plugin);
     plugin.reset();
