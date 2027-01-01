@@ -106,7 +106,10 @@
           "param": "Wah Mode",
           "widget": "switch"
         },
-        "empty",
+        {
+          "param": "Phaser",
+          "widget": "switch"
+        },
         {
           "param": "A Cutoff",
           "widget": "knob"
@@ -119,7 +122,10 @@
           "param": "Wah Pedal",
           "widget": "knob"
         },
-        "empty",
+        {
+          "param": "Phs Depth",
+          "widget": "knob"
+        },
         {
           "param": "A Res",
           "widget": "knob"
@@ -132,14 +138,20 @@
           "param": "Wah Sens",
           "widget": "knob"
         },
-        "empty",
+        {
+          "param": "Phs Fdbk",
+          "widget": "knob"
+        },
         "empty",
         "empty",
         {
           "param": "Wah Rel",
           "widget": "knob"
         },
-        "empty"
+        {
+          "param": "Phs Mix",
+          "widget": "knob"
+        }
       ]
     },
     {
