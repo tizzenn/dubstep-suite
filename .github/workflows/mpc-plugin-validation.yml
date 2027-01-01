@@ -50,6 +50,11 @@ jobs:
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/formant_test.cpp -o /tmp/dubstep-formant-test
           /tmp/dubstep-formant-test
 
+      - name: Test Phaser sweep, all-pass and feedback stability
+        run: |
+          c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/phaser_test.cpp -o /tmp/dubstep-phaser-test
+          /tmp/dubstep-phaser-test
+
       - name: Test deterministic Teacher session engine
         run: |
           c++ -std=c++17 -O2 -Wall -Wextra -Werror tests/teacher_session_test.cpp -o /tmp/dubstep-teacher-session-test
