@@ -15,7 +15,7 @@
 - Formant prototype is validated by CI #427 (run ID `52880599547`, commit `77dd060054d062ed64c4216fe7878fa181e16373`): all 42 steps passed, including native/ARM32/ARM64 package builds, Formant helper tests, real plugin MIDI/MPCP state round-trip with 53 parameters, Teacher catalog, exact parameter/UI/preset checks, touch UI preview and complete package validation.
 - Formant renders passed: Off vs A difference RMS 0.05068; A vs E 0.03267; dry vs wet 0.05068. All outputs were audible and unclipped. Sub-only Off/On comparison was sample-identical (max delta 0). host_sim reported roughly 0.40–0.44% real time on the CI computer; this is not an MPC Live II CPU figure.
 - Documentation-only workflow #429 on current branch head `9be30ed79c5d4cfc5909cecaac16b9b25aee85d5` also passed. No physical MPC performance or touch workflow validation.
-- Phaser and Flanger prototypes are now implemented and CI-validated on the upper layer only, both reusing LFO 2 and preserving exact clean-sub bypass. Phaser: CI #511, 50/50; Flanger: CI #543, 53/53. Physical MPC Live II CPU/audio qualification remains outstanding.
+- Phaser and Flanger prototypes are now implemented and CI-validated on the upper layer only, both reusing LFO 2 and preserving exact clean-sub bypass. Phaser: CI #511, 50/50; Flanger: CI #562, 53/53. Physical MPC Live II CPU/audio qualification remains outstanding.
 
 ## Previous milestone update — 2026-12-31 (two-formant Vowel Filter prototype)
 
@@ -262,10 +262,10 @@ No merge to `main`, public release or MPC installation is authorised by this roa
 - Phaser is validated in CI, but not installed or tested on a physical MPC Live II. No merge to main, release or hardware installation without explicit authorisation.
 
 
-## Flanger prototype — validated by CI #543
+## Flanger prototype — validated by CI #562
 
 - Added `dsp/Flanger.h`: per-voice fixed 4096-sample ring buffer, fractional linear interpolation, 0.75–7.75 ms delay sweep driven by sample-rate LFO 2, and feedback bounded to 0.85. Reset invalidates history without clearing the buffer; warm-up gating prevents stale voice data.
 - Added four appended controls (Flanger On/Off, Depth, Feedback, Mix) and mapped them to the third PLAY Q-Link column. Signal path is Phaser → Flanger → clean sub summing; the sub remains outside both effects.
 - Updated all 30 factory preset entries with Flanger Off defaults, preserving previous sound behavior. Teacher catalog, controller and state fixtures are being expanded from 57 to 61 live parameters.
-- CI #543 completed successfully, 53/53 steps. Helper tests cover fractional impulse interpolation, exact dry output at Mix 0, reset/voice isolation, finite input guards and bounded feedback. Real-plugin Off/On and Depth20/100 renders, exact sub-only equality, four-voice maximum-feedback render, combined Phaser+Flanger audio callback allocation guard, 61-parameter MPCP round-trip, native/ARM32/ARM64 builds, UI preview and complete package validation passed.
+- CI #562 completed successfully, 53/53 steps. Helper tests cover fractional impulse interpolation, exact dry output at Mix 0, reset/voice isolation, finite input guards and bounded feedback. Real-plugin Off/On and Depth20/100 renders, exact sub-only equality, four-voice maximum-feedback render, combined Phaser+Flanger audio callback allocation guard, 61-parameter MPCP round-trip, native/ARM32/ARM64 builds, UI preview and complete package validation passed.
 - Four-voice buffer footprint is 64 KiB total (4 × 4096 float samples), fixed at construction. Four-voice native reference benchmark: baseline 2.15 ns/frame, Flanger active 14.40 ns/frame, incremental 12.24 ns/frame, 0.0691% of 48 kHz real time on the CI desktop. This is a DSP microbenchmark, not a full-plugin or ARM32/MPC CPU measurement.
